@@ -21,18 +21,18 @@ type WikiPage = {
 const ZH_WIKI_CONTENT: WikiContent[] = [
     {
         name: "entity",
-        button: '#mw-content-text > div.mw-parser-output > div:nth-child(11) > h3 > span.mw-editsection-like.load-page-button > span',
-        content: '#mw-content-text > div.mw-parser-output > div:nth-child(11) > div.load-page-content > div.mw-parser-output'
+        button: '#mw-content-text > div.mw-parser-output > div:nth-child(13) > h3 > span.mw-editsection-like.load-page-button > span',
+        content: '#mw-content-text > div.mw-parser-output > div:nth-child(13) > div.load-page-content > div.mw-parser-output'
     },
     {
         name: "item",
-        button: '#mw-content-text > div.mw-parser-output > div:nth-child(7) > h3 > span.mw-editsection-like.load-page-button > span',
-        content: '#mw-content-text > div.mw-parser-output > div:nth-child(7) > div.load-page-content > div.mw-parser-output'
+        button: '#mw-content-text > div.mw-parser-output > div:nth-child(9) > h3 > span.mw-editsection-like.load-page-button > span',
+        content: '#mw-content-text > div.mw-parser-output > div:nth-child(9) > div.load-page-content > div.mw-parser-output'
     },
     {
         name: "block",
-        button: '#mw-content-text > div.mw-parser-output > div:nth-child(6) > h3 > span.mw-editsection-like.load-page-button > span',
-        content: '#mw-content-text > div.mw-parser-output > div:nth-child(6) > div.load-page-content > div.mw-parser-output'
+        button: '#mw-content-text > div.mw-parser-output > div:nth-child(8) > h3 > span.mw-editsection-like.load-page-button > span',
+        content: '#mw-content-text > div.mw-parser-output > div:nth-child(8) > div.load-page-content > div.mw-parser-output'
     },
 ]
 
