@@ -21,18 +21,18 @@ type WikiPage = {
 const ZH_WIKI_CONTENT: WikiContent[] = [
     {
         name: "entity",
-        button: '#mw-content-text > div.mw-parser-output > div:nth-child(13) > h3 > span.mw-editsection-like.load-page-button > span',
-        content: '#mw-content-text > div.mw-parser-output > div:nth-child(13) > div.load-page-content > div.mw-parser-output'
+        button: '#mw-content-text > div.mw-parser-output > div:nth-child(15) > h3 > span.mw-editsection-like.load-page-button > span',
+        content: '#mw-content-text > div.mw-parser-output > div:nth-child(15) > div.load-page-content > div.mw-parser-output'
     },
     {
         name: "item",
-        button: '#mw-content-text > div.mw-parser-output > div:nth-child(9) > h3 > span.mw-editsection-like.load-page-button > span',
-        content: '#mw-content-text > div.mw-parser-output > div:nth-child(9) > div.load-page-content > div.mw-parser-output'
+        button: '#mw-content-text > div.mw-parser-output > div:nth-child(11) > h3 > span.mw-editsection-like.load-page-button > span',
+        content: '#mw-content-text > div.mw-parser-output > div:nth-child(11) > div.load-page-content > div.mw-parser-output'
     },
     {
         name: "block",
-        button: '#mw-content-text > div.mw-parser-output > div:nth-child(8) > h3 > span.mw-editsection-like.load-page-button > span',
-        content: '#mw-content-text > div.mw-parser-output > div:nth-child(8) > div.load-page-content > div.mw-parser-output'
+        button: '#mw-content-text > div.mw-parser-output > div:nth-child(10) > h3 > span.mw-editsection-like.load-page-button > span',
+        content: '#mw-content-text > div.mw-parser-output > div:nth-child(10) > div.load-page-content > div.mw-parser-output'
     },
 ]
 
@@ -120,7 +120,7 @@ function exportJson(html: string, wikiPage: WikiPage) {
         if (!fs.existsSync(PATH)) {
             fs.mkdirSync(PATH, { recursive: true })
         }
-        fs.writeFileSync(path.join(__dirname, `../BEDataValue/${wikiPage.lang}.json`), JSON.stringify(DataValue,null,4))
+        fs.writeFileSync(path.join(__dirname, `../BEDataValue/${wikiPage.lang}.json`), JSON.stringify(DataValue, null, 4))
     } catch (err) {
         console.error(err);
     }
