@@ -9,7 +9,8 @@ type Selector = string
 type WikiContent = {
     name: string,
     button?: Selector,
-    content: Selector
+    content: Selector,
+    mode: "2345" | "231" | "321"
 }
 
 type WikiPage = {
@@ -22,18 +23,37 @@ const ZH_WIKI_CONTENT: WikiContent[] = [
     {
         name: "entity",
         button: '#mw-content-text > div.mw-parser-output > div:nth-child(15) > h3 > span.mw-editsection-like.load-page-button > span',
-        content: '#mw-content-text > div.mw-parser-output > div:nth-child(15) > div.load-page-content > div.mw-parser-output'
+        content: '#mw-content-text > div.mw-parser-output > div:nth-child(15) > div.load-page-content > div.mw-parser-output',
+        mode: "2345"
     },
     {
         name: "item",
         button: '#mw-content-text > div.mw-parser-output > div:nth-child(11) > h3 > span.mw-editsection-like.load-page-button > span',
-        content: '#mw-content-text > div.mw-parser-output > div:nth-child(11) > div.load-page-content > div.mw-parser-output'
+        content: '#mw-content-text > div.mw-parser-output > div:nth-child(11) > div.load-page-content > div.mw-parser-output',
+        mode: "2345"
     },
     {
         name: "block",
         button: '#mw-content-text > div.mw-parser-output > div:nth-child(10) > h3 > span.mw-editsection-like.load-page-button > span',
-        content: '#mw-content-text > div.mw-parser-output > div:nth-child(10) > div.load-page-content > div.mw-parser-output'
+        content: '#mw-content-text > div.mw-parser-output > div:nth-child(10) > div.load-page-content > div.mw-parser-output',
+        mode: "2345"
     },
+    {
+        name: "biome",
+        button: '#mw-content-text > div.mw-parser-output > div:nth-child(16) > h3 > span.mw-editsection-like.load-page-button > span',
+        content: '#mw-content-text > div.mw-parser-output > div:nth-child(16) > div.load-page-content > div.mw-parser-output > table > tbody > tr',
+        mode: "321"
+    },
+    {
+        name: "effect",
+        content: '#mw-content-text > div.mw-parser-output > table:nth-child(21) > tbody > tr',
+        mode: "231"
+    },
+    {
+        name: "enchant",
+        content: '#mw-content-text > div.mw-content-ltr.mw-parser-output > table:nth-child(23)> tbody > tr',
+        mode: "321"
+    }
 ]
 
 const WIKITASK: WikiPage[] = [
@@ -66,55 +86,40 @@ function exportJson(html: string, wikiPage: WikiPage) {
     let DataValue: { [key: string]: dv[] } = {}
     wikiPage.content.forEach(ct => {
         let tmp: dv[] = []
-        $(ct.content + ' > table > tbody > tr').each((index, el) => {
-            //const icon = $(el).children('td:nth-child(1)').find("img").attr('src')?.toString()
-            $(el).find('sup').empty()
-            const Dec = $(el).children('td:nth-child(2)').text().trim()
-            const Hex = $(el).children('td:nth-child(3)').text().trim()
-            const namespace = $(el).children('td:nth-child(4)').text().trim()
-            const name = $(el).children('td:nth-child(5)').text().trim()
-            if (Dec && Hex && namespace && name) {
-                tmp.push({ ID: Dec, Hex, namespace, name })
-            }
-        })
+        switch (ct.mode) {
+            case "2345":
+                $(ct.content + ' > table > tbody > tr').each((index, el) => {
+                    //const icon = $(el).children('td:nth-child(1)').find("img").attr('src')?.toString()
+                    $(el).find('sup').empty()
+                    const Dec = $(el).children('td:nth-child(2)').text().trim()
+                    const Hex = $(el).children('td:nth-child(3)').text().trim()
+                    const namespace = $(el).children('td:nth-child(4)').text().trim()
+                    const name = $(el).children('td:nth-child(5)').text().trim()
+                    if (Dec && Hex && namespace && name) {
+                        tmp.push({ ID: Dec, Hex, namespace, name })
+                    }
+                })
+            case "231":
+                $(ct.content).each((index, el) => {
+                    const Dec = $(el).children('td:nth-child(2)').text().trim()
+                    const namespace = $(el).children('td:nth-child(3)').text().trim()
+                    const name = $(el).children('td:nth-child(1)').text().trim()
+
+                    tmp.push({ ID: Dec, namespace, name })
+                })
+            case "321":
+                $(ct.content).each((index, el) => {
+                    const Dec = $(el).children('td:nth-child(3)').text().trim()
+                    const namespace = $(el).children('td:nth-child(2)').text().trim()
+                    const name = $(el).children('td:nth-child(1)').text().trim()
+
+                    tmp.push({ ID: Dec, namespace, name })
+                })
+
+        }
         console.info("Get DataValue " + ct.name + " " + wikiPage.lang)
         DataValue[ct.name] = tmp
     })
-    //群系
-    let biome: dv[] = []
-    $('#mw-content-text > div.mw-parser-output > table:nth-child(14) > tbody >tr').each((index, el) => {
-        $(el).find('sup').empty()
-        const Dec = $(el).children('td:nth-child(3)').text().trim()
-        const namespace = $(el).children('td:nth-child(2)').text().trim()
-        const name = $(el).children('td:nth-child(1)').text().trim()
-
-        biome.push({ ID: Dec, namespace, name })
-
-    })
-    console.info("Get DataValue biome " + wikiPage.lang)
-    DataValue["biome"] = biome
-    //状态效果
-    let effect: dv[] = []
-    $('#mw-content-text > div.mw-parser-output > table:nth-child(17) > tbody >tr').each((index, el) => {
-        const Dec = $(el).children('td:nth-child(2)').text().trim()
-        const namespace = $(el).children('td:nth-child(3)').text().trim()
-        const name = $(el).children('td:nth-child(1)').text().trim()
-
-        effect.push({ ID: Dec, namespace, name })
-    })
-    console.info("Get DataValue effect " + wikiPage.lang)
-    DataValue["effect"] = effect
-    //附魔ID
-    let enchant: dv[] = []
-    $('#mw-content-text > div.mw-parser-output > table:nth-child(19) > tbody >tr').each((index, el) => {
-        const Dec = $(el).children('td:nth-child(3)').text().trim()
-        const namespace = $(el).children('td:nth-child(2)').text().trim()
-        const name = $(el).children('td:nth-child(1)').text().trim()
-
-        enchant.push({ ID: Dec, namespace, name })
-    })
-    console.info("Get DataValue enchant " + wikiPage.lang)
-    DataValue["enchant"] = enchant
     try {
         const PATH = path.join(__dirname, `../BEDataValue/`)
         if (!fs.existsSync(PATH)) {
@@ -162,7 +167,7 @@ async function downloadImage(page: Page, id: string, data: dv, type: string) {
             fs.mkdirSync(PATH, { recursive: true })
         }
         fs.writeFileSync(filePath, Buffer.from(content, 'base64'), 'base64');
-        console.info(filePath + "保存成功")
+        console.info(filePath)
     } catch (err) {
         console.error(err);
     }
@@ -172,9 +177,9 @@ async function* getPage(browser: Browser): AsyncGenerator<{ html: string, wikiPa
     for (let i = 0; i < WIKITASK.length; i++) {
         let wikiPage = WIKITASK[i]
         const page = await browser.newPage();
-        console.info("Waiting Page " + wikiPage.lang)
+        console.info("Waiting Page " + wikiPage.url)
         await page.goto(wikiPage.url);
-        console.info("Goto Page " + wikiPage.lang)
+        console.info("Goto Page " + wikiPage.url)
         await Promise.all(wikiPage.content.map(async ct => {
             const button = ct.button
             if (button) {
@@ -213,10 +218,11 @@ async function img() {
     });
     let wikiPage = WIKITASK[0]
     const page = await browser.newPage();
-    console.info("Waiting Page " + wikiPage.lang)
+    console.info("Waiting Page " + wikiPage.url)
     await page.goto(wikiPage.url);
-    console.info("Goto Page " + wikiPage.lang)
+    console.info("Goto Page " + wikiPage.url)
     await Promise.all(wikiPage.content.map(async ct => {
+        if (ct.mode !== "2345") return
         const button = ct.button
         if (button) {
             const span = await page.$(button)
@@ -225,6 +231,7 @@ async function img() {
         }
     }))
     await Promise.all(wikiPage.content.map(async ct => {
+        if (ct.mode !== "2345") return
         await page.waitForSelector(ct.content)
         console.info("Get Content " + wikiPage.lang + " " + ct.name)
     }))
@@ -232,6 +239,7 @@ async function img() {
     const $ = cheerio.load(html);
     let DataValue: { [key: string]: dv[] } = {}
     wikiPage.content.forEach(ct => {
+        if (ct.mode !== "2345") return
         let tmp: dv[] = []
         $(ct.content + ' > table > tbody > tr').each((index, el) => {
             const icon = $(el).children('td:nth-child(1)').find("img").attr('src')?.toString()
