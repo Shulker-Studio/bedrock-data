@@ -6382,7 +6382,7 @@
             "ID": "-82",
             "Hex": "FFFFFFFFFFFFFFAE",
             "namespace": "element_71",
-            "name": "鑥"
+            "name": "鎦"
         },
         {
             "ID": "-83",
@@ -6466,7 +6466,7 @@
             "ID": "-96",
             "Hex": "FFFFFFFFFFFFFFA0",
             "namespace": "element_85",
-            "name": "砹"
+            "name": "砈"
         },
         {
             "ID": "-97",
@@ -12311,6 +12311,12 @@
             "Hex": "FFFFFFFFFFFFFBBE",
             "namespace": "waxed_oxidized_copper_lantern",
             "name": "上蠟的氧化銅燈籠"
+        },
+        {
+            "ID": "-1091",
+            "Hex": "FFFFFFFFFFFFFBBD",
+            "namespace": "golden_dandelion",
+            "name": "金蒲公英"
         },
         {
             "ID": "",

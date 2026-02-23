@@ -12313,6 +12313,12 @@
             "name": "涂蜡的氧化铜灯笼"
         },
         {
+            "ID": "-1091",
+            "Hex": "FFFFFFFFFFFFFBBD",
+            "namespace": "golden_dandelion",
+            "name": "金蒲公英"
+        },
+        {
             "ID": "",
             "namespace": "",
             "name": ""

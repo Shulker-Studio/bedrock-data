@@ -3838,97 +3838,97 @@
             "ID": "756",
             "Hex": "2F4",
             "namespace": "black_harness",
-            "name": "黑色輓具"
+            "name": "黑色牽引器具"
         },
         {
             "ID": "757",
             "Hex": "2F5",
             "namespace": "blue_harness",
-            "name": "藍色輓具"
+            "name": "藍色牽引器具"
         },
         {
             "ID": "758",
             "Hex": "2F6",
             "namespace": "brown_harness",
-            "name": "啡色輓具"
+            "name": "啡色牽引器具"
         },
         {
             "ID": "759",
             "Hex": "2F7",
             "namespace": "cyan_harness",
-            "name": "青藍色輓具"
+            "name": "青藍色牽引器具"
         },
         {
             "ID": "760",
             "Hex": "2F8",
             "namespace": "gray_harness",
-            "name": "灰色輓具"
+            "name": "灰色牽引器具"
         },
         {
             "ID": "761",
             "Hex": "2F9",
             "namespace": "green_harness",
-            "name": "綠色輓具"
+            "name": "綠色牽引器具"
         },
         {
             "ID": "762",
             "Hex": "2FA",
             "namespace": "light_blue_harness",
-            "name": "淺藍色輓具"
+            "name": "淺藍色牽引器具"
         },
         {
             "ID": "763",
             "Hex": "2FB",
             "namespace": "light_gray_harness",
-            "name": "淺灰色輓具"
+            "name": "淺灰色牽引器具"
         },
         {
             "ID": "764",
             "Hex": "2FC",
             "namespace": "lime_harness",
-            "name": "淺綠色輓具"
+            "name": "淺綠色牽引器具"
         },
         {
             "ID": "765",
             "Hex": "2FD",
             "namespace": "magenta_harness",
-            "name": "紫紅色輓具"
+            "name": "紫紅色牽引器具"
         },
         {
             "ID": "766",
             "Hex": "2FE",
             "namespace": "orange_harness",
-            "name": "橙色輓具"
+            "name": "橙色牽引器具"
         },
         {
             "ID": "767",
             "Hex": "2FF",
             "namespace": "pink_harness",
-            "name": "粉紅色輓具"
+            "name": "粉紅色牽引器具"
         },
         {
             "ID": "768",
             "Hex": "300",
             "namespace": "purple_harness",
-            "name": "紫色輓具"
+            "name": "紫色牽引器具"
         },
         {
             "ID": "769",
             "Hex": "301",
             "namespace": "red_harness",
-            "name": "紅色輓具"
+            "name": "紅色牽引器具"
         },
         {
             "ID": "770",
             "Hex": "302",
             "namespace": "white_harness",
-            "name": "白色輓具"
+            "name": "白色牽引器具"
         },
         {
             "ID": "771",
             "Hex": "303",
             "namespace": "yellow_harness",
-            "name": "黃色輓具"
+            "name": "黃色牽引器具"
         },
         {
             "ID": "772",
@@ -12311,6 +12311,12 @@
             "Hex": "FFFFFFFFFFFFFBBE",
             "namespace": "waxed_oxidized_copper_lantern",
             "name": "打蠟的氧化銅燈籠"
+        },
+        {
+            "ID": "-1091",
+            "Hex": "FFFFFFFFFFFFFBBD",
+            "namespace": "golden_dandelion",
+            "name": "金蒲公英"
         },
         {
             "ID": "",

@@ -22,25 +22,25 @@ type WikiPage = {
 const ZH_WIKI_CONTENT: WikiContent[] = [
     {
         name: "entity",
-        button: '#mw-content-text > div.mw-parser-output > div:nth-child(15) > h3 > span.mw-editsection-like.load-page-button > span',
+        button: '#mw-content-text > div.mw-parser-output > div:nth-child(15) > div > span.mw-editsection-like.load-page-button > span',
         content: '#mw-content-text > div.mw-parser-output > div:nth-child(15) > div.load-page-content > div.mw-parser-output',
         mode: "2345"
     },
     {
         name: "item",
-        button: '#mw-content-text > div.mw-parser-output > div:nth-child(11) > h3 > span.mw-editsection-like.load-page-button > span',
+        button: '#mw-content-text > div.mw-parser-output > div:nth-child(11) > div > span.mw-editsection-like.load-page-button > span',
         content: '#mw-content-text > div.mw-parser-output > div:nth-child(11) > div.load-page-content > div.mw-parser-output',
         mode: "2345"
     },
     {
         name: "block",
-        button: '#mw-content-text > div.mw-parser-output > div:nth-child(10) > h3 > span.mw-editsection-like.load-page-button > span',
+        button: '#mw-content-text > div.mw-parser-output > div:nth-child(10) > div > span.mw-editsection-like.load-page-button > span',
         content: '#mw-content-text > div.mw-parser-output > div:nth-child(10) > div.load-page-content > div.mw-parser-output',
         mode: "2345"
     },
     {
         name: "biome",
-        button: '#mw-content-text > div.mw-parser-output > div:nth-child(16) > h3 > span.mw-editsection-like.load-page-button > span',
+        button: '#mw-content-text > div.mw-parser-output > div:nth-child(16) > div > span.mw-editsection-like.load-page-button > span',
         content: '#mw-content-text > div.mw-parser-output > div:nth-child(16) > div.load-page-content > div.mw-parser-output > table > tbody > tr',
         mode: "321"
     },
@@ -184,8 +184,12 @@ async function* getPage(browser: Browser): AsyncGenerator<{ html: string, wikiPa
             const button = ct.button
             if (button) {
                 const span = await page.$(button)
-                await span?.click();
-                console.info("Click " + wikiPage.lang + " " + ct.name)
+                if (!span) {
+                    console.warn("Cannot Click " + wikiPage.lang + " " + ct.name)
+                } else {
+                    await span.click();
+                    console.info("Click " + wikiPage.lang + " " + ct.name)
+                }
             }
         }))
         await Promise.all(wikiPage.content.map(async ct => {
@@ -201,7 +205,12 @@ async function* getPage(browser: Browser): AsyncGenerator<{ html: string, wikiPa
 
 async function main() {
     const browser = await puppeteer.launch({
-        executablePath: process.env.CHROME_PATH
+        executablePath: process.env.CHROME_PATH,
+        // headless: false,
+        // defaultViewport: {
+        //     width: 1600,
+        //     height: 900
+        // }
     });
 
     for await (let { html, wikiPage } of getPage(browser)) {
@@ -214,7 +223,13 @@ async function main() {
 }
 async function img() {
     const browser = await puppeteer.launch({
-        executablePath: process.env.CHROME_PATH
+        executablePath: process.env.CHROME_PATH,
+        // headless: false,
+        // defaultViewport: {
+        //     width: 1600,
+        //     height: 900
+        // },
+        protocolTimeout:300000
     });
     let wikiPage = WIKITASK[0]
     const page = await browser.newPage();
@@ -259,9 +274,13 @@ async function img() {
     await page.evaluate(() => {
         return new Promise<void>(resolve => {
             let totalHeight = 0
-            const distance = 100
-            // 每200毫秒让页面下滑100像素的距离
+            const distance = 400
+            let count = 0
+            // 每1500毫秒让页面下滑400像素的距离
             const timer = setInterval(() => {
+                count++
+                if (count < 10) return
+                //15秒后再向下滑动
                 const scrollHeight = document.body.scrollHeight
                 window.scrollBy(0, distance)
                 totalHeight += distance
@@ -269,7 +288,7 @@ async function img() {
                     clearInterval(timer)
                     resolve()
                 }
-            }, 200)
+            }, 1500)
         })
     })
     let resTree = await getResourceTree(page)
