@@ -229,7 +229,7 @@ async function img() {
         //     width: 1600,
         //     height: 900
         // },
-        protocolTimeout:300000
+        protocolTimeout:450000
     });
     let wikiPage = WIKITASK[0]
     const page = await browser.newPage();
