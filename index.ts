@@ -22,36 +22,36 @@ type WikiPage = {
 const ZH_WIKI_CONTENT: WikiContent[] = [
     {
         name: "entity",
-        button: '#mw-content-text > div.mw-parser-output > div:nth-child(15) > div > span.mw-editsection-like.load-page-button > span',
-        content: '#mw-content-text > div.mw-parser-output > div:nth-child(15) > div.load-page-content > div.mw-parser-output',
+        button: '#mw-content-text > div.mw-parser-output > div:nth-child(17) > div > span.mw-editsection-like.load-page-button > span',
+        content: '#mw-content-text > div.mw-parser-output > div:nth-child(17) > div.load-page-content > div.mw-parser-output',
         mode: "2345"
     },
     {
         name: "item",
-        button: '#mw-content-text > div.mw-parser-output > div:nth-child(11) > div > span.mw-editsection-like.load-page-button > span',
-        content: '#mw-content-text > div.mw-parser-output > div:nth-child(11) > div.load-page-content > div.mw-parser-output',
+        button: '#mw-content-text > div.mw-parser-output > div:nth-child(13) > div > span.mw-editsection-like.load-page-button > span',
+        content: '#mw-content-text > div.mw-parser-output > div:nth-child(13) > div.load-page-content > div.mw-parser-output',
         mode: "2345"
     },
     {
         name: "block",
-        button: '#mw-content-text > div.mw-parser-output > div:nth-child(10) > div > span.mw-editsection-like.load-page-button > span',
-        content: '#mw-content-text > div.mw-parser-output > div:nth-child(10) > div.load-page-content > div.mw-parser-output',
+        button: '#mw-content-text > div.mw-parser-output > div:nth-child(12) > div > span.mw-editsection-like.load-page-button > span',
+        content: '#mw-content-text > div.mw-parser-output > div:nth-child(12) > div.load-page-content > div.mw-parser-output',
         mode: "2345"
     },
     {
         name: "biome",
-        button: '#mw-content-text > div.mw-parser-output > div:nth-child(16) > div > span.mw-editsection-like.load-page-button > span',
-        content: '#mw-content-text > div.mw-parser-output > div:nth-child(16) > div.load-page-content > div.mw-parser-output > table > tbody > tr',
+        button: '#mw-content-text > div.mw-parser-output > div:nth-child(18) > div > span.mw-editsection-like.load-page-button > span',
+        content: '#mw-content-text > div.mw-parser-output > div:nth-child(18) > div.load-page-content > div.mw-parser-output > table > tbody > tr',
         mode: "321"
     },
     {
         name: "effect",
-        content: '#mw-content-text > div.mw-parser-output > table:nth-child(21) > tbody > tr',
+        content: '#mw-content-text > div.mw-parser-output > table:nth-child(23) > tbody > tr',
         mode: "231"
     },
     {
         name: "enchant",
-        content: '#mw-content-text > div.mw-content-ltr.mw-parser-output > table:nth-child(23)> tbody > tr',
+        content: '#mw-content-text > div.mw-content-ltr.mw-parser-output > table:nth-child(25)> tbody > tr',
         mode: "321"
     }
 ]
