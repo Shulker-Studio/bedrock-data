@@ -19992,212 +19992,254 @@
     {
       "namespace": "protection",
       "name": "Protection",
-      "ID": "0"
+      "ID": "0",
+      "maxLevel": 4
     },
     {
       "namespace": "fire_protection",
       "name": "Fire Protection",
-      "ID": "1"
+      "ID": "1",
+      "maxLevel": 4
     },
     {
       "namespace": "feather_falling",
       "name": "Feather Falling",
-      "ID": "2"
+      "ID": "2",
+      "maxLevel": 4
     },
     {
       "namespace": "blast_protection",
       "name": "Blast Protection",
-      "ID": "3"
+      "ID": "3",
+      "maxLevel": 4
     },
     {
       "namespace": "projectile_protection",
       "name": "Projectile Protection",
-      "ID": "4"
+      "ID": "4",
+      "maxLevel": 4
     },
     {
       "namespace": "thorns",
       "name": "Thorns",
-      "ID": "5"
+      "ID": "5",
+      "maxLevel": 3
     },
     {
       "namespace": "respiration",
       "name": "Respiration",
-      "ID": "6"
+      "ID": "6",
+      "maxLevel": 3
     },
     {
       "namespace": "depth_strider",
       "name": "Depth Strider",
-      "ID": "7"
+      "ID": "7",
+      "maxLevel": 3
     },
     {
       "namespace": "aqua_affinity",
       "name": "Aqua Affinity",
-      "ID": "8"
+      "ID": "8",
+      "maxLevel": 1
     },
     {
       "namespace": "sharpness",
       "name": "Sharpness",
-      "ID": "9"
+      "ID": "9",
+      "maxLevel": 5
     },
     {
       "namespace": "smite",
       "name": "Smite",
-      "ID": "10"
+      "ID": "10",
+      "maxLevel": 5
     },
     {
       "namespace": "bane_of_arthropods",
       "name": "Bane of Arthropods",
-      "ID": "11"
+      "ID": "11",
+      "maxLevel": 5
     },
     {
       "namespace": "knockback",
       "name": "Knockback",
-      "ID": "12"
+      "ID": "12",
+      "maxLevel": 2
     },
     {
       "namespace": "fire_aspect",
       "name": "Fire Aspect",
-      "ID": "13"
+      "ID": "13",
+      "maxLevel": 2
     },
     {
       "namespace": "looting",
       "name": "Looting",
-      "ID": "14"
+      "ID": "14",
+      "maxLevel": 3
     },
     {
       "namespace": "efficiency",
       "name": "Efficiency",
-      "ID": "15"
+      "ID": "15",
+      "maxLevel": 5
     },
     {
       "namespace": "silk_touch",
       "name": "Silk Touch",
-      "ID": "16"
+      "ID": "16",
+      "maxLevel": 1
     },
     {
       "namespace": "unbreaking",
       "name": "Unbreaking",
-      "ID": "17"
+      "ID": "17",
+      "maxLevel": 3
     },
     {
       "namespace": "fortune",
       "name": "Fortune",
-      "ID": "18"
+      "ID": "18",
+      "maxLevel": 3
     },
     {
       "namespace": "power",
       "name": "Power",
-      "ID": "19"
+      "ID": "19",
+      "maxLevel": 5
     },
     {
       "namespace": "punch",
       "name": "Punch",
-      "ID": "20"
+      "ID": "20",
+      "maxLevel": 2
     },
     {
       "namespace": "flame",
       "name": "Flame",
-      "ID": "21"
+      "ID": "21",
+      "maxLevel": 1
     },
     {
       "namespace": "bow_infinity",
       "name": "Infinity",
-      "ID": "22"
+      "ID": "22",
+      "maxLevel": 1
     },
     {
       "namespace": "luck_of_the_sea",
       "name": "Luck of the Sea",
-      "ID": "23"
+      "ID": "23",
+      "maxLevel": 3
     },
     {
       "namespace": "lure",
       "name": "Lure",
-      "ID": "24"
+      "ID": "24",
+      "maxLevel": 3
     },
     {
       "namespace": "frost_walker",
       "name": "Frost Walker",
-      "ID": "25"
+      "ID": "25",
+      "maxLevel": 2
     },
     {
       "namespace": "mending",
       "name": "Mending",
-      "ID": "26"
+      "ID": "26",
+      "maxLevel": 1
     },
     {
       "namespace": "binding",
       "name": "Curse of Binding",
-      "ID": "27"
+      "ID": "27",
+      "maxLevel": 1
     },
     {
       "namespace": "vanishing",
       "name": "Curse of Vanishing",
-      "ID": "28"
+      "ID": "28",
+      "maxLevel": 1
     },
     {
       "namespace": "impaling",
       "name": "Impaling",
-      "ID": "29"
+      "ID": "29",
+      "maxLevel": 5
     },
     {
       "namespace": "riptide",
       "name": "Riptide",
-      "ID": "30"
+      "ID": "30",
+      "maxLevel": 3
     },
     {
       "namespace": "loyalty",
       "name": "Loyalty",
-      "ID": "31"
+      "ID": "31",
+      "maxLevel": 3
     },
     {
       "namespace": "channeling",
       "name": "Channeling",
-      "ID": "32"
+      "ID": "32",
+      "maxLevel": 1
     },
     {
       "namespace": "multishot",
       "name": "Multishot",
-      "ID": "33"
+      "ID": "33",
+      "maxLevel": 1
     },
     {
       "namespace": "piercing",
       "name": "Piercing",
-      "ID": "34"
+      "ID": "34",
+      "maxLevel": 4
     },
     {
       "namespace": "quick_charge",
       "name": "Quick Charge",
-      "ID": "35"
+      "ID": "35",
+      "maxLevel": 3
     },
     {
       "namespace": "soul_speed",
       "name": "Soul Speed",
-      "ID": "36"
+      "ID": "36",
+      "maxLevel": 3
     },
     {
       "namespace": "swift_sneak",
       "name": "Swift Sneak",
-      "ID": "37"
+      "ID": "37",
+      "maxLevel": 3
     },
     {
       "namespace": "wind_burst",
       "name": "Wind Burst",
-      "ID": "38"
+      "ID": "38",
+      "maxLevel": 3
     },
     {
       "namespace": "density",
       "name": "Density",
-      "ID": "39"
+      "ID": "39",
+      "maxLevel": 5
     },
     {
       "namespace": "breach",
       "name": "Breach",
-      "ID": "40"
+      "ID": "40",
+      "maxLevel": 4
     },
     {
       "namespace": "lunge",
       "name": "Lunge",
-      "ID": "41"
+      "ID": "41",
+      "maxLevel": 3
     }
   ]
 }

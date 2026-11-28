@@ -19992,212 +19992,254 @@
     {
       "namespace": "protection",
       "name": "保护",
-      "ID": "0"
+      "ID": "0",
+      "maxLevel": 4
     },
     {
       "namespace": "fire_protection",
       "name": "火焰保护",
-      "ID": "1"
+      "ID": "1",
+      "maxLevel": 4
     },
     {
       "namespace": "feather_falling",
       "name": "摔落保护",
-      "ID": "2"
+      "ID": "2",
+      "maxLevel": 4
     },
     {
       "namespace": "blast_protection",
       "name": "爆炸保护",
-      "ID": "3"
+      "ID": "3",
+      "maxLevel": 4
     },
     {
       "namespace": "projectile_protection",
       "name": "弹射物保护",
-      "ID": "4"
+      "ID": "4",
+      "maxLevel": 4
     },
     {
       "namespace": "thorns",
       "name": "荆棘",
-      "ID": "5"
+      "ID": "5",
+      "maxLevel": 3
     },
     {
       "namespace": "respiration",
       "name": "水下呼吸",
-      "ID": "6"
+      "ID": "6",
+      "maxLevel": 3
     },
     {
       "namespace": "depth_strider",
       "name": "深海探索者",
-      "ID": "7"
+      "ID": "7",
+      "maxLevel": 3
     },
     {
       "namespace": "aqua_affinity",
       "name": "水下速掘",
-      "ID": "8"
+      "ID": "8",
+      "maxLevel": 1
     },
     {
       "namespace": "sharpness",
       "name": "锋利",
-      "ID": "9"
+      "ID": "9",
+      "maxLevel": 5
     },
     {
       "namespace": "smite",
       "name": "亡灵杀手",
-      "ID": "10"
+      "ID": "10",
+      "maxLevel": 5
     },
     {
       "namespace": "bane_of_arthropods",
       "name": "节肢杀手",
-      "ID": "11"
+      "ID": "11",
+      "maxLevel": 5
     },
     {
       "namespace": "knockback",
       "name": "击退",
-      "ID": "12"
+      "ID": "12",
+      "maxLevel": 2
     },
     {
       "namespace": "fire_aspect",
       "name": "火焰附加",
-      "ID": "13"
+      "ID": "13",
+      "maxLevel": 2
     },
     {
       "namespace": "looting",
       "name": "抢夺",
-      "ID": "14"
+      "ID": "14",
+      "maxLevel": 3
     },
     {
       "namespace": "efficiency",
       "name": "效率",
-      "ID": "15"
+      "ID": "15",
+      "maxLevel": 5
     },
     {
       "namespace": "silk_touch",
       "name": "精准采集",
-      "ID": "16"
+      "ID": "16",
+      "maxLevel": 1
     },
     {
       "namespace": "unbreaking",
       "name": "耐久",
-      "ID": "17"
+      "ID": "17",
+      "maxLevel": 3
     },
     {
       "namespace": "fortune",
       "name": "时运",
-      "ID": "18"
+      "ID": "18",
+      "maxLevel": 3
     },
     {
       "namespace": "power",
       "name": "力量",
-      "ID": "19"
+      "ID": "19",
+      "maxLevel": 5
     },
     {
       "namespace": "punch",
       "name": "冲击",
-      "ID": "20"
+      "ID": "20",
+      "maxLevel": 2
     },
     {
       "namespace": "flame",
       "name": "火矢",
-      "ID": "21"
+      "ID": "21",
+      "maxLevel": 1
     },
     {
       "namespace": "bow_infinity",
       "name": "无限",
-      "ID": "22"
+      "ID": "22",
+      "maxLevel": 1
     },
     {
       "namespace": "luck_of_the_sea",
       "name": "海之眷顾",
-      "ID": "23"
+      "ID": "23",
+      "maxLevel": 3
     },
     {
       "namespace": "lure",
       "name": "饵钓",
-      "ID": "24"
+      "ID": "24",
+      "maxLevel": 3
     },
     {
       "namespace": "frost_walker",
       "name": "冰霜行者",
-      "ID": "25"
+      "ID": "25",
+      "maxLevel": 2
     },
     {
       "namespace": "mending",
       "name": "经验修补",
-      "ID": "26"
+      "ID": "26",
+      "maxLevel": 1
     },
     {
       "namespace": "binding",
       "name": "绑定诅咒",
-      "ID": "27"
+      "ID": "27",
+      "maxLevel": 1
     },
     {
       "namespace": "vanishing",
       "name": "消失诅咒",
-      "ID": "28"
+      "ID": "28",
+      "maxLevel": 1
     },
     {
       "namespace": "impaling",
       "name": "穿刺",
-      "ID": "29"
+      "ID": "29",
+      "maxLevel": 5
     },
     {
       "namespace": "riptide",
       "name": "激流",
-      "ID": "30"
+      "ID": "30",
+      "maxLevel": 3
     },
     {
       "namespace": "loyalty",
       "name": "忠诚",
-      "ID": "31"
+      "ID": "31",
+      "maxLevel": 3
     },
     {
       "namespace": "channeling",
       "name": "引雷",
-      "ID": "32"
+      "ID": "32",
+      "maxLevel": 1
     },
     {
       "namespace": "multishot",
       "name": "多重射击",
-      "ID": "33"
+      "ID": "33",
+      "maxLevel": 1
     },
     {
       "namespace": "piercing",
       "name": "穿透",
-      "ID": "34"
+      "ID": "34",
+      "maxLevel": 4
     },
     {
       "namespace": "quick_charge",
       "name": "快速装填",
-      "ID": "35"
+      "ID": "35",
+      "maxLevel": 3
     },
     {
       "namespace": "soul_speed",
       "name": "灵魂疾行",
-      "ID": "36"
+      "ID": "36",
+      "maxLevel": 3
     },
     {
       "namespace": "swift_sneak",
       "name": "迅捷潜行",
-      "ID": "37"
+      "ID": "37",
+      "maxLevel": 3
     },
     {
       "namespace": "wind_burst",
       "name": "风爆",
-      "ID": "38"
+      "ID": "38",
+      "maxLevel": 3
     },
     {
       "namespace": "density",
       "name": "致密",
-      "ID": "39"
+      "ID": "39",
+      "maxLevel": 5
     },
     {
       "namespace": "breach",
       "name": "破甲",
-      "ID": "40"
+      "ID": "40",
+      "maxLevel": 4
     },
     {
       "namespace": "lunge",
       "name": "戳刺",
-      "ID": "41"
+      "ID": "41",
+      "maxLevel": 3
     }
   ]
 }
