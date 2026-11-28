@@ -662,6 +662,12 @@ function formatHex(hex) {
   return s.startsWith("-") ? `-0x${s.slice(1)}` : `0x${s}`;
 }
 
+function formatInt16Hex(id) {
+  const n = Number(id);
+  if (!Number.isInteger(n) || n >= 0) return "";
+  return "0x" + (n & 0xffff).toString(16).toUpperCase().padStart(4, "0");
+}
+
 function glintUrl() {
   const rel = state.resolveMap?.overlays?.glint || "overlays/glint.png";
   return `${getBaseUrl()}/${rel}`;
@@ -699,6 +705,8 @@ function getFilteredItems() {
     if ((it.name || "").toLowerCase().includes(q)) return true;
     if ((it.ID || "").toLowerCase() === q) return true;
     if (it.Hex && (it.Hex.toLowerCase() === q || formatHex(it.Hex).toLowerCase() === q)) return true;
+    const i16 = it.ID !== undefined ? formatInt16Hex(it.ID).toLowerCase() : "";
+    if (i16 && (i16 === q || i16.slice(2) === q)) return true;
     for (const loc of ["zh_CN", "zh_TW", "en_US"]) {
       const alt = state.docs[loc]?.__byCat?.[state.category]?.get(it.namespace)?.name;
       if (alt && alt.toLowerCase().includes(q)) return true;
@@ -814,14 +822,16 @@ function renderContent() {
 
   const cards = shown.map((it) => {
     const src = iconUrl(state.category, it.namespace, state.size);
+    const i16 = it.ID !== undefined ? formatInt16Hex(it.ID) : "";
     const idTag = it.ID !== undefined ? `ID ${it.ID}${it.Hex ? " / " + formatHex(it.Hex) : ""}` : "";
+    const idTitle = i16 ? `${idTag} · int16 补码 ${i16}` : idTag;
     return `<div class="card" data-ns="${escapeHtml(it.namespace)}">
       <div class="img-wrap">
         ${renderIconHtml(src, it.namespace)}
       </div>
       <div class="name" title="${escapeHtml(it.name)}">${escapeHtml(it.name)}</div>
       <div class="ns" title="${escapeHtml(it.namespace)}">${escapeHtml(it.namespace)}</div>
-      ${idTag ? `<div class="sub-id">${escapeHtml(idTag)}</div>` : ""}
+      ${idTag ? `<div class="sub-id" title="${escapeHtml(idTitle)}">${escapeHtml(idTag)}</div>` : ""}
     </div>`;
   }).join("");
   let html = resolvedBanner + `<div class="grid">${cards}</div>`;
@@ -857,7 +867,7 @@ function openModal(ns, keepEnchant = false) {
       <tr><td>繁體中文</td><td>${escapeHtml(names.zh_TW || "-")}</td></tr>
       <tr><td>English</td><td>${escapeHtml(names.en_US || "-")}</td></tr>
       <tr><td>Namespace</td><td><code>${escapeHtml(fullId)}</code></td></tr>
-      ${item.ID !== undefined ? `<tr><td>数字 ID</td><td>${escapeHtml(item.ID)}${item.Hex ? ` (${escapeHtml(formatHex(item.Hex))})` : ""}</td></tr>` : ""}
+      ${item.ID !== undefined ? `<tr><td>数字 ID</td><td><code>${escapeHtml(item.ID)}</code>${item.Hex ? ` · 有符号 <code>${escapeHtml(formatHex(item.Hex))}</code>` : ""}${formatInt16Hex(item.ID) ? ` · int16 补码 <code>${escapeHtml(formatInt16Hex(item.ID))}</code>` : ""}</td></tr>` : ""}
       <tr><td>图标直链</td><td><code>${escapeHtml(iconUrl(state.category, ns, state.size))}</code></td></tr>
     </table>
     <div class="modal-actions">
