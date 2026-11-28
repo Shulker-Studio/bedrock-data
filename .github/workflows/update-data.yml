@@ -1,4 +1,4 @@
-name: Update MCBE Identifier
+name: Update MCBE Data
 
 on:
   schedule:
@@ -17,7 +17,7 @@ on:
         type: boolean
 
 concurrency:
-  group: update-mcbe-identifier
+  group: update-mcbe-data
   cancel-in-progress: false
 
 jobs:
