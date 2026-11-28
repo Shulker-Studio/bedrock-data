@@ -8,8 +8,8 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "start": "node ./src/build3d.ts --auto-download --out ./data-dist --sizes 128,64,32 --export-bedatavalue",
-    "generate": "node ./src/build3d.ts --auto-download --out ./data-dist --sizes 128,64,32 --export-bedatavalue",
+    "start": "node ./src/build3d.ts --auto-download --out ./data-dist --sizes 256,128,64,48 --export-bedatavalue",
+    "generate": "node ./src/build3d.ts --auto-download --out ./data-dist --sizes 256,128,64,48 --export-bedatavalue",
     "build:3d": "node ./src/build3d.ts",
     "typecheck": "tsc --noEmit"
   },

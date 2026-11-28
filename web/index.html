@@ -353,9 +353,10 @@
       <option value="en_US">English (en_US)</option>
     </select>
     <select id="sizeSelect" title="图标分辨率">
-      <option value="128" selected>128px (images/)</option>
+      <option value="256">256px (images_256/)</option>
+      <option value="128" selected>128px (images_128/)</option>
       <option value="64">64px (images_64/)</option>
-      <option value="32">32px (images_32/)</option>
+      <option value="48">48px (images_48/)</option>
     </select>
     <button class="ctrl" id="themeBtn" type="button">切换明暗</button>
   </div>
@@ -440,7 +441,7 @@ async function copyText(text) {
 }
 
 function imgDirForSize(sz) {
-  return sz === "128" ? "images" : "images_" + sz;
+  return state.meta?.imageDirs?.[sz] || ("images_" + sz);
 }
 
 function iconUrl(cat, ns, sz) {
@@ -505,7 +506,7 @@ function renderContent() {
   const items = getFilteredItems();
   const shown = items.slice(0, state.limit);
   $("resultCount").textContent = `共 ${items.length} 项${shown.length < items.length ? `（当前显示前 ${shown.length} 项）` : ""}`;
-  document.documentElement.style.setProperty("--icon-size", state.size === "32" ? "48px" : state.size === "64" ? "64px" : "80px");
+  document.documentElement.style.setProperty("--icon-size", state.size === "48" ? "56px" : state.size === "64" ? "64px" : state.size === "256" ? "96px" : "80px");
 
   if (!catMeta.hasIcon) {
     const hasId = items.some((x) => x.ID !== undefined);
@@ -555,17 +556,17 @@ function openModal(ns) {
   if (!item) return;
   const names = getAllNamesIndex(state.category, ns);
   const fullId = "minecraft:" + ns;
-  const u128 = iconUrl(state.category, ns, "128");
-  const u64 = iconUrl(state.category, ns, "64");
-  const u32 = iconUrl(state.category, ns, "32");
+  const sizes = (state.meta?.imageSizes || [256, 128, 64, 48]).map(String);
+  const displayMap = { "256": 128, "128": 80, "64": 64, "48": 48, "32": 32 };
+  const previewFigures = sizes.map((sz) => {
+    const u = iconUrl(state.category, ns, sz);
+    const d = displayMap[sz] || 64;
+    return `<figure><img src="${u}" width="${d}" height="${d}" onerror="this.style.visibility='hidden'" /><figcaption>${sz}×${sz}</figcaption></figure>`;
+  }).join("");
   $("modalBox").innerHTML = `
     <div style="font-size:15px;font-weight:700;margin-bottom:4px;">${escapeHtml(item.name)}</div>
     <div class="ns" style="font-size:12px;">${escapeHtml(fullId)}</div>
-    <div class="modal-preview">
-      <figure><img src="${u128}" width="128" height="128" onerror="this.style.visibility='hidden'" /><figcaption>128×128</figcaption></figure>
-      <figure><img src="${u64}" width="64" height="64" onerror="this.style.visibility='hidden'" /><figcaption>64×64</figcaption></figure>
-      <figure><img src="${u32}" width="32" height="32" onerror="this.style.visibility='hidden'" /><figcaption>32×32</figcaption></figure>
-    </div>
+    <div class="modal-preview">${previewFigures}</div>
     <table class="meta-table">
       <tr><td>简体中文</td><td>${escapeHtml(names.zh_CN || "-")}</td></tr>
       <tr><td>繁體中文</td><td>${escapeHtml(names.zh_TW || "-")}</td></tr>

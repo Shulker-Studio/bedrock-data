@@ -153,8 +153,20 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Generate JSONs and multi-resolution icons
-        run: node ./src/build3d.ts --auto-download --out ./data-dist --sizes 128,64,32 --export-bedatavalue
+      - name: Fetch existing data branch for incremental icon reuse
+        run: |
+          set -euo pipefail
+          mkdir -p prev-data
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch --depth 1 origin data
+            git archive origin/data | tar -x -C prev-data
+            echo "Loaded existing data branch into prev-data/ for incremental hash reuse."
+          else
+            echo "No existing remote data branch found; performing full initial render."
+          fi
+
+      - name: Generate JSONs and multi-resolution icons (incremental)
+        run: node ./src/build3d.ts --auto-download --out ./data-dist --reuse-dir ./prev-data --sizes 256,128,64,48 --export-bedatavalue
 
       - name: Publish pure resources to data branch and tag version
         env:
@@ -166,6 +178,7 @@ jobs:
           # Stage generated resources outside the working tree
           TMP_OUT=$(mktemp -d)
           cp -R data-dist/. "${TMP_OUT}/"
+          rm -rf prev-data data-dist
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -176,15 +189,16 @@ jobs:
             git checkout -B data origin/data
           else
             git checkout --orphan data
+            git rm -rfq --ignore-unmatch .
           fi
 
-          # Replace all tracked files on data branch with fresh pure resources
-          git rm -rfq --ignore-unmatch .
-          find . -maxdepth 1 ! -name '.' ! -name '.git' -exec rm -rf {} +
-          cp -R "${TMP_OUT}/." .
+          # Sync staged resources into data branch without touching unchanged PNGs
+          rsync -a --delete --exclude='.git' "${TMP_OUT}/" ./
           rm -rf "${TMP_OUT}"
 
           git add -A
+          CHANGED_FILES=$(git diff --cached --name-only | wc -l | tr -d ' ')
+          echo "Changed files on data branch: ${CHANGED_FILES}"
           if ! git diff --cached --quiet; then
             git commit -m "chore(data): update MCBE resources for ${TARGET_TAG} (${FULL_VERSION})"
           else

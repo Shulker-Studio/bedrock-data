@@ -1,3 +1,4 @@
+import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import {
@@ -33,6 +34,44 @@ import {
     ThreeBatchRenderer,
 } from "./renderer/threeRenderer.ts";
 
+/**
+ * Bump this constant whenever camera framing, lighting, shaders, or downscaling logic
+ * changes intentionally so incremental runs re-render existing icons.
+ */
+const RENDERER_VERSION = "v2";
+
+interface RenderHashManifest {
+    rendererVersion: string;
+    sizes: number[];
+    imageDirs: Record<string, string>;
+    icons: Record<string, string>;
+}
+
+function stableStringify(value: unknown): string {
+    if (value === null || typeof value !== "object") {
+        return JSON.stringify(value);
+    }
+    if (Array.isArray(value)) {
+        return "[" + value.map((v) => stableStringify(v)).join(",") + "]";
+    }
+    const obj = value as Record<string, unknown>;
+    const keys = Object.keys(obj).sort();
+    const parts: string[] = [];
+    for (const k of keys) {
+        if (obj[k] === undefined) continue;
+        parts.push(JSON.stringify(k) + ":" + stableStringify(obj[k]));
+    }
+    return "{" + parts.join(",") + "}";
+}
+
+function computeJobHash(job: RenderJob): string {
+    const hash = crypto.createHash("sha256");
+    hash.update(RENDERER_VERSION);
+    hash.update("\0");
+    hash.update(stableStringify(job));
+    return hash.digest("hex").slice(0, 24);
+}
+
 export interface CliOptions {
     bedrockDir?: string;
     javaDir?: string;
@@ -41,6 +80,7 @@ export interface CliOptions {
     cacheDir: string;
     forceRefresh: boolean;
     outDir: string;
+    reuseDir?: string;
     size: number;
     sizes: number[];
     exportBeDataValue: boolean;
@@ -519,6 +559,9 @@ function parseCliArgs(argv: string[]): CliOptions {
         } else if (arg === "--out" && next) {
             opts.outDir = next;
             i++;
+        } else if (arg === "--reuse-dir" && next) {
+            opts.reuseDir = next;
+            i++;
         } else if (arg === "--size" && next) {
             opts.size = parseInt(next, 10) || 128;
             i++;
@@ -545,7 +588,7 @@ function parseCliArgs(argv: string[]): CliOptions {
 
     if (!opts.outDir || (!opts.autoDownload && (!opts.bedrockDir || !opts.javaDir))) {
         console.error(
-            "Usage: node dist/src/build3d.js (--auto-download | --bedrock-dir <rp> --java-dir <assets/minecraft> [--meta-dir <meta>]) --out <outDir> [--sizes 128,64,32] [--export-bedatavalue] [--only id1,id2] [--dry-run]"
+            "Usage: node ./src/build3d.ts (--auto-download | --bedrock-dir <rp> --java-dir <assets/minecraft> [--meta-dir <meta>]) --out <outDir> [--reuse-dir <prevDataDir>] [--sizes 256,128,64,48] [--export-bedatavalue] [--only id1,id2] [--dry-run]"
         );
         process.exit(1);
     }
@@ -692,20 +735,41 @@ async function main(): Promise<void> {
         }
     }
 
-    // Render images unless --dry-run
+    // Render images unless --dry-run (with deterministic input-hash reuse when --reuse-dir is provided)
     const isFullRender = !opts.onlyIds?.length && !opts.entitiesOnly;
     const primarySize = opts.sizes[0];
-    const resolveImageDir = (sizeVal: number, kind: "block" | "item" | "entity"): string => {
+    const imageFolderForSize = (sizeVal: number): string => {
         if (opts.exportBeDataValue) {
-            const folder = sizeVal === primarySize ? "images" : `images_${sizeVal}`;
-            return path.join(opts.outDir, folder, kind);
+            return `images_${sizeVal}`;
         }
-        const folder = sizeVal === primarySize ? "icons" : `icons_${sizeVal}`;
-        return path.join(opts.outDir, folder, kind);
+        return sizeVal === primarySize ? "icons" : `icons_${sizeVal}`;
+    };
+    const resolveImageDir = (sizeVal: number, kind: "block" | "item" | "entity"): string => {
+        return path.join(opts.outDir, imageFolderForSize(sizeVal), kind);
     };
 
+    const nextIconsHashes: Record<string, string> = {};
+    let reusedCount = 0;
+    let renderedCount = 0;
+
     if (!opts.dryRun && jobs.length > 0) {
-        if (opts.exportBeDataValue && isFullRender) {
+        let prevManifest: RenderHashManifest | null = null;
+        if (opts.reuseDir) {
+            const prevManifestPath = path.join(opts.reuseDir, "render-hashes.json");
+            if (fs.existsSync(prevManifestPath)) {
+                try {
+                    prevManifest = JSON.parse(fs.readFileSync(prevManifestPath, "utf8")) as RenderHashManifest;
+                } catch {
+                    prevManifest = null;
+                }
+            }
+        }
+
+        const outAbs = path.resolve(opts.outDir);
+        const reuseAbs = opts.reuseDir ? path.resolve(opts.reuseDir) : null;
+        const inPlaceReuse = reuseAbs !== null && reuseAbs === outAbs;
+
+        if (opts.exportBeDataValue && isFullRender && !inPlaceReuse) {
             for (const s of opts.sizes) {
                 for (const kind of ["block", "item", "entity"] as const) {
                     const dir = resolveImageDir(s, kind);
@@ -717,31 +781,105 @@ async function main(): Promise<void> {
             }
         }
 
-        const renderer = new ThreeBatchRenderer(primarySize);
-        await renderer.init();
-        const t0 = Date.now();
-        try {
-            let doneCount = 0;
-            for (const { target, job } of jobs) {
-                const buffersBySize = await renderer.renderJobMultiSize(job, opts.sizes);
-                for (const [s, png] of buffersBySize.entries()) {
-                    const subDir = resolveImageDir(s, target.kind);
-                    fs.mkdirSync(subDir, { recursive: true });
-                    fs.writeFileSync(path.join(subDir, `${target.id}.png`), png);
+        const jobsToRender: Array<{ target: TargetItem; job: RenderJob }> = [];
+        const validFilesByDir = new Map<string, Set<string>>();
+
+        for (const entry of jobs) {
+            const { target, job } = entry;
+            const iconKey = `${target.kind}/${target.id}`;
+            const jobHash = computeJobHash(job);
+            nextIconsHashes[iconKey] = jobHash;
+
+            for (const s of opts.sizes) {
+                const subDir = resolveImageDir(s, target.kind);
+                let set = validFilesByDir.get(subDir);
+                if (!set) {
+                    set = new Set();
+                    validFilesByDir.set(subDir, set);
                 }
-                doneCount++;
-                if (!opts.exportBeDataValue || doneCount % 250 === 0 || doneCount === jobs.length) {
-                    console.log(
-                        `[${doneCount}/${jobs.length}] Rendered [${target.kind}] ${target.id} -> ${job.type} (${job.source}, ${job.textureOriginSummary})`
-                    );
+                set.add(`${target.id}.png`);
+            }
+
+            let canReuse = false;
+            if (
+                opts.reuseDir &&
+                prevManifest &&
+                prevManifest.rendererVersion === RENDERER_VERSION &&
+                prevManifest.icons?.[iconKey] === jobHash
+            ) {
+                const srcPaths = opts.sizes.map((s) => {
+                    const prevFolder = prevManifest!.imageDirs?.[String(s)] ?? imageFolderForSize(s);
+                    return {
+                        size: s,
+                        src: path.join(opts.reuseDir!, prevFolder, target.kind, `${target.id}.png`),
+                        dst: path.join(resolveImageDir(s, target.kind), `${target.id}.png`),
+                    };
+                });
+                if (srcPaths.every((p) => fs.existsSync(p.src))) {
+                    for (const p of srcPaths) {
+                        if (path.resolve(p.src) !== path.resolve(p.dst)) {
+                            fs.mkdirSync(path.dirname(p.dst), { recursive: true });
+                            fs.copyFileSync(p.src, p.dst);
+                        }
+                    }
+                    canReuse = true;
+                    reusedCount++;
                 }
             }
-        } finally {
-            await renderer.close();
+
+            if (!canReuse) {
+                jobsToRender.push(entry);
+            }
         }
-        console.log(
-            `Rendered ${jobs.length} icons x [${opts.sizes.join(", ")}px] (${jobs.length * opts.sizes.length} files) in ${Date.now() - t0}ms`
-        );
+
+        // Remove obsolete icons when updating an existing output directory in-place
+        if (opts.exportBeDataValue && isFullRender && inPlaceReuse) {
+            for (const s of opts.sizes) {
+                for (const kind of ["block", "item", "entity"] as const) {
+                    const dir = resolveImageDir(s, kind);
+                    if (!fs.existsSync(dir)) continue;
+                    const keep = validFilesByDir.get(dir) ?? new Set<string>();
+                    for (const file of fs.readdirSync(dir)) {
+                        if (file.endsWith(".png") && !keep.has(file)) {
+                            fs.unlinkSync(path.join(dir, file));
+                        }
+                    }
+                }
+            }
+        }
+
+        if (jobsToRender.length > 0) {
+            const renderer = new ThreeBatchRenderer(primarySize);
+            await renderer.init();
+            const t0 = Date.now();
+            try {
+                let doneCount = 0;
+                for (const { target, job } of jobsToRender) {
+                    const buffersBySize = await renderer.renderJobMultiSize(job, opts.sizes);
+                    for (const [s, png] of buffersBySize.entries()) {
+                        const subDir = resolveImageDir(s, target.kind);
+                        fs.mkdirSync(subDir, { recursive: true });
+                        fs.writeFileSync(path.join(subDir, `${target.id}.png`), png);
+                    }
+                    doneCount++;
+                    renderedCount++;
+                    if (!opts.exportBeDataValue || doneCount % 250 === 0 || doneCount === jobsToRender.length) {
+                        console.log(
+                            `[${doneCount}/${jobsToRender.length}] Rendered [${target.kind}] ${target.id} -> ${job.type} (${job.source}, ${job.textureOriginSummary})`
+                        );
+                    }
+                }
+            } finally {
+                await renderer.close();
+            }
+            console.log(
+                `Incremental summary: ${reusedCount} reused, ${renderedCount} rendered x [${opts.sizes.join(", ")}px] in ${Date.now() - t0}ms`
+            );
+        } else {
+            console.log(
+                `Incremental summary: all ${reusedCount} icons reused unchanged (0 rendered, Chromium skipped)`
+            );
+        }
     }
 
     // Compute detailed coverage report
@@ -805,14 +943,16 @@ async function main(): Promise<void> {
         for (const [locale, doc] of Object.entries(docs)) {
             fs.writeFileSync(path.join(opts.outDir, `${locale}.json`), JSON.stringify(doc, null, 2), "utf8");
         }
+        const imageDirsMap = Object.fromEntries(
+            opts.sizes.map((s) => [String(s), imageFolderForSize(s)])
+        );
         const metaSummary = {
             generatedAt: report.generatedAt,
             bedrockVersion,
             javaGeometryVersion: javaVersion,
+            rendererVersion: RENDERER_VERSION,
             imageSizes: opts.sizes,
-            imageDirs: Object.fromEntries(
-                opts.sizes.map((s) => [String(s), s === primarySize ? "images" : `images_${s}`])
-            ),
+            imageDirs: imageDirsMap,
             locales: Object.keys(docs),
             counts: {
                 block: docs.zh_CN.block.length,
@@ -827,12 +967,30 @@ async function main(): Promise<void> {
                 block: report.blocks.resolved,
                 item: report.items.resolved,
                 entity: report.entities.resolved,
+                reused: reusedCount,
+                rendered: renderedCount,
                 bedrockFaceHitRate: report.faceTextureStats.bedrockFaceHitRate,
             },
         };
         fs.writeFileSync(path.join(opts.outDir, "meta.json"), JSON.stringify(metaSummary, null, 2), "utf8");
+        if (!opts.dryRun && Object.keys(nextIconsHashes).length > 0) {
+            const sortedIcons = Object.fromEntries(
+                Object.entries(nextIconsHashes).sort(([a], [b]) => a.localeCompare(b))
+            );
+            const hashManifest: RenderHashManifest = {
+                rendererVersion: RENDERER_VERSION,
+                sizes: opts.sizes,
+                imageDirs: imageDirsMap,
+                icons: sortedIcons,
+            };
+            fs.writeFileSync(
+                path.join(opts.outDir, "render-hashes.json"),
+                JSON.stringify(hashManifest, null, 2),
+                "utf8"
+            );
+        }
         console.log(
-            `Exported BEDataValue JSONs (${Object.keys(docs).join(", ")}) + meta.json to ${opts.outDir}`
+            `Exported BEDataValue JSONs (${Object.keys(docs).join(", ")}) + meta.json + render-hashes.json to ${opts.outDir}`
         );
     } else {
         fs.writeFileSync(path.join(opts.outDir, "coverage-report.json"), JSON.stringify(report, null, 2), "utf8");
