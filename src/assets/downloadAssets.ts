@@ -61,7 +61,15 @@ function extractZipFiltered(zipPath: string, outDir: string, prefixes: string[])
         execFileSync("powershell", ["-NoProfile", "-Command", script], { stdio: "inherit" });
     } else {
         const patterns = prefixes.map((p) => `${p}*`);
-        execFileSync("unzip", ["-oq", zipPath, ...patterns, "-d", outDir], { stdio: "inherit" });
+        try {
+            execFileSync("unzip", ["-oq", zipPath, ...patterns, "-d", outDir], { stdio: "inherit" });
+        } catch (err: unknown) {
+            // Info-ZIP exit code 11 means one or more optional patterns matched nothing,
+            // while all matched entries were still extracted normally.
+            if ((err as { status?: number })?.status !== 11) {
+                throw err;
+            }
+        }
     }
 }
 
@@ -156,7 +164,6 @@ export async function ensureOfficialAssets(opts: DownloadAssetsOptions): Promise
             "assets/minecraft/models/",
             "assets/minecraft/items/",
             "assets/minecraft/textures/entity/banner/",
-            "assets/minecraft/textures/entity/banner_base.png",
         ]);
         fs.writeFileSync(javaMarker, latestJavaVersion, "utf8");
     } else {
