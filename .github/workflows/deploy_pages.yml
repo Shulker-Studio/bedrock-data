@@ -1,0 +1,56 @@
+name: Deploy Web Preview
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'web/**'
+      - '.github/workflows/deploy_pages.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-web-preview
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Publish web/ to gh-pages branch
+        run: |
+          set -euo pipefail
+          TMP_WEB=$(mktemp -d)
+          cp -R web/. "${TMP_WEB}/"
+          touch "${TMP_WEB}/.nojekyll"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git fetch origin gh-pages
+            git checkout -B gh-pages origin/gh-pages
+          else
+            git checkout --orphan gh-pages
+          fi
+
+          git rm -rfq --ignore-unmatch .
+          find . -maxdepth 1 ! -name '.' ! -name '.git' -exec rm -rf {} +
+          cp -R "${TMP_WEB}/." .
+          rm -rf "${TMP_WEB}"
+
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(web): update preview site from main"
+            git push origin gh-pages
+          else
+            echo "No changes to gh-pages."
+          fi

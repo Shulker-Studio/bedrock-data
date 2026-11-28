@@ -1,0 +1,849 @@
+import * as fs from "fs";
+import * as path from "path";
+import {
+    BedrockPack,
+    loadBedrockMetadata,
+    stripMcPrefix,
+} from "./assets/bedrockPack.ts";
+import { ensureOfficialAssets } from "./assets/downloadAssets.ts";
+import { buildAllLocaleDataValueDocs } from "./assets/vanillaMetadata.ts";
+import {
+    BedrockTextureMapper,
+    type MappedTexturePayload,
+} from "./geometry/bedrockTextureMapper.ts";
+import {
+    type FaceDir,
+    JavaModelLoader,
+    type ModelDisplayTransform,
+    type ResolvedModelPart,
+    resolveTextureVariable,
+} from "./geometry/javaModelLoader.ts";
+import {
+    buildBedrockExclusiveModel,
+    getSpecialBlockEntityGeometry,
+} from "./geometry/specialBlocks.ts";
+import { BedrockEntityLoader } from "./geometry/bedrockEntityLoader.ts";
+import {
+    type Block3DRenderJob,
+    type EncodedTextureAsset,
+    normalizeDisplayGui,
+    type RenderFaceSpec,
+    type RenderJob,
+    type RenderPartSpec,
+    ThreeBatchRenderer,
+} from "./renderer/threeRenderer.ts";
+
+export interface CliOptions {
+    bedrockDir?: string;
+    javaDir?: string;
+    metaDir?: string;
+    autoDownload: boolean;
+    cacheDir: string;
+    forceRefresh: boolean;
+    outDir: string;
+    size: number;
+    sizes: number[];
+    exportBeDataValue: boolean;
+    onlyIds?: string[];
+    entitiesOnly: boolean;
+    dryRun: boolean;
+}
+
+export interface EntryAuditRecord {
+    id: string;
+    kind: "block" | "item" | "entity";
+    rawId?: number;
+    zh_CN: string | null;
+    zh_TW: string | null;
+    en_US: string | null;
+    renderType: "block3d" | "entity3d" | "sprite2d" | "missing";
+    source: string;
+    textureOrigin: "bedrock-tex" | "mixed-tex" | "java-tex" | "none";
+}
+
+const DEFAULT_TINT_COLORS: Record<string, number> = {
+    grass: 0x79c05a,
+    foliage: 0x59ae30,
+    spruce: 0x619961,
+    birch: 0x80a755,
+    water: 0x3f76e4,
+    lily: 0x208030,
+    redstone: 0xcc1100,
+    stem: 0xa0c030,
+};
+
+function getDefaultTintColor(blockId: string, itemTintColor?: number): number {
+    if (itemTintColor !== undefined) return itemTintColor;
+    const id = stripMcPrefix(blockId);
+    if (id.includes("spruce_leaves")) return DEFAULT_TINT_COLORS.spruce;
+    if (id.includes("birch_leaves")) return DEFAULT_TINT_COLORS.birch;
+    if (id.includes("leaves") || id.includes("vine")) return DEFAULT_TINT_COLORS.foliage;
+    if (id.includes("water")) return DEFAULT_TINT_COLORS.water;
+    if (id.includes("lily") || id.includes("waterlily")) return DEFAULT_TINT_COLORS.lily;
+    if (id.includes("redstone")) return DEFAULT_TINT_COLORS.redstone;
+    if (id.includes("stem")) return DEFAULT_TINT_COLORS.stem;
+    return DEFAULT_TINT_COLORS.grass;
+}
+
+/**
+ * Boost framing scale for tiny 3D placed blocks (flowers, torches, lanterns, candles, pots,
+ * rails, chains, levers, bells, cakes, etc.) so they fill the icon nicely.
+ */
+function adjustDisplayGuiForBlock(id: string, displayGui?: ModelDisplayTransform): ModelDisplayTransform | undefined {
+    const clean = stripMcPrefix(id);
+    if (
+        clean === "torch" ||
+        clean === "soul_torch" ||
+        clean === "redstone_torch" ||
+        clean === "copper_torch"
+    ) {
+        return {
+            rotation: [24, 225, 0],
+            translation: [0, 1.8, 0],
+            scale: [1.05, 1.05, 1.05],
+        };
+    }
+    if (clean === "lantern" || clean === "soul_lantern" || clean.endsWith("_lantern")) {
+        return {
+            rotation: [26, 225, 0],
+            translation: [0, 1.8, 0],
+            scale: [0.95, 0.95, 0.95],
+        };
+    }
+    if (clean === "candle" || clean.endsWith("_candle")) {
+        return {
+            rotation: [24, 225, 0],
+            translation: [0, 4.0, 0],
+            scale: [1.25, 1.25, 1.25],
+        };
+    }
+    if (clean === "flower_pot") {
+        return {
+            rotation: [28, 225, 0],
+            translation: [0, 3.2, 0],
+            scale: [1.15, 1.15, 1.15],
+        };
+    }
+    if (clean === "chain" || clean === "iron_chain" || clean.endsWith("_chain")) {
+        return {
+            rotation: [24, 205, 0],
+            translation: [0, 0, 0],
+            scale: [0.85, 0.85, 0.85],
+        };
+    }
+    if (clean === "lever" || clean === "tripwire_hook") {
+        return {
+            rotation: [28, 225, 0],
+            translation: [0, 2.0, 0],
+            scale: [0.98, 0.98, 0.98],
+        };
+    }
+    if (clean === "turtle_egg" || clean === "sea_pickle") {
+        return {
+            rotation: [28, 225, 0],
+            translation: [0, 2.5, 0],
+            scale: [1.05, 1.05, 1.05],
+        };
+    }
+    if (clean === "cake") {
+        return {
+            rotation: [30, 225, 0],
+            translation: [0, 1.2, 0],
+            scale: [0.68, 0.68, 0.68],
+        };
+    }
+    if (clean === "bell") {
+        return {
+            rotation: [26, 225, 0],
+            translation: [0, 0.2, 0],
+            scale: [0.72, 0.72, 0.72],
+        };
+    }
+    if (clean === "rail" || clean.endsWith("_rail")) {
+        return {
+            rotation: [45, 225, 0],
+            translation: [0, 1.8, 0],
+            scale: [0.66, 0.66, 0.66],
+        };
+    }
+    if (clean === "waterlily" || clean === "lily_pad") {
+        return {
+            rotation: [45, 225, 0],
+            translation: [0, 2.0, 0],
+            scale: [0.70, 0.70, 0.70],
+        };
+    }
+    if (
+        clean === "poppy" ||
+        clean === "dandelion" ||
+        clean.endsWith("_tulip") ||
+        clean === "blue_orchid" ||
+        clean === "allium" ||
+        clean === "cornflower" ||
+        clean === "oxeye_daisy" ||
+        clean === "azure_bluet" ||
+        clean === "lily_of_the_valley" ||
+        clean === "wither_rose" ||
+        clean === "brown_mushroom" ||
+        clean === "red_mushroom" ||
+        clean === "open_eyeblossom" ||
+        clean === "closed_eyeblossom"
+    ) {
+        return {
+            rotation: [22, 225, 0],
+            translation: [0, 0.8, 0],
+            scale: [0.85, 0.85, 0.85],
+        };
+    }
+    if (clean === "brewing_stand") {
+        return {
+            rotation: [28, 225, 0],
+            translation: [0, 0.4, 0],
+            scale: [0.68, 0.68, 0.68],
+        };
+    }
+    if (clean === "enchanting_table") {
+        return {
+            rotation: [30, 225, 0],
+            translation: [0, -0.3, 0],
+            scale: [0.625, 0.625, 0.625],
+        };
+    }
+    return displayGui;
+}
+
+function encodeAssetFromPayload(payload: MappedTexturePayload, dryRun: boolean): EncodedTextureAsset {
+    if (dryRun) {
+        return { kind: "png-data-url", dataUrl: "" };
+    }
+    if (payload.kind === "rgba" && payload.rgba) {
+        return {
+            kind: "rgba-base64",
+            width: payload.rgba.width,
+            height: payload.rgba.height,
+            rgbaBase64: Buffer.from(payload.rgba.rgba).toString("base64"),
+        };
+    }
+    if (payload.filePath) {
+        return {
+            kind: "png-data-url",
+            dataUrl: "data:image/png;base64," + fs.readFileSync(payload.filePath).toString("base64"),
+        };
+    }
+    throw new Error(`Invalid MappedTexturePayload: ${payload.key}`);
+}
+
+export function buildRenderJob(
+    rawId: string,
+    kind: "block" | "item",
+    bedrock: BedrockPack,
+    java: JavaModelLoader,
+    mapper: BedrockTextureMapper,
+    dryRun = false
+): RenderJob | null {
+    const id = stripMcPrefix(rawId);
+
+    // 1. Check special 3D BlockEntities & panes/bars first (chest, bed, shulker_box, decorated_pot, conduit, skulls, banners, glass_pane, placed iron/copper bars)
+    const special = getSpecialBlockEntityGeometry(id, bedrock, kind);
+    let parts: ResolvedModelPart[] = [];
+    let displayGui: ModelDisplayTransform | undefined;
+    let itemTintColor: number | undefined;
+    let source = "java-geo+bedrock-tex";
+
+    // 2. Dual-form Bedrock Convention:
+    //    - Technical invisible marker blocks (`barrier`, `structure_void`, `light_block_0..15`) have no
+    //      in-world 3D cube and are ALWAYS rendered as their official 2D Bedrock billboard sprites.
+    //    - `kind === "item"`: Follow authentic Bedrock inventory form (2D sprite for pure items and
+    //      inventory-2D blocks; 3D for inventory-3D blocks).
+    //    - `kind === "block"`: Render the placed 3D block form directly (only falling back to 2D sprite
+    //      below if the block has no 3D placed geometry).
+    const isAlways2DBlock =
+        id === "barrier" || id === "structure_void" || /^light_block_\d+$/.test(id);
+    const invSpriteInfo = !special?.replace ? java.getInventorySpriteInfo(id) : { is2D: false };
+    if (!special?.replace && (kind === "item" || isAlways2DBlock)) {
+        const beSprite =
+            kind === "item" && !invSpriteInfo.is2D && !isAlways2DBlock
+                ? bedrock.getItemSpriteTexture(id)
+                : bedrock.getInventory2DBlockSprite(id);
+        if (beSprite) {
+            const payload = mapper.mapTexture(`bedrock:${beSprite.relPath}`, id, "north");
+            if (payload) {
+                const needsLilyTint = id === "waterlily" || id === "lily_pad";
+                const spriteTint = needsLilyTint ? DEFAULT_TINT_COLORS.lily : invSpriteInfo.tintColor;
+                return {
+                    id,
+                    type: "sprite2d",
+                    source: kind === "item" ? "bedrock-item-2d" : "bedrock-technical-2d",
+                    textureOriginSummary: "bedrock-tex",
+                    asset: encodeAssetFromPayload(payload, dryRun),
+                    tintColor: payload.preTinted ? undefined : spriteTint,
+                };
+            }
+        }
+        // Check Java 2D item texture fallback only for pure items not defined as Bedrock blocks
+        if (kind === "item") {
+            const javaItemPng = java.resolveJavaTexturePath(`item/${id}`);
+            if (javaItemPng && (!bedrock.getBlockDef(id) || invSpriteInfo.is2D)) {
+                mapper.stats.javaFallbacks++;
+                return {
+                    id,
+                    type: "sprite2d",
+                    source: "java-item-2d",
+                    textureOriginSummary: "java-tex",
+                    asset: dryRun
+                        ? { kind: "png-data-url", dataUrl: "" }
+                        : {
+                              kind: "png-data-url",
+                              dataUrl: "data:image/png;base64," + fs.readFileSync(javaItemPng).toString("base64"),
+                          },
+                };
+            }
+        }
+    }
+
+    // 3. 3D block resolution pipeline:
+    if (special?.replace) {
+        parts = special.parts;
+        displayGui = special.displayGui;
+        source = special.sourceLabel;
+    } else {
+        // Load Java 3D block geometry (`preferPlaced3D: true` for `block` kind so dual-form blocks render placed 3D models)
+        const loadedJava = java.loadBlock(id, { preferPlaced3D: kind === "block" });
+        if (loadedJava && loadedJava.parts.length > 0) {
+            parts = loadedJava.parts;
+            displayGui = loadedJava.displayGui;
+            itemTintColor = loadedJava.itemTintColor;
+            source = loadedJava.modelSource;
+            if (special && !special.replace) {
+                parts = [...parts, ...special.parts];
+                source = special.sourceLabel;
+            }
+        } else {
+            // Bedrock-exclusive / Bedrock-early block geometry synthesizer (border_block, allow, deny, black_concrete_stairs, etc.)
+            const beExclusive = buildBedrockExclusiveModel(id, bedrock, java);
+            if (beExclusive) {
+                parts = beExclusive.parts;
+                displayGui = beExclusive.displayGui;
+                source = beExclusive.sourceLabel;
+            }
+        }
+    }
+
+    if (parts.length === 0) {
+        // Last resort for block-kind items that only have a 2D item texture (e.g. barrier, light, structure_void)
+        const fallbackSprite = bedrock.getItemSpriteTexture(id);
+        if (fallbackSprite) {
+            const payload = mapper.mapTexture(`bedrock:${fallbackSprite.relPath}`, id, "north");
+            if (payload) {
+                return {
+                    id,
+                    type: "sprite2d",
+                    source: "bedrock-item-fallback",
+                    textureOriginSummary: "bedrock-tex",
+                    asset: encodeAssetFromPayload(payload, dryRun),
+                };
+            }
+        }
+        return null;
+    }
+
+    const blockFacesCache = bedrock.getBlockFaceTextures(id, true);
+    const textures: Record<string, EncodedTextureAsset> = {};
+    let bedrockFaces = 0;
+    let javaFaces = 0;
+
+    const renderParts: RenderPartSpec[] = parts.map((part) => ({
+        rotX: part.rotX,
+        rotY: part.rotY,
+        elements: part.elements.map((el) => {
+            const faces: Partial<Record<FaceDir, RenderFaceSpec>> = {};
+            for (const [rawDir, face] of Object.entries(el.faces ?? {})) {
+                if (!face) continue;
+                const dir = rawDir as FaceDir;
+                const resolvedRef = resolveTextureVariable(part.textures, face.texture);
+                if (!resolvedRef) continue;
+                const mapped = mapper.mapTexture(resolvedRef, id, dir, blockFacesCache);
+                if (!mapped || mapped.skipFace) continue;
+
+                if (mapped.origin === "bedrock") bedrockFaces++;
+                else javaFaces++;
+
+                if (!textures[mapped.key]) {
+                    textures[mapped.key] = encodeAssetFromPayload(mapped, dryRun);
+                }
+
+                faces[dir] = {
+                    texKey: mapped.key,
+                    uv: face.uv ?? null,
+                    rotation: face.rotation ?? 0,
+                    tintindex: face.tintindex ?? -1,
+                    preTinted: mapped.preTinted,
+                    translucent: mapped.translucent,
+                    frontSideOnly: mapped.frontSideOnly,
+                };
+            }
+            return {
+                from: el.from,
+                to: el.to,
+                rotation: el.rotation ?? null,
+                shade: el.shade !== false,
+                shadeOverrideUp: el.shade_direction_override === "up",
+                faces,
+            };
+        }),
+    }));
+
+    if (bedrockFaces === 0 && javaFaces === 0) {
+        return null;
+    }
+
+    const textureOriginSummary: Block3DRenderJob["textureOriginSummary"] =
+        javaFaces === 0 ? "bedrock-tex" : bedrockFaces === 0 ? "java-tex" : "mixed-tex";
+
+    const adjustedGui = adjustDisplayGuiForBlock(id, displayGui);
+
+    return {
+        id,
+        type: "block3d",
+        source,
+        textureOriginSummary,
+        tintColor: getDefaultTintColor(id, itemTintColor),
+        translucentOpacity: id === "water" || id === "flowing_water" ? 0.78 : undefined,
+        displayGui: normalizeDisplayGui(adjustedGui),
+        parts: renderParts,
+        textures,
+    };
+}
+
+export function buildEntityRenderJob(
+    rawId: string,
+    bedrock: BedrockPack,
+    java: JavaModelLoader,
+    mapper: BedrockTextureMapper,
+    entityLoader: BedrockEntityLoader,
+    dryRun = false
+): RenderJob | null {
+    const id = stripMcPrefix(rawId);
+    const loaded = entityLoader.loadEntity(id);
+    if (!loaded) return null;
+
+    if (loaded.kind === "block-alias" && loaded.blockAliasId) {
+        const blockJob = buildRenderJob(loaded.blockAliasId, "block", bedrock, java, mapper, dryRun);
+        if (blockJob) {
+            return { ...blockJob, id, source: loaded.source };
+        }
+        return null;
+    }
+
+    if (loaded.kind === "sprite2d" && loaded.texture) {
+        const payload = mapper.mapTexture(`bedrock:${loaded.texture.relPath}`, id, "north");
+        if (!payload) return null;
+        return {
+            id,
+            type: "sprite2d",
+            source: loaded.source,
+            textureOriginSummary: "bedrock-tex",
+            asset: encodeAssetFromPayload(payload, dryRun),
+        };
+    }
+
+    if (loaded.kind === "entity3d" && loaded.texture && loaded.bones) {
+        const payload = mapper.mapTexture(`bedrock:${loaded.texture.relPath}`, id, "north");
+        if (!payload) return null;
+        const overlayPayload = loaded.overlayTexture
+            ? mapper.mapTexture(`bedrock:${loaded.overlayTexture.relPath}`, id, "north")
+            : null;
+        let cargoBlock: Block3DRenderJob | undefined;
+        if (loaded.cargoBlockId) {
+            const cargoJob = buildRenderJob(loaded.cargoBlockId, "block", bedrock, java, mapper, dryRun);
+            if (cargoJob && cargoJob.type === "block3d") {
+                cargoBlock = cargoJob;
+            }
+        }
+        const texKeyParts = [payload.key];
+        if (overlayPayload) texKeyParts.push(overlayPayload.key);
+        if (loaded.baseTintColor !== undefined) texKeyParts.push(`tint=${loaded.baseTintColor.toString(16)}`);
+        return {
+            id,
+            type: "entity3d",
+            source: loaded.source,
+            textureOriginSummary: "bedrock-tex",
+            textureKey: texKeyParts.join("+"),
+            textureAsset: encodeAssetFromPayload(payload, dryRun),
+            overlayTextureAsset: overlayPayload ? encodeAssetFromPayload(overlayPayload, dryRun) : undefined,
+            textureWidth: loaded.textureWidth ?? 64,
+            textureHeight: loaded.textureHeight ?? 64,
+            bones: loaded.bones,
+            cameraRotation: loaded.cameraRotation ?? [22, 215, 0],
+            baseTintColor: loaded.baseTintColor,
+            cargoBlock,
+            cargoTransform: loaded.cargoTransform,
+            cullBackfaces: loaded.cullBackfaces,
+        };
+    }
+
+    return null;
+}
+
+function parseCliArgs(argv: string[]): CliOptions {
+    const opts: Partial<CliOptions> = {
+        autoDownload: false,
+        cacheDir: path.resolve(process.cwd(), ".cache", "mcbe-assets"),
+        forceRefresh: false,
+        size: 128,
+        sizes: [],
+        exportBeDataValue: false,
+        entitiesOnly: false,
+        dryRun: false,
+    };
+
+    for (let i = 0; i < argv.length; i++) {
+        const arg = argv[i];
+        const next = argv[i + 1];
+        if (arg === "--bedrock-dir" && next) {
+            opts.bedrockDir = next;
+            i++;
+        } else if (arg === "--java-dir" && next) {
+            opts.javaDir = next;
+            i++;
+        } else if (arg === "--meta-dir" && next) {
+            opts.metaDir = next;
+            i++;
+        } else if (arg === "--auto-download") {
+            opts.autoDownload = true;
+        } else if (arg === "--cache-dir" && next) {
+            opts.cacheDir = next;
+            i++;
+        } else if (arg === "--force-refresh") {
+            opts.forceRefresh = true;
+        } else if (arg === "--out" && next) {
+            opts.outDir = next;
+            i++;
+        } else if (arg === "--size" && next) {
+            opts.size = parseInt(next, 10) || 128;
+            i++;
+        } else if (arg === "--sizes" && next) {
+            opts.sizes = next
+                .split(",")
+                .map((s) => parseInt(s.trim(), 10))
+                .filter((n) => Number.isFinite(n) && n > 0);
+            i++;
+        } else if (arg === "--export-bedatavalue") {
+            opts.exportBeDataValue = true;
+        } else if (arg === "--only" && next) {
+            opts.onlyIds = next
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean);
+            i++;
+        } else if (arg === "--entities-only") {
+            opts.entitiesOnly = true;
+        } else if (arg === "--dry-run") {
+            opts.dryRun = true;
+        }
+    }
+
+    if (!opts.outDir || (!opts.autoDownload && (!opts.bedrockDir || !opts.javaDir))) {
+        console.error(
+            "Usage: node dist/src/build3d.js (--auto-download | --bedrock-dir <rp> --java-dir <assets/minecraft> [--meta-dir <meta>]) --out <outDir> [--sizes 128,64,32] [--export-bedatavalue] [--only id1,id2] [--dry-run]"
+        );
+        process.exit(1);
+    }
+
+    const resolvedSizes =
+        opts.sizes && opts.sizes.length > 0
+            ? [...new Set(opts.sizes)].sort((a, b) => b - a)
+            : [opts.size ?? 128];
+    opts.sizes = resolvedSizes;
+    opts.size = resolvedSizes[0];
+
+    return opts as CliOptions;
+}
+
+const KNOWN_ITEM_ONLY_IDS = new Set([
+    "diamond_sword",
+    "creeper_spawn_egg",
+]);
+
+async function main(): Promise<void> {
+    const opts = parseCliArgs(process.argv.slice(2));
+    fs.mkdirSync(opts.outDir, { recursive: true });
+
+    let bedrockDir = opts.bedrockDir;
+    let javaDir = opts.javaDir;
+    let metaDir = opts.metaDir;
+    let bedrockVersion = "local";
+    let javaVersion = "local";
+
+    if (opts.autoDownload) {
+        const prepared = await ensureOfficialAssets({
+            cacheDir: opts.cacheDir,
+            forceRefresh: opts.forceRefresh,
+        });
+        bedrockDir = prepared.bedrockResourcePackDir;
+        metaDir = prepared.bedrockMetaDir;
+        javaDir = prepared.javaAssetsDir;
+        bedrockVersion = prepared.bedrockVersion;
+        javaVersion = prepared.javaVersion;
+    } else if (metaDir) {
+        for (const cand of [path.join(metaDir, "version.json"), path.join(metaDir, "..", "..", "version.json")]) {
+            if (fs.existsSync(cand)) {
+                try {
+                    const v = JSON.parse(fs.readFileSync(cand, "utf8")) as { latest?: { version?: string } };
+                    if (v.latest?.version) {
+                        bedrockVersion = v.latest.version;
+                        break;
+                    }
+                } catch {
+                    // ignore
+                }
+            }
+        }
+    }
+
+    if (!bedrockDir || !javaDir) {
+        throw new Error("Missing resolved bedrockDir or javaDir");
+    }
+
+    const bedrock = new BedrockPack(bedrockDir);
+    const java = new JavaModelLoader(javaDir);
+    const mapper = new BedrockTextureMapper(bedrock, java);
+    const entityLoader = new BedrockEntityLoader(bedrock);
+
+    const meta = metaDir ? loadBedrockMetadata(metaDir) : null;
+    const blockIdSet = new Set<string>((meta?.blocks ?? []).map((b) => stripMcPrefix(b.name)));
+
+    type TargetItem = { id: string; kind: "block" | "item" | "entity"; rawId?: number };
+    const targets: TargetItem[] = [];
+
+    if (opts.onlyIds && opts.onlyIds.length > 0) {
+        for (const raw of opts.onlyIds) {
+            // Support optional `item:foo`, `block:foo`, or `entity:foo` prefix
+            if (raw.startsWith("item:")) {
+                targets.push({ id: raw.slice(5), kind: "item" });
+            } else if (raw.startsWith("block:")) {
+                targets.push({ id: raw.slice(6), kind: "block" });
+            } else if (raw.startsWith("entity:")) {
+                targets.push({ id: raw.slice(7), kind: "entity" });
+            } else {
+                const isItem =
+                    KNOWN_ITEM_ONLY_IDS.has(raw) ||
+                    raw.endsWith("_spawn_egg") ||
+                    raw.endsWith("_sword") ||
+                    (!blockIdSet.has(raw) && Boolean(bedrock.getItemSpriteTexture(raw)) && !bedrock.getBlockDef(raw));
+                targets.push({ id: raw, kind: isItem ? "item" : "block" });
+            }
+        }
+    } else if (meta) {
+        if (!opts.entitiesOnly) {
+            for (const b of meta.blocks) {
+                targets.push({ id: stripMcPrefix(b.name), kind: "block", rawId: b.raw_id });
+            }
+            for (const it of meta.items) {
+                const clean = stripMcPrefix(it.name);
+                targets.push({ id: clean, kind: "item", rawId: it.raw_id });
+            }
+        }
+        for (const ent of meta.entities) {
+            const clean = stripMcPrefix(ent.name);
+            targets.push({ id: clean, kind: "entity", rawId: ent.raw_id });
+        }
+    } else {
+        for (const k of Object.keys(bedrock.blocksJson)) {
+            if (k === "format_version") continue;
+            targets.push({ id: k, kind: "block" });
+        }
+    }
+
+    const jobs: Array<{ target: TargetItem; job: RenderJob }> = [];
+    const auditRecords: EntryAuditRecord[] = [];
+
+    for (const t of targets) {
+        const loc = bedrock.getLocalization(t.kind, t.id);
+        const job =
+            t.kind === "entity"
+                ? buildEntityRenderJob(t.id, bedrock, java, mapper, entityLoader, opts.dryRun)
+                : buildRenderJob(t.id, t.kind, bedrock, java, mapper, opts.dryRun);
+        if (job) {
+            jobs.push({ target: t, job });
+            auditRecords.push({
+                id: t.id,
+                kind: t.kind,
+                rawId: t.rawId,
+                zh_CN: loc.zh_CN,
+                zh_TW: loc.zh_TW,
+                en_US: loc.en_US,
+                renderType: job.type,
+                source: job.source,
+                textureOrigin: job.textureOriginSummary,
+            });
+        } else {
+            auditRecords.push({
+                id: t.id,
+                kind: t.kind,
+                rawId: t.rawId,
+                zh_CN: loc.zh_CN,
+                zh_TW: loc.zh_TW,
+                en_US: loc.en_US,
+                renderType: "missing",
+                source: "none",
+                textureOrigin: "none",
+            });
+        }
+    }
+
+    // Render images unless --dry-run
+    const isFullRender = !opts.onlyIds?.length && !opts.entitiesOnly;
+    const primarySize = opts.sizes[0];
+    const resolveImageDir = (sizeVal: number, kind: "block" | "item" | "entity"): string => {
+        if (opts.exportBeDataValue) {
+            const folder = sizeVal === primarySize ? "images" : `images_${sizeVal}`;
+            return path.join(opts.outDir, folder, kind);
+        }
+        const folder = sizeVal === primarySize ? "icons" : `icons_${sizeVal}`;
+        return path.join(opts.outDir, folder, kind);
+    };
+
+    if (!opts.dryRun && jobs.length > 0) {
+        if (opts.exportBeDataValue && isFullRender) {
+            for (const s of opts.sizes) {
+                for (const kind of ["block", "item", "entity"] as const) {
+                    const dir = resolveImageDir(s, kind);
+                    if (fs.existsSync(dir)) {
+                        fs.rmSync(dir, { recursive: true, force: true });
+                    }
+                    fs.mkdirSync(dir, { recursive: true });
+                }
+            }
+        }
+
+        const renderer = new ThreeBatchRenderer(primarySize);
+        await renderer.init();
+        const t0 = Date.now();
+        try {
+            let doneCount = 0;
+            for (const { target, job } of jobs) {
+                const buffersBySize = await renderer.renderJobMultiSize(job, opts.sizes);
+                for (const [s, png] of buffersBySize.entries()) {
+                    const subDir = resolveImageDir(s, target.kind);
+                    fs.mkdirSync(subDir, { recursive: true });
+                    fs.writeFileSync(path.join(subDir, `${target.id}.png`), png);
+                }
+                doneCount++;
+                if (!opts.exportBeDataValue || doneCount % 250 === 0 || doneCount === jobs.length) {
+                    console.log(
+                        `[${doneCount}/${jobs.length}] Rendered [${target.kind}] ${target.id} -> ${job.type} (${job.source}, ${job.textureOriginSummary})`
+                    );
+                }
+            }
+        } finally {
+            await renderer.close();
+        }
+        console.log(
+            `Rendered ${jobs.length} icons x [${opts.sizes.join(", ")}px] (${jobs.length * opts.sizes.length} files) in ${Date.now() - t0}ms`
+        );
+    }
+
+    // Compute detailed coverage report
+    const summarize = (kind: "block" | "item" | "entity") => {
+        const subset = auditRecords.filter((r) => r.kind === kind);
+        const total = subset.length;
+        const resolved = subset.filter((r) => r.renderType !== "missing").length;
+        const bedrockPure = subset.filter((r) => r.textureOrigin === "bedrock-tex").length;
+        const mixed = subset.filter((r) => r.textureOrigin === "mixed-tex").length;
+        const javaOnly = subset.filter((r) => r.textureOrigin === "java-tex").length;
+        const zhCN = subset.filter((r) => Boolean(r.zh_CN)).length;
+        const zhTW = subset.filter((r) => Boolean(r.zh_TW)).length;
+        const enUS = subset.filter((r) => Boolean(r.en_US)).length;
+        const missingIds = subset.filter((r) => r.renderType === "missing").map((r) => r.id);
+        return {
+            total,
+            resolved,
+            resolvedRate: total ? `${((resolved / total) * 100).toFixed(2)}%` : "0%",
+            bedrockPure,
+            bedrockOrMixed: bedrockPure + mixed,
+            bedrockHitRateAmongResolved: resolved ? `${(((bedrockPure + mixed) / resolved) * 100).toFixed(2)}%` : "0%",
+            bedrockPureRateAmongResolved: resolved ? `${((bedrockPure / resolved) * 100).toFixed(2)}%` : "0%",
+            mixed,
+            javaOnly,
+            localization: {
+                zh_CN: zhCN,
+                zh_CN_rate: total ? `${((zhCN / total) * 100).toFixed(2)}%` : "0%",
+                zh_TW: zhTW,
+                zh_TW_rate: total ? `${((zhTW / total) * 100).toFixed(2)}%` : "0%",
+                en_US: enUS,
+                en_US_rate: total ? `${((enUS / total) * 100).toFixed(2)}%` : "0%",
+            },
+            missingCount: missingIds.length,
+            missingSample: missingIds.slice(0, 30),
+        };
+    };
+
+    const totalFaces = mapper.stats.bedrockHits + mapper.stats.javaFallbacks;
+    const topFallbacks = [...mapper.stats.fallbackSamples.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 20);
+
+    const report = {
+        generatedAt: new Date().toISOString(),
+        dryRun: opts.dryRun,
+        size: opts.size,
+        faceTextureStats: {
+            bedrockHits: mapper.stats.bedrockHits,
+            javaFallbacks: mapper.stats.javaFallbacks,
+            missingFaces: mapper.stats.missing,
+            bedrockFaceHitRate: totalFaces ? `${((mapper.stats.bedrockHits / totalFaces) * 100).toFixed(2)}%` : "0%",
+            topJavaFallbacks: topFallbacks,
+        },
+        blocks: summarize("block"),
+        items: summarize("item"),
+        entities: summarize("entity"),
+    };
+
+    if (opts.exportBeDataValue && metaDir) {
+        const docs = buildAllLocaleDataValueDocs(bedrock, metaDir);
+        for (const [locale, doc] of Object.entries(docs)) {
+            fs.writeFileSync(path.join(opts.outDir, `${locale}.json`), JSON.stringify(doc, null, 2), "utf8");
+        }
+        const metaSummary = {
+            generatedAt: report.generatedAt,
+            bedrockVersion,
+            javaGeometryVersion: javaVersion,
+            imageSizes: opts.sizes,
+            imageDirs: Object.fromEntries(
+                opts.sizes.map((s) => [String(s), s === primarySize ? "images" : `images_${s}`])
+            ),
+            locales: Object.keys(docs),
+            counts: {
+                block: docs.zh_CN.block.length,
+                item: docs.zh_CN.item.length,
+                entity: docs.zh_CN.entity.length,
+                biome: docs.zh_CN.biome.length,
+                effect: docs.zh_CN.effect.length,
+                enchant: docs.zh_CN.enchant.length,
+                particle: docs.zh_CN.particle.length,
+            },
+            renderedIcons: {
+                block: report.blocks.resolved,
+                item: report.items.resolved,
+                entity: report.entities.resolved,
+                bedrockFaceHitRate: report.faceTextureStats.bedrockFaceHitRate,
+            },
+        };
+        fs.writeFileSync(path.join(opts.outDir, "meta.json"), JSON.stringify(metaSummary, null, 2), "utf8");
+        console.log(
+            `Exported BEDataValue JSONs (${Object.keys(docs).join(", ")}) + meta.json to ${opts.outDir}`
+        );
+    } else {
+        fs.writeFileSync(path.join(opts.outDir, "coverage-report.json"), JSON.stringify(report, null, 2), "utf8");
+        fs.writeFileSync(path.join(opts.outDir, "metadata.json"), JSON.stringify(auditRecords, null, 2), "utf8");
+    }
+
+    console.log("\n=== Coverage Report ===");
+    console.log(JSON.stringify(report, null, 2));
+}
+
+main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+});

@@ -69,8 +69,13 @@ web_modules/
 # Output of 'npm pack'
 *.tgz
 
-# Crawler failure diagnostics
+# Generated outputs & local preview
 debug/
+preview-3d/
+BEDataValue/
+BEDataValue.zip
+data-dist/
+site-dist/
 
 # Yarn Integrity file
 .yarn-integrity

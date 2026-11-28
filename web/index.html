@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MCBE Identifier — Minecraft 基岩版数据值与图标预览</title>
+<style>
+  :root {
+    --bg: #0f1218;
+    --panel: #171b24;
+    --card: #1e2430;
+    --card-hover: #262e3e;
+    --border: #2c3446;
+    --text: #e6ebf5;
+    --muted: #8f9bb3;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.18);
+    --icon-size: 64px;
+  }
+  body.light {
+    --bg: #f4f6fa;
+    --panel: #ffffff;
+    --card: #ffffff;
+    --card-hover: #f8fafc;
+    --border: #dce3ee;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.12);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+  }
+  .top-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .meta-pill {
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .downloads {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .downloads a {
+    font-size: 11px;
+    color: var(--text);
+    text-decoration: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    border-radius: 6px;
+  }
+  .downloads a:hover { border-color: var(--accent); color: var(--accent); }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .tab {
+    padding: 5px 11px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .tab.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .tab .cnt { font-size: 11px; opacity: 0.78; }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  input[type="search"] {
+    flex: 1;
+    min-width: 220px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+  }
+  input[type="search"]:focus { border-color: var(--accent); }
+  select, button.ctrl {
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  button.ctrl:hover, select:hover { border-color: var(--accent); }
+  .status-bar {
+    padding: 10px 20px 0;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  main { padding: 12px 20px 64px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--icon-size) + 56px), 1fr));
+    gap: 8px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 7px 7px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    transition: transform .08s ease, border-color .12s ease, background .12s ease;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    background: var(--card-hover);
+  }
+  .img-wrap {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    background-image:
+      linear-gradient(45deg, rgba(128,128,128,.12) 25%, transparent 25%),
+      linear-gradient(-45deg, rgba(128,128,128,.12) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, rgba(128,128,128,.12) 75%),
+      linear-gradient(-45deg, transparent 75%, rgba(128,128,128,.12) 75%);
+    background-size: 14px 14px;
+    background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+    overflow: hidden;
+  }
+  .img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+  }
+  .img-wrap .no-img { font-size: 10px; color: var(--muted); opacity: 0.7; }
+  .name {
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ns {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sub-id { margin-top: 2px; font-size: 10px; color: var(--muted); opacity: 0.85; }
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); }
+  th { background: var(--panel); color: var(--muted); font-size: 12px; font-weight: 600; }
+  tr:hover td { background: var(--card-hover); }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    background: var(--bg);
+    padding: 2px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+  }
+  .copy-btn {
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .load-more {
+    margin: 20px auto 0;
+    display: block;
+    padding: 8px 20px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .load-more:hover { border-color: var(--accent); color: var(--accent); }
+  #modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.68);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 60;
+    padding: 16px;
+  }
+  #modal.open { display: flex; }
+  .modal-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    width: 440px;
+    max-width: 100%;
+    text-align: center;
+  }
+  .modal-preview {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 14px;
+    margin: 10px 0 14px;
+  }
+  .modal-preview figure { margin: 0; }
+  .modal-preview img {
+    image-rendering: pixelated;
+    background: rgba(128,128,128,.14);
+    border-radius: 8px;
+    display: block;
+  }
+  .modal-preview figcaption { font-size: 10px; color: var(--muted); margin-top: 4px; }
+  .meta-table { width: 100%; font-size: 12px; text-align: left; border-collapse: collapse; }
+  .meta-table td { padding: 5px 6px; border-bottom: 1px solid var(--border); word-break: break-all; }
+  .meta-table td:first-child { color: var(--muted); width: 92px; word-break: normal; }
+  .modal-actions {
+    margin-top: 14px;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent);
+    color: #fff;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease;
+    z-index: 80;
+  }
+  .toast.show { opacity: 1; }
+  .notice {
+    max-width: 660px;
+    margin: 40px auto;
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    text-align: center;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="top-row">
+    <div class="brand">
+      <h1>MCBE Identifier</h1>
+      <span class="meta-pill" id="versionPill">Loading...</span>
+    </div>
+    <div class="downloads" id="downloadLinks"></div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="controls">
+    <input id="q" type="search" placeholder="搜索中文 / 繁體 / English / namespace / 数字 ID（如 creeper, 苦力怕, 钻石剑, 10）..." />
+    <select id="refSelect" title="数据版本 (data 分支 / Tag)">
+      <option value="data" selected>最新 (data 分支)</option>
+    </select>
+    <select id="sourceSelect" title="资源源">
+      <option value="jsdelivr" selected>jsDelivr CDN</option>
+      <option value="raw">GitHub Raw</option>
+    </select>
+    <select id="localeSelect" title="语言">
+      <option value="zh_CN" selected>简体中文 (zh_CN)</option>
+      <option value="zh_TW">繁體中文 (zh_TW)</option>
+      <option value="en_US">English (en_US)</option>
+    </select>
+    <select id="sizeSelect" title="图标分辨率">
+      <option value="128" selected>128px (images/)</option>
+      <option value="64">64px (images_64/)</option>
+      <option value="32">32px (images_32/)</option>
+    </select>
+    <button class="ctrl" id="themeBtn" type="button">切换明暗</button>
+  </div>
+</header>
+
+<div class="status-bar">
+  <span id="resultCount"></span>
+  <span id="sourceHint"></span>
+</div>
+
+<main id="content"></main>
+
+<div id="modal">
+  <div class="modal-box" id="modalBox"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_REPO = "LeafKnife/mcbe_identifier";
+const CATEGORIES = [
+  { key: "block", label: "方块 Blocks", hasIcon: true },
+  { key: "item", label: "物品 Items", hasIcon: true },
+  { key: "entity", label: "实体 Entities", hasIcon: true },
+  { key: "biome", label: "生物群系 Biomes", hasIcon: false },
+  { key: "effect", label: "状态效果 Effects", hasIcon: false },
+  { key: "enchant", label: "魔咒 Enchantments", hasIcon: false },
+  { key: "particle", label: "粒子 Particles", hasIcon: false },
+];
+
+const params = new URLSearchParams(location.search);
+const customBase = params.get("base"); // Optional local dev override, e.g. ?base=./BEDataValue
+
+function detectRepo() {
+  const fromParam = params.get("repo");
+  if (fromParam) return fromParam;
+  if (location.hostname.endsWith(".github.io")) {
+    const owner = location.hostname.replace(/\.github\.io$/, "");
+    const seg = location.pathname.split("/").filter(Boolean)[0];
+    if (owner && seg) return owner + "/" + seg;
+  }
+  return DEFAULT_REPO;
+}
+
+const state = {
+  repo: detectRepo(),
+  ref: params.get("ref") || "data",
+  source: params.get("source") || "jsdelivr",
+  locale: "zh_CN",
+  category: "block",
+  size: "128",
+  query: "",
+  limit: 240,
+  meta: null,
+  docs: {},
+};
+
+const $ = (id) => document.getElementById(id);
+
+function getBaseUrl(source = state.source, ref = state.ref) {
+  if (customBase) return customBase.replace(/\/+$/, "");
+  if (source === "raw") {
+    return `https://raw.githubusercontent.com/${state.repo}/${encodeURIComponent(ref)}`;
+  }
+  return `https://cdn.jsdelivr.net/gh/${state.repo}@${encodeURIComponent(ref)}`;
+}
+
+function showToast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 1600);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast("已复制: " + text);
+  } catch {
+    showToast(text);
+  }
+}
+
+function imgDirForSize(sz) {
+  return sz === "128" ? "images" : "images_" + sz;
+}
+
+function iconUrl(cat, ns, sz) {
+  return `${getBaseUrl()}/${imgDirForSize(sz)}/${cat}/${encodeURIComponent(ns)}.png`;
+}
+
+function escapeHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function getAllNamesIndex(cat, ns) {
+  const out = {};
+  for (const loc of ["zh_CN", "zh_TW", "en_US"]) {
+    const map = state.docs[loc]?.__byCat?.[cat];
+    if (map) out[loc] = map.get(ns)?.name ?? "";
+  }
+  return out;
+}
+
+function updateDownloadLinks() {
+  const base = getBaseUrl();
+  $("downloadLinks").innerHTML = ["zh_CN.json", "zh_TW.json", "en_US.json", "meta.json"]
+    .map((f) => `<a href="${base}/${f}" target="_blank" rel="noopener">${f}</a>`)
+    .join("");
+  $("sourceHint").textContent = `资源地址: ${base}/`;
+}
+
+function renderTabs() {
+  const doc = state.docs[state.locale];
+  $("tabs").innerHTML = CATEGORIES.map((c) => {
+    const cnt = doc?.[c.key]?.length ?? 0;
+    const active = state.category === c.key ? " active" : "";
+    return `<button class="tab${active}" data-cat="${c.key}" type="button">${c.label}<span class="cnt">(${cnt})</span></button>`;
+  }).join("");
+}
+
+function getFilteredItems() {
+  const doc = state.docs[state.locale];
+  if (!doc) return [];
+  const list = doc[state.category] ?? [];
+  const q = state.query.trim().toLowerCase();
+  if (!q) return list;
+  return list.filter((it) => {
+    if ((it.namespace || "").toLowerCase().includes(q)) return true;
+    if ((it.name || "").toLowerCase().includes(q)) return true;
+    if ((it.ID || "").toLowerCase() === q) return true;
+    if ((it.Hex || "").toLowerCase() === q) return true;
+    for (const loc of ["zh_CN", "zh_TW", "en_US"]) {
+      const alt = state.docs[loc]?.__byCat?.[state.category]?.get(it.namespace)?.name;
+      if (alt && alt.toLowerCase().includes(q)) return true;
+    }
+    return false;
+  });
+}
+
+function renderContent() {
+  const catMeta = CATEGORIES.find((c) => c.key === state.category);
+  const items = getFilteredItems();
+  const shown = items.slice(0, state.limit);
+  $("resultCount").textContent = `共 ${items.length} 项${shown.length < items.length ? `（当前显示前 ${shown.length} 项）` : ""}`;
+  document.documentElement.style.setProperty("--icon-size", state.size === "32" ? "48px" : state.size === "64" ? "64px" : "80px");
+
+  if (!catMeta.hasIcon) {
+    const hasId = items.some((x) => x.ID !== undefined);
+    const rows = shown.map((it) => {
+      const names = getAllNamesIndex(state.category, it.namespace);
+      const fullId = "minecraft:" + it.namespace;
+      return `<tr>
+        ${hasId ? `<td>${escapeHtml(it.ID ?? "-")}</td>` : ""}
+        <td><code>${escapeHtml(fullId)}</code></td>
+        <td><strong>${escapeHtml(it.name)}</strong></td>
+        <td>${escapeHtml(names.en_US || "-")}</td>
+        <td><button class="copy-btn" data-copy="${escapeHtml(fullId)}" type="button">复制 ID</button></td>
+      </tr>`;
+    }).join("");
+    let html = `<div class="table-wrap"><table>
+      <thead><tr>${hasId ? "<th>ID</th>" : ""}<th>Namespace</th><th>名称 (${state.locale})</th><th>English</th><th>操作</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+    if (shown.length < items.length) {
+      html += `<button class="load-more" id="loadMoreBtn" type="button">加载更多（剩余 ${items.length - shown.length} 项）</button>`;
+    }
+    $("content").innerHTML = html;
+    return;
+  }
+
+  const cards = shown.map((it) => {
+    const src = iconUrl(state.category, it.namespace, state.size);
+    const idTag = it.ID !== undefined ? `ID ${it.ID}${it.Hex ? " / 0x" + it.Hex : ""}` : "";
+    return `<div class="card" data-ns="${escapeHtml(it.namespace)}">
+      <div class="img-wrap">
+        <img loading="lazy" src="${src}" alt="${escapeHtml(it.namespace)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'no-img',textContent:'无图标'}))" />
+      </div>
+      <div class="name" title="${escapeHtml(it.name)}">${escapeHtml(it.name)}</div>
+      <div class="ns" title="${escapeHtml(it.namespace)}">${escapeHtml(it.namespace)}</div>
+      ${idTag ? `<div class="sub-id">${escapeHtml(idTag)}</div>` : ""}
+    </div>`;
+  }).join("");
+  let html = `<div class="grid">${cards}</div>`;
+  if (shown.length < items.length) {
+    html += `<button class="load-more" id="loadMoreBtn" type="button">加载更多（剩余 ${items.length - shown.length} 项）</button>`;
+  }
+  $("content").innerHTML = html;
+}
+
+function openModal(ns) {
+  const item = state.docs[state.locale]?.__byCat?.[state.category]?.get(ns);
+  if (!item) return;
+  const names = getAllNamesIndex(state.category, ns);
+  const fullId = "minecraft:" + ns;
+  const u128 = iconUrl(state.category, ns, "128");
+  const u64 = iconUrl(state.category, ns, "64");
+  const u32 = iconUrl(state.category, ns, "32");
+  $("modalBox").innerHTML = `
+    <div style="font-size:15px;font-weight:700;margin-bottom:4px;">${escapeHtml(item.name)}</div>
+    <div class="ns" style="font-size:12px;">${escapeHtml(fullId)}</div>
+    <div class="modal-preview">
+      <figure><img src="${u128}" width="128" height="128" onerror="this.style.visibility='hidden'" /><figcaption>128×128</figcaption></figure>
+      <figure><img src="${u64}" width="64" height="64" onerror="this.style.visibility='hidden'" /><figcaption>64×64</figcaption></figure>
+      <figure><img src="${u32}" width="32" height="32" onerror="this.style.visibility='hidden'" /><figcaption>32×32</figcaption></figure>
+    </div>
+    <table class="meta-table">
+      <tr><td>简体中文</td><td>${escapeHtml(names.zh_CN || "-")}</td></tr>
+      <tr><td>繁體中文</td><td>${escapeHtml(names.zh_TW || "-")}</td></tr>
+      <tr><td>English</td><td>${escapeHtml(names.en_US || "-")}</td></tr>
+      <tr><td>Namespace</td><td><code>${escapeHtml(fullId)}</code></td></tr>
+      ${item.ID !== undefined ? `<tr><td>数字 ID</td><td>${escapeHtml(item.ID)}${item.Hex ? ` (0x${escapeHtml(item.Hex)})` : ""}</td></tr>` : ""}
+      <tr><td>图标直链</td><td><code>${escapeHtml(iconUrl(state.category, ns, state.size))}</code></td></tr>
+    </table>
+    <div class="modal-actions">
+      <button class="ctrl" type="button" data-copy="${escapeHtml(fullId)}">复制 ID</button>
+      <button class="ctrl" type="button" data-copy="${escapeHtml(iconUrl(state.category, ns, state.size))}">复制图标链接</button>
+      <button class="ctrl" type="button" id="closeModalBtn">关闭</button>
+    </div>
+  `;
+  $("modal").classList.add("open");
+}
+
+async function fetchJsonStrict(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${url}`);
+  return res.json();
+}
+
+async function loadData() {
+  $("versionPill").textContent = "加载数据中...";
+  $("content").innerHTML = `<div class="notice">正在从 <code>${escapeHtml(getBaseUrl())}</code> 加载数据...</div>`;
+  updateDownloadLinks();
+
+  const tryLoad = async (source) => {
+    const base = getBaseUrl(source, state.ref);
+    const [meta, zhCN, zhTW, enUS] = await Promise.all([
+      fetchJsonStrict(`${base}/meta.json`),
+      fetchJsonStrict(`${base}/zh_CN.json`),
+      fetchJsonStrict(`${base}/zh_TW.json`),
+      fetchJsonStrict(`${base}/en_US.json`),
+    ]);
+    return { meta, zhCN, zhTW, enUS };
+  };
+
+  try {
+    let loaded;
+    try {
+      loaded = await tryLoad(state.source);
+    } catch (firstErr) {
+      if (customBase) throw firstErr;
+      const altSource = state.source === "jsdelivr" ? "raw" : "jsdelivr";
+      loaded = await tryLoad(altSource);
+      state.source = altSource;
+      $("sourceSelect").value = altSource;
+      updateDownloadLinks();
+    }
+
+    state.meta = loaded.meta;
+    for (const [loc, doc] of [["zh_CN", loaded.zhCN], ["zh_TW", loaded.zhTW], ["en_US", loaded.enUS]]) {
+      const byCat = {};
+      for (const c of CATEGORIES) {
+        byCat[c.key] = new Map((doc[c.key] || []).map((x) => [x.namespace, x]));
+      }
+      doc.__byCat = byCat;
+      state.docs[loc] = doc;
+    }
+    const ver = state.meta.bedrockVersion && state.meta.bedrockVersion !== "local"
+      ? `Bedrock ${state.meta.bedrockVersion}`
+      : state.ref;
+    $("versionPill").textContent = `${ver} · ${state.meta.renderedIcons?.bedrockFaceHitRate || "100%"} 官方基岩贴图`;
+    renderTabs();
+    renderContent();
+  } catch (err) {
+    $("versionPill").textContent = "加载失败";
+    $("content").innerHTML = `<div class="notice">
+      <strong>无法加载资源分支数据</strong><br /><br />
+      当前资源源：<code>${escapeHtml(getBaseUrl())}</code><br />
+      请确认仓库 <code>${escapeHtml(state.repo)}</code> 的 <code>${escapeHtml(state.ref)}</code> 分支或 Tag 已推送，或尝试切换上方「资源源」（jsDelivr / GitHub Raw）。
+    </div>`;
+    console.error(err);
+  }
+}
+
+async function loadTags() {
+  if (customBase) {
+    $("refSelect").style.display = "none";
+    $("sourceSelect").style.display = "none";
+    return;
+  }
+  try {
+    const res = await fetch(`https://api.github.com/repos/${state.repo}/tags?per_page=30`);
+    if (!res.ok) return;
+    const tags = await res.json();
+    if (!Array.isArray(tags) || tags.length === 0) return;
+    const sel = $("refSelect");
+    const existing = new Set(["data"]);
+    for (const t of tags) {
+      if (!t?.name || existing.has(t.name)) continue;
+      existing.add(t.name);
+      const opt = document.createElement("option");
+      opt.value = t.name;
+      opt.textContent = `Tag: ${t.name}`;
+      sel.appendChild(opt);
+    }
+    if (existing.has(state.ref)) sel.value = state.ref;
+  } catch {
+    // Non-fatal if GitHub API rate-limits anonymous requests
+  }
+}
+
+$("tabs").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-cat]");
+  if (!btn) return;
+  state.category = btn.dataset.cat;
+  state.limit = 240;
+  renderTabs();
+  renderContent();
+});
+$("q").addEventListener("input", (e) => {
+  state.query = e.target.value;
+  state.limit = 240;
+  renderContent();
+});
+$("refSelect").addEventListener("change", (e) => {
+  state.ref = e.target.value;
+  loadData();
+});
+$("sourceSelect").addEventListener("change", (e) => {
+  state.source = e.target.value;
+  loadData();
+});
+$("localeSelect").addEventListener("change", (e) => {
+  state.locale = e.target.value;
+  renderTabs();
+  renderContent();
+});
+$("sizeSelect").addEventListener("change", (e) => {
+  state.size = e.target.value;
+  renderContent();
+});
+$("themeBtn").addEventListener("click", () => document.body.classList.toggle("light"));
+$("content").addEventListener("click", (e) => {
+  const more = e.target.closest("#loadMoreBtn");
+  if (more) { state.limit += 360; renderContent(); return; }
+  const cp = e.target.closest("[data-copy]");
+  if (cp) { copyText(cp.dataset.copy); return; }
+  const card = e.target.closest(".card");
+  if (card) openModal(card.dataset.ns);
+});
+$("modal").addEventListener("click", (e) => {
+  const cp = e.target.closest("[data-copy]");
+  if (cp) { copyText(cp.dataset.copy); return; }
+  if (e.target.id === "modal" || e.target.id === "closeModalBtn") {
+    $("modal").classList.remove("open");
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") $("modal").classList.remove("open");
+});
+
+$("sourceSelect").value = state.source;
+loadTags();
+loadData();
+</script>
+</body>
+</html>
