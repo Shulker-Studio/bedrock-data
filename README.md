@@ -23,9 +23,9 @@
 
 将 `<ref>` 替换为 `data`（最新）或具体版本 Tag（例如 `v1.26.66`）：
 
-- jsDelivr CDN：`https://cdn.jsdelivr.net/gh/LeafKnife/bedrock-data@<ref>/zh_CN.json`
-- 图标直链：`https://cdn.jsdelivr.net/gh/LeafKnife/bedrock-data@<ref>/images_128/entity/creeper.png`（可选 `images_256/`、`images_128/`、`images_64/`、`images_48/`）
-- GitHub Raw：`https://raw.githubusercontent.com/LeafKnife/bedrock-data/<ref>/zh_CN.json`
+- jsDelivr CDN：`https://cdn.jsdelivr.net/gh/Shulker-Studio/bedrock-data@<ref>/zh_CN.json`
+- 图标直链：`https://cdn.jsdelivr.net/gh/Shulker-Studio/bedrock-data@<ref>/images_128/entity/creeper.png`（可选 `images_256/`、`images_128/`、`images_64/`、`images_48/`）
+- GitHub Raw：`https://raw.githubusercontent.com/Shulker-Studio/bedrock-data/<ref>/zh_CN.json`
 
 ## 增量去重渲染机制
 
