@@ -1,0 +1,39 @@
+{
+  "generatedAt": "2026-11-28T14:11:08.669Z",
+  "bedrockVersion": "1.26.60.5",
+  "javaGeometryVersion": "26.3",
+  "rendererVersion": "v2",
+  "imageSizes": [
+    256,
+    128,
+    64,
+    48
+  ],
+  "imageDirs": {
+    "48": "images_48",
+    "64": "images_64",
+    "128": "images_128",
+    "256": "images_256"
+  },
+  "locales": [
+    "zh_CN",
+    "zh_TW",
+    "en_US"
+  ],
+  "counts": {
+    "block": 1466,
+    "item": 1627,
+    "entity": 131,
+    "biome": 90,
+    "effect": 38,
+    "enchant": 42
+  },
+  "renderedIcons": {
+    "block": 1332,
+    "item": 1623,
+    "entity": 126,
+    "reused": 0,
+    "rendered": 3081,
+    "bedrockFaceHitRate": "100.00%"
+  }
+}
