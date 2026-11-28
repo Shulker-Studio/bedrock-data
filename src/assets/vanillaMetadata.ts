@@ -9,6 +9,7 @@ export interface DataValueEntry {
     Hex?: string;
     namespace: string;
     name: string;
+    maxLevel?: number;
 }
 
 export interface DataValueDocument {
@@ -211,50 +212,50 @@ const EFFECT_META: Record<string, { id?: number; langKeys: string[]; fallback?: 
     },
 };
 
-/** Official Bedrock enchantment numeric IDs & `.lang` key mapping (42/42 directly from Bedrock `.lang`!) */
-const ENCHANT_META: Record<string, { id?: number; langKeys: string[] }> = {
-    protection: { id: 0, langKeys: ["enchantment.protect.all"] },
-    fire_protection: { id: 1, langKeys: ["enchantment.protect.fire"] },
-    feather_falling: { id: 2, langKeys: ["enchantment.protect.fall"] },
-    blast_protection: { id: 3, langKeys: ["enchantment.protect.explosion"] },
-    projectile_protection: { id: 4, langKeys: ["enchantment.protect.projectile"] },
-    thorns: { id: 5, langKeys: ["enchantment.thorns"] },
-    respiration: { id: 6, langKeys: ["enchantment.oxygen"] },
-    depth_strider: { id: 7, langKeys: ["enchantment.waterWalker"] },
-    aqua_affinity: { id: 8, langKeys: ["enchantment.waterWorker"] },
-    sharpness: { id: 9, langKeys: ["enchantment.damage.all"] },
-    smite: { id: 10, langKeys: ["enchantment.damage.undead"] },
-    bane_of_arthropods: { id: 11, langKeys: ["enchantment.damage.arthropods"] },
-    knockback: { id: 12, langKeys: ["enchantment.knockback"] },
-    fire_aspect: { id: 13, langKeys: ["enchantment.fire"] },
-    looting: { id: 14, langKeys: ["enchantment.lootBonus"] },
-    efficiency: { id: 15, langKeys: ["enchantment.digging"] },
-    silk_touch: { id: 16, langKeys: ["enchantment.untouching"] },
-    unbreaking: { id: 17, langKeys: ["enchantment.durability"] },
-    fortune: { id: 18, langKeys: ["enchantment.lootBonusDigger"] },
-    power: { id: 19, langKeys: ["enchantment.arrowDamage"] },
-    punch: { id: 20, langKeys: ["enchantment.arrowKnockback"] },
-    flame: { id: 21, langKeys: ["enchantment.arrowFire"] },
-    bow_infinity: { id: 22, langKeys: ["enchantment.arrowInfinite"] },
-    luck_of_the_sea: { id: 23, langKeys: ["enchantment.lootBonusFishing"] },
-    lure: { id: 24, langKeys: ["enchantment.fishingSpeed"] },
-    frost_walker: { id: 25, langKeys: ["enchantment.frostwalker"] },
-    mending: { id: 26, langKeys: ["enchantment.mending"] },
-    binding: { id: 27, langKeys: ["enchantment.curse.binding"] },
-    vanishing: { id: 28, langKeys: ["enchantment.curse.vanishing"] },
-    impaling: { id: 29, langKeys: ["enchantment.tridentImpaling"] },
-    riptide: { id: 30, langKeys: ["enchantment.tridentRiptide"] },
-    loyalty: { id: 31, langKeys: ["enchantment.tridentLoyalty"] },
-    channeling: { id: 32, langKeys: ["enchantment.tridentChanneling"] },
-    multishot: { id: 33, langKeys: ["enchantment.crossbowMultishot"] },
-    piercing: { id: 34, langKeys: ["enchantment.crossbowPiercing"] },
-    quick_charge: { id: 35, langKeys: ["enchantment.crossbowQuickCharge"] },
-    soul_speed: { id: 36, langKeys: ["enchantment.soul_speed"] },
-    swift_sneak: { id: 37, langKeys: ["enchantment.swift_sneak"] },
-    wind_burst: { id: 38, langKeys: ["enchantment.heavy_weapon.windburst"] },
-    density: { id: 39, langKeys: ["enchantment.heavy_weapon.density"] },
-    breach: { id: 40, langKeys: ["enchantment.heavy_weapon.breach"] },
-    lunge: { id: 41, langKeys: ["enchantment.lunge"] },
+/** Official Bedrock enchantment numeric IDs, max levels & `.lang` key mapping (42/42 directly from Bedrock `.lang`!) */
+const ENCHANT_META: Record<string, { id?: number; maxLevel: number; langKeys: string[] }> = {
+    protection: { id: 0, maxLevel: 4, langKeys: ["enchantment.protect.all"] },
+    fire_protection: { id: 1, maxLevel: 4, langKeys: ["enchantment.protect.fire"] },
+    feather_falling: { id: 2, maxLevel: 4, langKeys: ["enchantment.protect.fall"] },
+    blast_protection: { id: 3, maxLevel: 4, langKeys: ["enchantment.protect.explosion"] },
+    projectile_protection: { id: 4, maxLevel: 4, langKeys: ["enchantment.protect.projectile"] },
+    thorns: { id: 5, maxLevel: 3, langKeys: ["enchantment.thorns"] },
+    respiration: { id: 6, maxLevel: 3, langKeys: ["enchantment.oxygen"] },
+    depth_strider: { id: 7, maxLevel: 3, langKeys: ["enchantment.waterWalker"] },
+    aqua_affinity: { id: 8, maxLevel: 1, langKeys: ["enchantment.waterWorker"] },
+    sharpness: { id: 9, maxLevel: 5, langKeys: ["enchantment.damage.all"] },
+    smite: { id: 10, maxLevel: 5, langKeys: ["enchantment.damage.undead"] },
+    bane_of_arthropods: { id: 11, maxLevel: 5, langKeys: ["enchantment.damage.arthropods"] },
+    knockback: { id: 12, maxLevel: 2, langKeys: ["enchantment.knockback"] },
+    fire_aspect: { id: 13, maxLevel: 2, langKeys: ["enchantment.fire"] },
+    looting: { id: 14, maxLevel: 3, langKeys: ["enchantment.lootBonus"] },
+    efficiency: { id: 15, maxLevel: 5, langKeys: ["enchantment.digging"] },
+    silk_touch: { id: 16, maxLevel: 1, langKeys: ["enchantment.untouching"] },
+    unbreaking: { id: 17, maxLevel: 3, langKeys: ["enchantment.durability"] },
+    fortune: { id: 18, maxLevel: 3, langKeys: ["enchantment.lootBonusDigger"] },
+    power: { id: 19, maxLevel: 5, langKeys: ["enchantment.arrowDamage"] },
+    punch: { id: 20, maxLevel: 2, langKeys: ["enchantment.arrowKnockback"] },
+    flame: { id: 21, maxLevel: 1, langKeys: ["enchantment.arrowFire"] },
+    bow_infinity: { id: 22, maxLevel: 1, langKeys: ["enchantment.arrowInfinite"] },
+    luck_of_the_sea: { id: 23, maxLevel: 3, langKeys: ["enchantment.lootBonusFishing"] },
+    lure: { id: 24, maxLevel: 3, langKeys: ["enchantment.fishingSpeed"] },
+    frost_walker: { id: 25, maxLevel: 2, langKeys: ["enchantment.frostwalker"] },
+    mending: { id: 26, maxLevel: 1, langKeys: ["enchantment.mending"] },
+    binding: { id: 27, maxLevel: 1, langKeys: ["enchantment.curse.binding"] },
+    vanishing: { id: 28, maxLevel: 1, langKeys: ["enchantment.curse.vanishing"] },
+    impaling: { id: 29, maxLevel: 5, langKeys: ["enchantment.tridentImpaling"] },
+    riptide: { id: 30, maxLevel: 3, langKeys: ["enchantment.tridentRiptide"] },
+    loyalty: { id: 31, maxLevel: 3, langKeys: ["enchantment.tridentLoyalty"] },
+    channeling: { id: 32, maxLevel: 1, langKeys: ["enchantment.tridentChanneling"] },
+    multishot: { id: 33, maxLevel: 1, langKeys: ["enchantment.crossbowMultishot"] },
+    piercing: { id: 34, maxLevel: 4, langKeys: ["enchantment.crossbowPiercing"] },
+    quick_charge: { id: 35, maxLevel: 3, langKeys: ["enchantment.crossbowQuickCharge"] },
+    soul_speed: { id: 36, maxLevel: 3, langKeys: ["enchantment.soul_speed"] },
+    swift_sneak: { id: 37, maxLevel: 3, langKeys: ["enchantment.swift_sneak"] },
+    wind_burst: { id: 38, maxLevel: 3, langKeys: ["enchantment.heavy_weapon.windburst"] },
+    density: { id: 39, maxLevel: 5, langKeys: ["enchantment.heavy_weapon.density"] },
+    breach: { id: 40, maxLevel: 4, langKeys: ["enchantment.heavy_weapon.breach"] },
+    lunge: { id: 41, maxLevel: 3, langKeys: ["enchantment.lunge"] },
 };
 
 function parseLangFile(filePath: string): Map<string, string> {
@@ -402,6 +403,7 @@ export function buildAllLocaleDataValueDocs(
                 const name = fromLang ?? toTitleCase(ns);
                 const entry: DataValueEntry = { namespace: ns, name };
                 if (meta?.id !== undefined) entry.ID = String(meta.id);
+                if (meta?.maxLevel !== undefined) entry.maxLevel = meta.maxLevel;
                 return entry;
             })
             .sort((a, b) => Number(a.ID ?? 999999) - Number(b.ID ?? 999999) || a.namespace.localeCompare(b.namespace));

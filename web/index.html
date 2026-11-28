@@ -54,10 +54,46 @@
   }
   .brand {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 10px;
     flex-wrap: wrap;
   }
+  .page-nav {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    margin-left: 6px;
+  }
+  .page-nav a {
+    font-size: 12px;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 4px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--card);
+  }
+  .page-nav a:hover { border-color: var(--accent); color: var(--text); }
+  .page-nav a.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .ctrl-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .ctrl-check:hover { border-color: var(--accent); }
   .brand h1 {
     margin: 0;
     font-size: 17px;
@@ -326,6 +362,85 @@
     text-align: center;
     font-size: 13px;
   }
+  .resolve-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--accent);
+    background: var(--accent-soft);
+    font-size: 12px;
+  }
+  .resolve-banner img {
+    width: 48px;
+    height: 48px;
+    image-rendering: pixelated;
+    border-radius: 6px;
+    background: rgba(128,128,128,.14);
+  }
+  .resolve-banner .rb-info { flex: 1; min-width: 200px; }
+  .potion-icons { display: inline-flex; align-items: center; gap: 6px; }
+  .potion-icons img {
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
+    background: rgba(128,128,128,.12);
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  /* Pure-CSS Minecraft overlays (mirrors published mc-overlays.css) */
+  .mc-icon {
+    position: relative;
+    display: inline-block;
+    width: var(--mc-size, 64px);
+    height: var(--mc-size, 64px);
+    vertical-align: middle;
+    isolation: isolate;
+  }
+  .mc-icon > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+    display: block;
+  }
+  .mc-icon > img.mc-trim { z-index: 2; pointer-events: none; }
+  .mc-icon.enchanted::before,
+  .mc-icon.enchanted::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    -webkit-mask: var(--mc-icon) center / contain no-repeat;
+    mask: var(--mc-icon) center / contain no-repeat;
+    background-image: var(--mc-glint-url);
+    background-repeat: repeat;
+    mix-blend-mode: screen;
+  }
+  .mc-icon.enchanted::before {
+    background-size: 165% 165%;
+    opacity: 0.82;
+    animation: mc-glint-a 6.4s linear infinite;
+  }
+  .mc-icon.enchanted::after {
+    background-size: 125% 125%;
+    opacity: 0.52;
+    animation: mc-glint-b 4.6s linear infinite;
+  }
+  @keyframes mc-glint-a {
+    from { background-position: 0% 0%; }
+    to   { background-position: 165% 165%; }
+  }
+  @keyframes mc-glint-b {
+    from { background-position: 125% 0%; }
+    to   { background-position: 0% 125%; }
+  }
 </style>
 </head>
 <body>
@@ -334,17 +449,26 @@
     <div class="brand">
       <h1>Bedrock Data</h1>
       <span class="meta-pill" id="versionPill">Loading...</span>
+      <nav class="page-nav" id="pageNav">
+        <a href="./index.html" class="active">数据总览</a>
+        <a href="./trims.html" data-keep-qs>盔甲纹饰 3D</a>
+        <a href="./banner.html" data-keep-qs>旗帜工坊</a>
+      </nav>
     </div>
     <div class="downloads" id="downloadLinks"></div>
   </div>
   <div class="tabs" id="tabs"></div>
   <div class="controls">
-    <input id="q" type="search" placeholder="搜索中文 / 繁體 / English / namespace / 数字 ID（如 creeper, 苦力怕, 钻石剑, 10）..." />
+    <input id="q" type="search" placeholder="搜索中文 / English / ID / 旧版 ID:数据值（如 wool:14, potion:43, dye:15, creeper, 钻石剑）..." />
     <select id="refSelect" title="数据版本 (data 分支 / Tag)">
       <option value="data" selected>最新 (data 分支)</option>
     </select>
-    <select id="sourceSelect" title="资源源">
-      <option value="jsdelivr" selected>jsDelivr CDN</option>
+    <select id="sourceSelect" title="资源源 / 国内加速镜像">
+      <option value="jsdmirror" selected>JSDMirror (国内加速)</option>
+      <option value="onmicrosoft">渺软 CDN (国内公益)</option>
+      <option value="gcore">jsDelivr (Gcore)</option>
+      <option value="fastly">jsDelivr (Fastly)</option>
+      <option value="jsdelivr">jsDelivr (官方)</option>
       <option value="raw">GitHub Raw</option>
     </select>
     <select id="localeSelect" title="语言">
@@ -358,6 +482,9 @@
       <option value="64">64px (images_64/)</option>
       <option value="48">48px (images_48/)</option>
     </select>
+    <label class="ctrl-check" title="给预览图标叠加官方紫色附魔流光">
+      <input id="enchantToggle" type="checkbox" /> 附魔预览
+    </label>
     <button class="ctrl" id="themeBtn" type="button">切换明暗</button>
   </div>
 </header>
@@ -376,9 +503,20 @@
 
 <script>
 const DEFAULT_REPO = "Shulker-Studio/bedrock-data";
+const CDN_SOURCES = {
+  jsdmirror: (repo, ref) => `https://cdn.jsdmirror.com/gh/${repo}@${encodeURIComponent(ref)}`,
+  onmicrosoft: (repo, ref) => `https://jsd.onmicrosoft.cn/gh/${repo}@${encodeURIComponent(ref)}`,
+  gcore: (repo, ref) => `https://gcore.jsdelivr.net/gh/${repo}@${encodeURIComponent(ref)}`,
+  fastly: (repo, ref) => `https://fastly.jsdelivr.net/gh/${repo}@${encodeURIComponent(ref)}`,
+  jsdelivr: (repo, ref) => `https://cdn.jsdelivr.net/gh/${repo}@${encodeURIComponent(ref)}`,
+  raw: (repo, ref) => `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(ref)}`,
+};
+const FALLBACK_SOURCE_ORDER = ["jsdmirror", "gcore", "jsdelivr", "onmicrosoft", "fastly", "raw"];
+
 const CATEGORIES = [
-  { key: "block", label: "方块 Blocks", hasIcon: true },
   { key: "item", label: "物品 Items", hasIcon: true },
+  { key: "block", label: "方块 Blocks", hasIcon: true },
+  { key: "potion", label: "药水数据值 Potions", hasIcon: true, isPotionTable: true },
   { key: "entity", label: "实体 Entities", hasIcon: true },
   { key: "biome", label: "生物群系 Biomes", hasIcon: false },
   { key: "effect", label: "状态效果 Effects", hasIcon: false },
@@ -399,27 +537,30 @@ function detectRepo() {
   return DEFAULT_REPO;
 }
 
+const initialSource = params.get("source");
 const state = {
   repo: detectRepo(),
   ref: params.get("ref") || "data",
-  source: params.get("source") || "jsdelivr",
+  source: initialSource && CDN_SOURCES[initialSource] ? initialSource : "jsdmirror",
   locale: "zh_CN",
-  category: "block",
+  category: "item",
   size: "128",
   query: "",
   limit: 240,
   meta: null,
+  resolveMap: null,
+  resolveIndex: null,
   docs: {},
+  enchanted: false,
+  modalNs: null,
 };
 
 const $ = (id) => document.getElementById(id);
 
 function getBaseUrl(source = state.source, ref = state.ref) {
   if (customBase) return customBase.replace(/\/+$/, "");
-  if (source === "raw") {
-    return `https://raw.githubusercontent.com/${state.repo}/${encodeURIComponent(ref)}`;
-  }
-  return `https://cdn.jsdelivr.net/gh/${state.repo}@${encodeURIComponent(ref)}`;
+  const builder = CDN_SOURCES[source] || CDN_SOURCES.jsdmirror;
+  return builder(state.repo, ref);
 }
 
 function showToast(msg) {
@@ -444,7 +585,13 @@ function imgDirForSize(sz) {
 }
 
 function iconUrl(cat, ns, sz) {
-  return `${getBaseUrl()}/${imgDirForSize(sz)}/${cat}/${encodeURIComponent(ns)}.png`;
+  const dir = imgDirForSize(sz);
+  const enc = encodeURIComponent(ns);
+  if (cat === "entity") return `${getBaseUrl()}/${dir}/entity/${enc}.png`;
+  if (cat === "block" && state.resolveIndex?.blocks.has(ns)) {
+    return `${getBaseUrl()}/${dir}/block/${enc}.png`;
+  }
+  return `${getBaseUrl()}/${dir}/${enc}.png`;
 }
 
 function escapeHtml(s) {
@@ -466,16 +613,75 @@ function getAllNamesIndex(cat, ns) {
 
 function updateDownloadLinks() {
   const base = getBaseUrl();
-  $("downloadLinks").innerHTML = ["zh_CN.json", "zh_TW.json", "en_US.json", "meta.json"]
+  $("downloadLinks").innerHTML = ["zh_CN.json", "zh_TW.json", "en_US.json", "meta.json", "resolve-map.json", "resolver.js", "mc-overlays.css"]
     .map((f) => `<a href="${base}/${f}" target="_blank" rel="noopener">${f}</a>`)
     .join("");
   $("sourceHint").textContent = `资源地址: ${base}/`;
 }
 
+function resolveLegacyQuery(rawQuery) {
+  const idx = state.resolveIndex;
+  if (!idx || !rawQuery) return null;
+  let clean = rawQuery.trim().toLowerCase().replace(/^minecraft:/, "");
+  let dataKey = null;
+  const m = clean.match(/^([a-z0-9_]+)[:\s]+(-?\d+)$/);
+  if (m) {
+    clean = m[1];
+    dataKey = m[2];
+  } else if (!/^[a-z0-9_]+$/.test(clean)) {
+    return null;
+  }
+  const { map, icons, blocks, entities } = idx;
+  const pick = (cand) => {
+    if (!cand) return null;
+    if (icons.has(cand)) return { category: "root", target: cand };
+    if (blocks.has(cand)) return { category: "block", target: cand };
+    if (entities.has(cand)) return { category: "entity", target: cand };
+    return null;
+  };
+  let hit = null;
+  let via = "";
+  if (dataKey !== null) {
+    const auxTarget = map.aux?.[clean]?.[dataKey] || map.aux?.[map.aliases?.[clean]]?.[dataKey];
+    if (auxTarget) {
+      hit = pick(auxTarget) || pick(map.aliases?.[auxTarget]);
+      via = `旧版/数据值映射 (${clean}:${dataKey})`;
+    }
+    if (!hit) {
+      hit = pick(clean) || pick(map.aliases?.[clean]);
+      if (hit) via = `忽略数据值回退 (${clean}:${dataKey})`;
+    }
+  } else if (map.aliases?.[clean]) {
+    hit = pick(map.aliases[clean]);
+    via = `旧版改名别名 (${clean} → ${map.aliases[clean]})`;
+  }
+  if (!hit) return null;
+  return { ...hit, via, input: rawQuery.trim(), cleanId: clean, dataKey: dataKey ?? "0" };
+}
+
+function glintUrl() {
+  const rel = state.resolveMap?.overlays?.glint || "overlays/glint.png";
+  return `${getBaseUrl()}/${rel}`;
+}
+
+function renderIconHtml(src, alt, sizeCss = "100%") {
+  const imgTag = `<img loading="lazy" src="${src}" alt="${escapeHtml(alt)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'no-img',textContent:'无图标'}))" />`;
+  if (!state.enchanted) return imgTag;
+  return `<span class="mc-icon enchanted" style="--mc-size:${sizeCss};--mc-icon:url('${src}');--mc-glint-url:url('${glintUrl()}')">${imgTag}</span>`;
+}
+
+function syncNavLinks() {
+  const qs = location.search || "";
+  for (const a of document.querySelectorAll("#pageNav a[data-keep-qs]")) {
+    const baseHref = a.getAttribute("href").split("?")[0];
+    a.setAttribute("href", baseHref + qs);
+  }
+}
+
 function renderTabs() {
   const doc = state.docs[state.locale];
   $("tabs").innerHTML = CATEGORIES.map((c) => {
-    const cnt = doc?.[c.key]?.length ?? 0;
+    const cnt = c.isPotionTable ? (state.resolveMap?.potions?.length ?? 0) : (doc?.[c.key]?.length ?? 0);
     const active = state.category === c.key ? " active" : "";
     return `<button class="tab${active}" data-cat="${c.key}" type="button">${c.label}<span class="cnt">(${cnt})</span></button>`;
   }).join("");
@@ -502,6 +708,74 @@ function getFilteredItems() {
 
 function renderContent() {
   const catMeta = CATEGORIES.find((c) => c.key === state.category);
+  const resolvedHit = resolveLegacyQuery(state.query);
+  const resolvedBanner = resolvedHit
+    ? (() => {
+        const u = iconUrl(resolvedHit.category, resolvedHit.target, state.size);
+        const rel = resolvedHit.category === "root"
+          ? `${imgDirForSize(state.size)}/${resolvedHit.target}.png`
+          : `${imgDirForSize(state.size)}/${resolvedHit.category}/${resolvedHit.target}.png`;
+        return `<div class="resolve-banner">
+          <img src="${u}" alt="${escapeHtml(resolvedHit.target)}" />
+          <div class="rb-info">
+            <div><strong>ID / 数据值解析命中</strong> · ${escapeHtml(resolvedHit.via)}</div>
+            <div>目标图标：<code>${escapeHtml(rel)}</code>（优先物品栏外观）</div>
+          </div>
+          <button class="copy-btn" data-copy="${escapeHtml(u)}" type="button">复制图标直链</button>
+        </div>`;
+      })()
+    : "";
+
+  if (catMeta.isPotionTable) {
+    const potions = state.resolveMap?.potions || [];
+    const q = state.query.trim().toLowerCase();
+    const filtered = !q
+      ? potions
+      : potions.filter((p) =>
+          String(p.aux) === q ||
+          (p.arrowAux !== null && String(p.arrowAux) === q) ||
+          (p.effect || "").toLowerCase().includes(q) ||
+          (p.zh_CN || "").toLowerCase().includes(q) ||
+          (p.zh_TW || "").toLowerCase().includes(q) ||
+          (p.en_US || "").toLowerCase().includes(q) ||
+          `potion:${p.aux}` === q ||
+          `splash_potion:${p.aux}` === q ||
+          `lingering_potion:${p.aux}` === q
+        );
+    $("resultCount").textContent = `共 ${filtered.length} 个药水数据值（0–46 全量）`;
+    if (potions.length === 0) {
+      $("content").innerHTML = resolvedBanner + `<div class="notice">当前版本暂未包含 <code>resolve-map.json</code> 药水数据值索引，请切换到最新 <code>data</code> 分支。</div>`;
+      return;
+    }
+    const rows = filtered.map((p) => {
+      const name = p[state.locale] || p.zh_CN || p.en_US;
+      const uDrink = iconUrl("item", p.item, state.size);
+      const uSplash = iconUrl("item", p.splash, state.size);
+      const uLinger = iconUrl("item", p.lingering, state.size);
+      const uArrow = p.arrow ? iconUrl("item", p.arrow, state.size) : "";
+      return `<tr>
+        <td><code>${p.aux}</code></td>
+        <td>
+          <span class="potion-icons">
+            <img loading="lazy" src="${uDrink}" title="饮用 potion:${p.aux} (点击复制直链)" data-copy="${escapeHtml(uDrink)}" />
+            <img loading="lazy" src="${uSplash}" title="喷溅 splash_potion:${p.aux} (点击复制直链)" data-copy="${escapeHtml(uSplash)}" />
+            <img loading="lazy" src="${uLinger}" title="滞留 lingering_potion:${p.aux} (点击复制直链)" data-copy="${escapeHtml(uLinger)}" />
+            ${uArrow ? `<img loading="lazy" src="${uArrow}" title="药箭 arrow:${p.arrowAux} (点击复制直链)" data-copy="${escapeHtml(uArrow)}" />` : ""}
+          </span>
+        </td>
+        <td><strong>${escapeHtml(name)}</strong></td>
+        <td>${escapeHtml(p.en_US)}</td>
+        <td><code>${escapeHtml(p.item)}</code>${p.arrowAux !== null ? ` / 药箭 <code>arrow:${p.arrowAux}</code>` : ""}</td>
+        <td><button class="copy-btn" data-copy="${escapeHtml(uDrink)}" type="button">复制饮用直链</button></td>
+      </tr>`;
+    }).join("");
+    $("content").innerHTML = resolvedBanner + `<div class="table-wrap"><table>
+      <thead><tr><th>数据值</th><th>饮用 / 喷溅 / 滞留 / 药箭</th><th>名称 (${state.locale})</th><th>English</th><th>图标 ID / 药箭数据值</th><th>操作</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+    return;
+  }
+
   const items = getFilteredItems();
   const shown = items.slice(0, state.limit);
   $("resultCount").textContent = `共 ${items.length} 项${shown.length < items.length ? `（当前显示前 ${shown.length} 项）` : ""}`;
@@ -509,19 +783,25 @@ function renderContent() {
 
   if (!catMeta.hasIcon) {
     const hasId = items.some((x) => x.ID !== undefined);
+    const hasMaxLvl = items.some((x) => x.maxLevel !== undefined);
+    const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
     const rows = shown.map((it) => {
       const names = getAllNamesIndex(state.category, it.namespace);
       const fullId = "minecraft:" + it.namespace;
+      const lvlCell = it.maxLevel !== undefined
+        ? `<td><code>${ROMAN[it.maxLevel] || it.maxLevel}</code> (${it.maxLevel})</td>`
+        : "<td>-</td>";
       return `<tr>
         ${hasId ? `<td>${escapeHtml(it.ID ?? "-")}</td>` : ""}
         <td><code>${escapeHtml(fullId)}</code></td>
         <td><strong>${escapeHtml(it.name)}</strong></td>
         <td>${escapeHtml(names.en_US || "-")}</td>
+        ${hasMaxLvl ? lvlCell : ""}
         <td><button class="copy-btn" data-copy="${escapeHtml(fullId)}" type="button">复制 ID</button></td>
       </tr>`;
     }).join("");
-    let html = `<div class="table-wrap"><table>
-      <thead><tr>${hasId ? "<th>ID</th>" : ""}<th>Namespace</th><th>名称 (${state.locale})</th><th>English</th><th>操作</th></tr></thead>
+    let html = resolvedBanner + `<div class="table-wrap"><table>
+      <thead><tr>${hasId ? "<th>ID</th>" : ""}<th>Namespace</th><th>名称 (${state.locale})</th><th>English</th>${hasMaxLvl ? "<th>最高等级</th>" : ""}<th>操作</th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>`;
     if (shown.length < items.length) {
@@ -536,14 +816,14 @@ function renderContent() {
     const idTag = it.ID !== undefined ? `ID ${it.ID}${it.Hex ? " / 0x" + it.Hex : ""}` : "";
     return `<div class="card" data-ns="${escapeHtml(it.namespace)}">
       <div class="img-wrap">
-        <img loading="lazy" src="${src}" alt="${escapeHtml(it.namespace)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'no-img',textContent:'无图标'}))" />
+        ${renderIconHtml(src, it.namespace)}
       </div>
       <div class="name" title="${escapeHtml(it.name)}">${escapeHtml(it.name)}</div>
       <div class="ns" title="${escapeHtml(it.namespace)}">${escapeHtml(it.namespace)}</div>
       ${idTag ? `<div class="sub-id">${escapeHtml(idTag)}</div>` : ""}
     </div>`;
   }).join("");
-  let html = `<div class="grid">${cards}</div>`;
+  let html = resolvedBanner + `<div class="grid">${cards}</div>`;
   if (shown.length < items.length) {
     html += `<button class="load-more" id="loadMoreBtn" type="button">加载更多（剩余 ${items.length - shown.length} 项）</button>`;
   }
@@ -553,6 +833,7 @@ function renderContent() {
 function openModal(ns) {
   const item = state.docs[state.locale]?.__byCat?.[state.category]?.get(ns);
   if (!item) return;
+  state.modalNs = ns;
   const names = getAllNamesIndex(state.category, ns);
   const fullId = "minecraft:" + ns;
   const sizes = (state.meta?.imageSizes || [256, 128, 64, 48]).map(String);
@@ -560,7 +841,10 @@ function openModal(ns) {
   const previewFigures = sizes.map((sz) => {
     const u = iconUrl(state.category, ns, sz);
     const d = displayMap[sz] || 64;
-    return `<figure><img src="${u}" width="${d}" height="${d}" onerror="this.style.visibility='hidden'" /><figcaption>${sz}×${sz}</figcaption></figure>`;
+    const inner = state.enchanted
+      ? `<span class="mc-icon enchanted" style="--mc-size:${d}px;--mc-icon:url('${u}');--mc-glint-url:url('${glintUrl()}')"><img src="${u}" width="${d}" height="${d}" onerror="this.style.visibility='hidden'" /></span>`
+      : `<img src="${u}" width="${d}" height="${d}" onerror="this.style.visibility='hidden'" />`;
+    return `<figure>${inner}<figcaption>${sz}×${sz}</figcaption></figure>`;
   }).join("");
   $("modalBox").innerHTML = `
     <div style="font-size:15px;font-weight:700;margin-bottom:4px;">${escapeHtml(item.name)}</div>
@@ -575,6 +859,7 @@ function openModal(ns) {
       <tr><td>图标直链</td><td><code>${escapeHtml(iconUrl(state.category, ns, state.size))}</code></td></tr>
     </table>
     <div class="modal-actions">
+      <label class="ctrl-check"><input id="modalEnchantToggle" type="checkbox"${state.enchanted ? " checked" : ""} /> 附魔状态</label>
       <button class="ctrl" type="button" data-copy="${escapeHtml(fullId)}">复制 ID</button>
       <button class="ctrl" type="button" data-copy="${escapeHtml(iconUrl(state.category, ns, state.size))}">复制图标链接</button>
       <button class="ctrl" type="button" id="closeModalBtn">关闭</button>
@@ -583,10 +868,24 @@ function openModal(ns) {
   $("modal").classList.add("open");
 }
 
-async function fetchJsonStrict(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}: ${url}`);
-  return res.json();
+async function fetchJsonStrict(url, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${url}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchJsonOptional(url, timeoutMs = 6000) {
+  try {
+    return await fetchJsonStrict(url, timeoutMs);
+  } catch {
+    return null;
+  }
 }
 
 async function loadData() {
@@ -596,32 +895,51 @@ async function loadData() {
 
   const tryLoad = async (source) => {
     const base = getBaseUrl(source, state.ref);
-    const [meta, zhCN, zhTW, enUS] = await Promise.all([
+    const [meta, zhCN, zhTW, enUS, resolveMap] = await Promise.all([
       fetchJsonStrict(`${base}/meta.json`),
       fetchJsonStrict(`${base}/zh_CN.json`),
       fetchJsonStrict(`${base}/zh_TW.json`),
       fetchJsonStrict(`${base}/en_US.json`),
+      fetchJsonOptional(`${base}/resolve-map.json`),
     ]);
-    return { meta, zhCN, zhTW, enUS };
+    return { meta, zhCN, zhTW, enUS, resolveMap };
   };
 
   try {
-    let loaded;
-    try {
-      loaded = await tryLoad(state.source);
-    } catch (firstErr) {
-      if (customBase) throw firstErr;
-      const altSource = state.source === "jsdelivr" ? "raw" : "jsdelivr";
-      loaded = await tryLoad(altSource);
-      state.source = altSource;
-      $("sourceSelect").value = altSource;
-      updateDownloadLinks();
+    let loaded = null;
+    const sourcesToTry = customBase
+      ? [state.source]
+      : [state.source, ...FALLBACK_SOURCE_ORDER.filter((s) => s !== state.source)];
+    let lastErr = null;
+    for (const src of sourcesToTry) {
+      try {
+        loaded = await tryLoad(src);
+        if (src !== state.source) {
+          state.source = src;
+          $("sourceSelect").value = src;
+          updateDownloadLinks();
+        }
+        break;
+      } catch (err) {
+        lastErr = err;
+      }
     }
+    if (!loaded) throw lastErr || new Error("All CDN sources failed");
 
     state.meta = loaded.meta;
+    state.resolveMap = loaded.resolveMap;
+    state.resolveIndex = loaded.resolveMap
+      ? {
+          map: loaded.resolveMap,
+          icons: new Set(loaded.resolveMap.icons || []),
+          blocks: new Set(loaded.resolveMap.blocks || []),
+          entities: new Set(loaded.resolveMap.entities || []),
+        }
+      : null;
     for (const [loc, doc] of [["zh_CN", loaded.zhCN], ["zh_TW", loaded.zhTW], ["en_US", loaded.enUS]]) {
       const byCat = {};
       for (const c of CATEGORIES) {
+        if (c.isPotionTable || c.isOverlayStudio) continue;
         byCat[c.key] = new Map((doc[c.key] || []).map((x) => [x.namespace, x]));
       }
       doc.__byCat = byCat;
@@ -638,7 +956,7 @@ async function loadData() {
     $("content").innerHTML = `<div class="notice">
       <strong>无法加载资源分支数据</strong><br /><br />
       当前资源源：<code>${escapeHtml(getBaseUrl())}</code><br />
-      请确认仓库 <code>${escapeHtml(state.repo)}</code> 的 <code>${escapeHtml(state.ref)}</code> 分支或 Tag 已推送，或尝试切换上方「资源源」（jsDelivr / GitHub Raw）。
+      请确认仓库 <code>${escapeHtml(state.repo)}</code> 的 <code>${escapeHtml(state.ref)}</code> 分支或 Tag 已推送，或尝试切换上方「资源源」。
     </div>`;
     console.error(err);
   }
@@ -702,6 +1020,10 @@ $("sizeSelect").addEventListener("change", (e) => {
   renderContent();
 });
 $("themeBtn").addEventListener("click", () => document.body.classList.toggle("light"));
+$("enchantToggle").addEventListener("change", (e) => {
+  state.enchanted = e.target.checked;
+  renderContent();
+});
 $("content").addEventListener("click", (e) => {
   const more = e.target.closest("#loadMoreBtn");
   if (more) { state.limit += 360; renderContent(); return; }
@@ -709,6 +1031,14 @@ $("content").addEventListener("click", (e) => {
   if (cp) { copyText(cp.dataset.copy); return; }
   const card = e.target.closest(".card");
   if (card) openModal(card.dataset.ns);
+});
+$("modal").addEventListener("change", (e) => {
+  if (e.target.id === "modalEnchantToggle") {
+    state.enchanted = e.target.checked;
+    $("enchantToggle").checked = state.enchanted;
+    renderContent();
+    if (state.modalNs) openModal(state.modalNs);
+  }
 });
 $("modal").addEventListener("click", (e) => {
   const cp = e.target.closest("[data-copy]");
@@ -721,6 +1051,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") $("modal").classList.remove("open");
 });
 
+syncNavLinks();
 $("sourceSelect").value = state.source;
 loadTags();
 loadData();

@@ -138,6 +138,7 @@ export async function ensureOfficialAssets(opts: DownloadAssetsOptions): Promise
         opts.forceRefresh ||
         !fs.existsSync(path.join(javaAssetsDir, "models", "block")) ||
         !fs.existsSync(path.join(javaAssetsDir, "blockstates")) ||
+        !fs.existsSync(path.join(javaAssetsDir, "textures", "entity", "banner")) ||
         cachedJavaVersion !== latestJavaVersion;
 
     if (needsJava) {
@@ -147,13 +148,15 @@ export async function ensureOfficialAssets(opts: DownloadAssetsOptions): Promise
         }
         const versionMeta = await fetchJson<{ downloads: { client: { url: string } } }>(versionEntry.url);
         const jarPath = path.join(cacheDir, `java-${latestJavaVersion}-client.jar`);
-        console.log(`Downloading Java ${latestJavaVersion} client.jar (for 3D block geometry)...`);
+        console.log(`Downloading Java ${latestJavaVersion} client.jar (for 3D block geometry & banner masks)...`);
         await downloadFile(versionMeta.downloads.client.url, jarPath);
-        console.log("Extracting Java blockstates, models, and items definitions...");
+        console.log("Extracting Java blockstates, models, items, and banner masks...");
         extractZipFiltered(jarPath, javaExtractRoot, [
             "assets/minecraft/blockstates/",
             "assets/minecraft/models/",
             "assets/minecraft/items/",
+            "assets/minecraft/textures/entity/banner/",
+            "assets/minecraft/textures/entity/banner_base.png",
         ]);
         fs.writeFileSync(javaMarker, latestJavaVersion, "utf8");
     } else {

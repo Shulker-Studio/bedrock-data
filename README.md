@@ -12,9 +12,9 @@
 | 分支 / Tag | 定位 | 内容 |
 | --- | --- | --- |
 | **`main`** | 纯生成器源码 | `src/`（Node.js 22.18+ 原生 TypeScript 渲染管线）、`web/`（静态预览页源码）、`scripts/`（CI 脚本）、`.github/workflows/` |
-| **`data`** | 纯资源产物分支 | `zh_CN.json`、`zh_TW.json`、`en_US.json`、`meta.json`、`render-hashes.json` 及四档分辨率图标目录（`images_256/`、`images_128/`、`images_64/`、`images_48/`） |
+| **`data`** | 纯资源产物分支 | `zh_CN.json`、`zh_TW.json`、`en_US.json`、`meta.json`、`resolve-map.json`、`resolver.js`、`mc-overlays.css`、`overlays/`（附魔/纹饰/旗帜纯 CSS 叠加素材）、`render-hashes.json` 及四档分辨率图标目录（`images_256/` ~ `images_48/`） |
 | **`v*` Tag** | 版本快照 | 所有版本标签（如 `v1.26.60`）均直接打在 `data` 分支对应提交上，不额外发布 GitHub Release |
-| **`gh-pages`** | 在线预览分支 | 仅含 `index.html` 与 `.nojekyll`，打开时实时从 `data` 分支或所选 `v*` Tag 读取 JSON 与图标 |
+| **`gh-pages`** | 在线预览分支 | 包含 `index.html`（数据总览）、`trims.html`（盔甲纹饰 3D 预览）、`banner.html`（旗帜工坊）、`codec.js`（网页 URL 参数编解码）与 `.nojekyll`，打开时实时从 `data` 分支或所选 `v*` Tag 读取资源 |
 
 ---
 
@@ -51,7 +51,13 @@
 | `images_128/` | 128×128 | 高清卡片、Retina 屏幕展示 |
 | `images_256/` | 256×256 | 详情弹窗、高清素材、Wiki 信息框级展示 |
 
-图标路径格式统一为：`images_<size>/<block|item|entity>/<namespace>.png`。
+### 3. 统一命名空间目录结构（去重、不区分方块/物品）
+
+为了无需猜测某个 ID 算方块还是物品、同时去除 3,500+ 张重复 PNG（总体积控制在 50 MB 以内），每个分辨率目录 `images_<size>/` 采用三层精简布局：
+
+- **`images_<size>/<namespace>.png`**（**主目录，优先物品栏外观**）：直接按命名空间即可获取**所有物品、所有常规 3D 方块（如 `grass_block`、`stone`）、所有纯方块（如 `water`、`lava`）以及全量药水/药箭/床变体**，无需区分 `item/` 或 `block/`。
+- **`images_<size>/block/<namespace>.png`**（**仅存差异放置态**）：**只放同时存在物品栏和放置态且外观确实不同的方块**（约 220 个，如 3D 放置态门 `oak_door`、火把 `torch`、灯笼 `lantern`、钟 `bell`、蜡烛、铁轨、花、树苗）。
+- **`images_<size>/entity/<namespace>.png`**（**实体目录**）：所有实体 3D/2D 图标（独立存放避免与 `tnt`、`boat`、`arrow`、`painting` 等同名物品冲突）。
 
 ---
 
@@ -61,17 +67,125 @@
 - **`data`**：始终指向最新版本（适合展示页或自动跟随更新）
 - **具体 Tag（如 `v1.26.60`）**：锁定某个 MCBE 版本（**生产环境推荐**，CDN 长期强缓存且不会因版本变更破坏结构）
 
-### 1. jsDelivr CDN（推荐，支持全球加速与 CORS）
+### 1. jsDelivr CDN 与中国大陆加速镜像
+
+将域名按地区替换即可（路径完全兼容）：
+
+| 线路 | 域名 | 说明 |
+| --- | --- | --- |
+| **JSDMirror** | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/...` | 中国大陆访问优化镜像 |
+| **渺软公益 CDN** | `https://jsd.onmicrosoft.cn/gh/Shulker-Studio/bedrock-data@<ref>/...` | 中国大陆公益镜像 |
+| **jsDelivr Gcore** | `https://gcore.jsdelivr.net/gh/Shulker-Studio/bedrock-data@<ref>/...` | jsDelivr 官方 Gcore 线路 |
+| **jsDelivr Fastly** | `https://fastly.jsdelivr.net/gh/Shulker-Studio/bedrock-data@<ref>/...` | jsDelivr 官方 Fastly 线路 |
+| **jsDelivr 主域** | `https://cdn.jsdelivr.net/gh/Shulker-Studio/bedrock-data@<ref>/...` | 全球默认线路 |
 
 | 资源 | URL 模板 |
 | --- | --- |
-| 简体中文 JSON | `https://cdn.jsdelivr.net/gh/Shulker-Studio/bedrock-data@<ref>/zh_CN.json` |
-| 繁體中文 JSON | `https://cdn.jsdelivr.net/gh/Shulker-Studio/bedrock-data@<ref>/zh_TW.json` |
-| English JSON | `https://cdn.jsdelivr.net/gh/Shulker-Studio/bedrock-data@<ref>/en_US.json` |
-| 版本元信息 | `https://cdn.jsdelivr.net/gh/Shulker-Studio/bedrock-data@<ref>/meta.json` |
-| 方块图标 | `https://cdn.jsdelivr.net/gh/Shulker-Studio/bedrock-data@<ref>/images_128/block/grass_block.png` |
-| 物品图标 | `https://cdn.jsdelivr.net/gh/Shulker-Studio/bedrock-data@<ref>/images_64/item/diamond_sword.png` |
-| 实体图标 | `https://cdn.jsdelivr.net/gh/Shulker-Studio/bedrock-data@<ref>/images_256/entity/creeper.png` |
+| 简体中文 JSON | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/zh_CN.json` |
+| 繁體中文 JSON | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/zh_TW.json` |
+| English JSON | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/en_US.json` |
+| 版本元信息 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/meta.json` |
+| 旧版 ID / 数据值映射表 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/resolve-map.json` |
+| 零依赖 JS 解析脚本（ESM） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/resolver.js` |
+| 通用物品 / 方块图标（直接按命名空间） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/images_128/grass_block.png` |
+| 药水变体图标 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/images_128/potion_wind_charged.png` |
+| 差异 3D 放置态方块（如门/火把/蜡烛等） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/images_128/block/oak_door.png` |
+| 实体图标 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/images_256/entity/creeper.png` |
+
+---
+
+## 按命名空间 ID + 数据值 + 尺寸解析图标（`resolver.js` + `resolve-map.json`）
+
+`data` 分支内置约 100 KB 的 **`resolve-map.json`** 以及开箱即用的零依赖 ES Module **`resolver.js`**，并已完整渲染全部 47 个基岩版药水数据值（`potion` / `splash_potion` / `lingering_potion` `0..46`）、全部药箭数据值（`arrow` `1..47`）以及 16 色床（`bed` `0..15`），同时包含 1.16–1.26 官方扁平化与近期改名映射（如 `wool:14` → `red_wool`、`planks:1` → `spruce_planks`、`dye:15` → `bone_meal`、`spawn_egg:33` → `creeper_spawn_egg`、`grass` → `grass_block`、`scute` → `turtle_scute`、`chain` → `iron_chain`）。
+
+前端或机器人**无需任何后端服务**，只需引入 `resolver.js`（或直接读取 `resolve-map.json`），即可本地 O(1) 拼出优先物品栏外观（`item/`）的 CDN 图片直链：
+
+### 方式 1：直接引入 `resolver.js`（浏览器 / Node.js，推荐）
+
+```html
+<script type="module">
+  import { createBedrockResolver } from "https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/resolver.js";
+
+  // 自动跟随当前 CDN 域名拉取一次 resolve-map.json 并缓存
+  const bedrock = await createBedrockResolver();
+
+  bedrock.iconUrl("minecraft:wool", 14, 128);         // .../images_128/red_wool.png
+  bedrock.iconUrl("minecraft:potion", 43, 128);       // .../images_128/potion_wind_charged.png
+  bedrock.iconUrl("minecraft:splash_potion", 21, 64); // .../images_64/splash_potion_healing.png
+  bedrock.iconUrl("minecraft:bed", 14, 128);          // .../images_128/red_bed.png
+  bedrock.iconUrl("minecraft:grass", 0, 128);         // .../images_128/grass_block.png
+  bedrock.iconUrl("minecraft:water", 0, 128);         // .../images_128/water.png
+  bedrock.iconUrl("minecraft:oak_door", 0, 128);      // .../images_128/oak_door.png (物品栏 2D)
+  bedrock.iconUrl("minecraft:oak_door", 0, 128, { type: "block" }); // .../images_128/block/oak_door.png (放置态 3D)
+</script>
+```
+
+### 方式 2：自行读取 `resolve-map.json`（Python 机器人等）
+
+```python
+import requests
+
+BASE = "https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data"
+rmap = requests.get(f"{BASE}/resolve-map.json", timeout=10).json()
+ICONS, BLOCKS = set(rmap["icons"]), set(rmap["blocks"])
+
+def resolve_icon_url(raw_id: str, data: int = 0, size: int = 128, prefer_block: bool = False) -> str | None:
+    ns = raw_id.strip().lower().removeprefix("minecraft:")
+    dv = str(data)
+    aliases, aux = rmap["aliases"], rmap["aux"]
+    target = aux.get(ns, {}).get(dv) or aux.get(aliases.get(ns, ""), {}).get(dv)
+    if not target:
+        target = ns if (ns in ICONS or ns in BLOCKS) else aliases.get(ns)
+    if not target:
+        return None
+    folder = rmap["imageDirs"].get(str(size), "images_128")
+    if prefer_block and target in BLOCKS:
+        return f"{BASE}/{folder}/block/{target}.png"
+    if target in ICONS:
+        return f"{BASE}/{folder}/{target}.png"
+    if target in BLOCKS:
+        return f"{BASE}/{folder}/block/{target}.png"
+    return None
+```
+
+---
+
+## 纯 CSS 动态样式：附魔流光 / 盔甲纹饰 / 旗帜图案（`mc-overlays.css` + `overlays/`）
+
+`data` 分支直接附带了开箱即用的纯 CSS 样式表 **`mc-overlays.css`** 及精简官方素材目录 **`overlays/`**（合计仅 ~35 KB）：
+
+- `overlays/glint.png`：官方无缝附魔紫色流光贴图
+- `overlays/trims/`：4 盔甲部位 × 16 矿石调色板（含同材质深色版 `*_darker`）、18 种 3D 纹饰贴图与可染色皮革底图
+- `overlays/banner/base.png` + `overlays/banner/<pattern>.png`：20×40 旗帜布纹与全部 42 种图案蒙版
+
+前端只需引入一行 CSS，无需 Canvas、无需后端：
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/mc-overlays.css" />
+
+<!-- 1. 附魔物品 / 盔甲 + 纹饰 + 附魔流光 -->
+<span class="mc-icon enchanted" style="--mc-size:64px;--mc-icon:url('https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/images_128/diamond_chestplate.png')">
+  <img src="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/images_128/diamond_chestplate.png" />
+  <img class="mc-trim" src="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/overlays/trims/chestplate_gold.png" />
+</span>
+
+<!-- 2. 多层旗帜（自动叠加官方布纹阴影，支持再加 .enchanted） -->
+<span class="mc-banner" style="--mc-banner-width:48px;--mc-banner-base:#B02E26">
+  <i style="--mc-layer-color:#FED83D;--mc-layer-mask:url('https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/overlays/banner/creeper.png')"></i>
+  <i style="--mc-layer-color:#1D1D21;--mc-layer-mask:url('https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/overlays/banner/border.png')"></i>
+</span>
+```
+
+配合 `resolver.js` 可直接获取对应 URL（自动识别盔甲部位、自动切换同材质 `_darker` 色板、支持旗帜缩写代码如 `cre` / `bo` / `bri` 与数字色号 `0..15`）：
+
+```js
+const trimUrl = bedrock.trimUrl("diamond_chestplate", "diamond"); // .../overlays/trims/chestplate_diamond_darker.png
+const baseHex = bedrock.bannerColorHex("red");                    // "#B02E26"
+const layers = bedrock.bannerLayers([
+  { pattern: "cre", color: "yellow" },
+  { pattern: "bo", color: 0 },
+]);
+```
 
 ### 2. GitHub Raw（备用源，实时无 CDN 缓存延迟）
 
@@ -90,13 +204,13 @@ https://github.com/Shulker-Studio/bedrock-data/archive/refs/tags/v1.26.60.zip
 
 ```js
 const REF = "v1.26.60"; // 或 "data" 获取最新
-const BASE = `https://cdn.jsdelivr.net/gh/Shulker-Studio/bedrock-data@${REF}`;
+const BASE = `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@${REF}`;
 
 const data = await fetch(`${BASE}/zh_CN.json`).then((r) => r.json());
-const iconUrl = (category, namespace, size = 128) =>
-  `${BASE}/images_${size}/${category}/${namespace}.png`;
+const iconUrl = (namespace, size = 128) =>
+  `${BASE}/images_${size}/${namespace}.png`;
 
-console.log(data.block[0], iconUrl("block", "grass_block", 128));
+console.log(data.block[0], iconUrl("grass_block", 128));
 ```
 
 ---

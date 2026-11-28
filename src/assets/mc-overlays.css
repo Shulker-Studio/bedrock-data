@@ -1,0 +1,132 @@
+/*
+ * Pure-CSS Minecraft Bedrock overlays (Enchantment Glint, Armor Trims, Banner Patterns)
+ * Published alongside `overlays/` on the `data` branch — zero JS rendering required.
+ *
+ * Usage:
+ *   <link rel="stylesheet" href="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/mc-overlays.css" />
+ *
+ * 1. Enchanted item / armor with trim:
+ *    <span class="mc-icon enchanted" style="--mc-icon:url('.../images_128/diamond_chestplate.png')">
+ *      <img src=".../images_128/diamond_chestplate.png" alt="diamond_chestplate" />
+ *      <img class="mc-trim" src=".../overlays/trims/chestplate_gold.png" alt="" />
+ *    </span>
+ *
+ * 2. Multi-layer Banner (optional `.enchanted` supported too):
+ *    <span class="mc-banner" style="--mc-banner-base:#B02E26">
+ *      <i style="--mc-layer-color:#FED83D;--mc-layer-mask:url('.../overlays/banner/creeper.png')"></i>
+ *      <i style="--mc-layer-color:#1D1D21;--mc-layer-mask:url('.../overlays/banner/border.png')"></i>
+ *    </span>
+ */
+
+.mc-icon {
+  position: relative;
+  display: inline-block;
+  width: var(--mc-size, 64px);
+  height: var(--mc-size, 64px);
+  vertical-align: middle;
+  isolation: isolate;
+}
+
+.mc-icon > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.mc-icon > img.mc-trim {
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Official two-pass scrolling enchantment glint masked strictly to opaque item pixels */
+.mc-icon.enchanted::before,
+.mc-icon.enchanted::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  -webkit-mask: var(--mc-icon) center / contain no-repeat;
+  mask: var(--mc-icon) center / contain no-repeat;
+  background-image: var(--mc-glint-url, url("./overlays/glint.png"));
+  background-repeat: repeat;
+  mix-blend-mode: screen;
+}
+
+.mc-icon.enchanted::before {
+  background-size: 165% 165%;
+  opacity: 0.82;
+  animation: mc-glint-a 6.4s linear infinite;
+}
+
+.mc-icon.enchanted::after {
+  background-size: 125% 125%;
+  opacity: 0.52;
+  animation: mc-glint-b 4.6s linear infinite;
+}
+
+@keyframes mc-glint-a {
+  from { background-position: 0% 0%; }
+  to   { background-position: 165% 165%; }
+}
+
+@keyframes mc-glint-b {
+  from { background-position: 125% 0%; }
+  to   { background-position: 0% 125%; }
+}
+
+/* Pure-CSS multi-layer Banner (authentic 1:2 aspect ratio, 20x40 pixel masks + woven cloth shading) */
+.mc-banner {
+  position: relative;
+  display: inline-block;
+  width: var(--mc-banner-width, 32px);
+  height: calc(var(--mc-banner-width, 32px) * 2);
+  background-color: var(--mc-banner-base, #F9FFFE);
+  vertical-align: middle;
+  overflow: hidden;
+  image-rendering: pixelated;
+  isolation: isolate;
+}
+
+.mc-banner > i {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background-color: var(--mc-layer-color, #1D1D21);
+  -webkit-mask: var(--mc-layer-mask) 0 0 / 100% 100% no-repeat;
+  mask: var(--mc-layer-mask) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* Woven cloth texture multiply pass over all banner layers */
+.mc-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: var(--mc-banner-fabric, url("./overlays/banner/base.png")) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  mix-blend-mode: multiply;
+  opacity: 0.92;
+}
+
+.mc-banner.enchanted::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background-image: var(--mc-glint-url, url("./overlays/glint.png"));
+  background-repeat: repeat;
+  background-size: 200% 100%;
+  mix-blend-mode: screen;
+  opacity: 0.65;
+  animation: mc-glint-a 5.5s linear infinite;
+}

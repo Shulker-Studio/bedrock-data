@@ -278,7 +278,10 @@ export class JavaModelLoader {
         let tintColor: number | undefined;
         if (Array.isArray(node.tints) && node.tints.length > 0) {
             const t0 = node.tints[0];
-            if (t0.type === "minecraft:constant" && typeof t0.value === "number") {
+            if (t0.type === "minecraft:potion") {
+                // Bedrock potion/tipped-arrow sprites are already pre-colored (bottle + cork + liquid);
+                // applying Java's layer-0 liquid tint to the entire sprite darkens the glass and cork.
+            } else if (t0.type === "minecraft:constant" && typeof t0.value === "number") {
                 tintColor = t0.value & 0xffffff;
             } else if (t0.type === "minecraft:grass") {
                 tintColor = 0x79c05a;

@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
+import { getVariantSpriteTextureName } from "./legacyItemMap.ts";
 
 export interface TerrainTextureVariant {
     path: string;
@@ -583,6 +584,13 @@ export class BedrockPack {
      */
     public getItemSpriteTexture(itemId: string): ResolvedBedrockTexture | null {
         const clean = stripMcPrefix(itemId);
+
+        // 0. Synthetic potion / tipped-arrow variant sprites (e.g. `potion_night_vision`, `tipped_arrow_healing`)
+        const variantTex = getVariantSpriteTextureName(clean);
+        if (variantTex) {
+            const r = this.resolveItemTextureByName(variantTex);
+            if (r) return r;
+        }
 
         const resolveItemKey = (key: string, idx = 0): ResolvedBedrockTexture | null => {
             const entry = this.itemTextures[key];
