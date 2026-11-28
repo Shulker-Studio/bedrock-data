@@ -1,0 +1,142 @@
+name: Release on Merge
+
+on:
+  pull_request:
+    types: [closed]
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag name to create and release (e.g. v1.26.66)'
+        required: true
+        type: string
+
+jobs:
+  release:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.pull_request.merged == true &&
+        (
+          startsWith(github.event.pull_request.head.ref, 'auto-update/') ||
+          contains(github.event.pull_request.labels.*.name, 'auto-release')
+        )
+      )
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Resolve target tag
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          TAG=""
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
+            TAG="${INPUT_TAG}"
+          elif [[ "${HEAD_REF}" == auto-update/* ]]; then
+            TAG="${HEAD_REF#auto-update/}"
+          elif [[ "${PR_TITLE}" =~ (v?[0-9]+\.[0-9]+(\.[0-9]+)*) ]]; then
+            TAG="${BASH_REMATCH[1]}"
+          fi
+
+          if [[ -z "${TAG}" ]]; then
+            echo "::error::Could not determine release tag from PR branch/title."
+            exit 1
+          fi
+
+          if [[ "${TAG}" != v* ]]; then
+            TAG="v${TAG}"
+          fi
+
+          echo "Resolved release tag: ${TAG}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Check if tag already exists
+        id: check_tag
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "Tag ${TAG} already exists. Skipping release creation."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Package BEDataValue and generate release notes
+        if: steps.check_tag.outputs.exists != 'true'
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          set -euo pipefail
+          zip -rq "MCBEDataValue-${TAG}.zip" BEDataValue/
+
+          PREV_TAG=$(git tag --sort=-creatordate | head -n 1 || true)
+
+          PREV_TAG="${PREV_TAG}" node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const { execSync } = require("child_process");
+            const tag = process.env.TAG;
+            const prevTag = process.env.PREV_TAG || "";
+            const zhCN = JSON.parse(fs.readFileSync("BEDataValue/zh_CN.json", "utf8"));
+            const imgCount = (dir) => {
+              const p = path.join("BEDataValue", "images", dir);
+              return fs.existsSync(p) ? fs.readdirSync(p).length : 0;
+            };
+
+            const lines = [
+              `## MCBE Identifier ${tag}`,
+              "",
+              "### Data Summary (`zh_CN.json`)",
+              "| Category | Entries | Images |",
+              "| --- | ---: | ---: |",
+              `| block | ${zhCN.block?.length ?? 0} | ${imgCount("block")} |`,
+              `| item | ${zhCN.item?.length ?? 0} | ${imgCount("item")} |`,
+              `| entity | ${zhCN.entity?.length ?? 0} | ${imgCount("entity")} |`,
+              `| biome | ${zhCN.biome?.length ?? 0} | - |`,
+              `| effect | ${zhCN.effect?.length ?? 0} | - |`,
+              `| enchant | ${zhCN.enchant?.length ?? 0} | - |`,
+            ];
+
+            if (prevTag) {
+              try {
+                const stat = execSync(`git diff --shortstat ${prevTag}..HEAD -- BEDataValue/`, { encoding: "utf8" }).trim();
+                if (stat) {
+                  lines.push("", `### Changes since \`${prevTag}\``, "", stat);
+                }
+              } catch {}
+            }
+
+            fs.writeFileSync("/tmp/release_notes.md", lines.join("\n"));
+          '
+          cat /tmp/release_notes.md
+
+      - name: Create Git Tag and GitHub Release
+        if: steps.check_tag.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "${TAG}" -m "Release ${TAG}"
+          git push origin "${TAG}"
+
+          gh release create "${TAG}" "MCBEDataValue-${TAG}.zip" \
+            --title "MCBE Identifier ${TAG}" \
+            --notes-file /tmp/release_notes.md

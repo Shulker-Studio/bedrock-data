@@ -1,10 +1,12 @@
 {
   "name": "mcbe_identifier",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Minecraft Bedrock Edition identifiers and icons crawler",
+  "main": "dist/index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "tsc",
+    "start": "node ./dist/index.js",
+    "typecheck": "tsc --noEmit"
   },
   "author": "",
   "license": "ISC",
@@ -13,6 +15,7 @@
     "puppeteer-core": "^24.3.0"
   },
   "devDependencies": {
+    "@types/node": "^22.13.8",
     "ts-node": "^10.9.2",
     "typescript": "^5.8.2"
   }

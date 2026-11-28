@@ -851,16 +851,6 @@
             "Hex": "DA",
             "namespace": "chest_boat",
             "name": "儲物箱船"
-        },
-        {
-            "ID": "",
-            "namespace": "",
-            "name": ""
-        },
-        {
-            "ID": "",
-            "namespace": "",
-            "name": ""
         }
     ],
     "item": [
@@ -4517,16 +4507,6 @@
             "Hex": "371",
             "namespace": "glow_berries",
             "name": "螢光莓"
-        },
-        {
-            "ID": "",
-            "namespace": "",
-            "name": ""
-        },
-        {
-            "ID": "",
-            "namespace": "",
-            "name": ""
         }
     ],
     "block": [
@@ -13127,16 +13107,6 @@
             "Hex": "FFFFFFFFFFFFFB52",
             "namespace": "straw_bed",
             "name": "Straw Bed"
-        },
-        {
-            "ID": "",
-            "namespace": "",
-            "name": ""
-        },
-        {
-            "ID": "",
-            "namespace": "",
-            "name": ""
         }
     ],
     "biome": [
@@ -13770,191 +13740,6 @@
         {
             "ID": "37",
             "namespace": "breath_of_the_nautilus",
-            "name": "鸚鵡螺之息"
-        },
-        {
-            "ID": "speed",
-            "namespace": "1",
-            "name": "加速"
-        },
-        {
-            "ID": "slowness",
-            "namespace": "2",
-            "name": "緩速"
-        },
-        {
-            "ID": "haste",
-            "namespace": "3",
-            "name": "挖掘加速"
-        },
-        {
-            "ID": "mining_fatigue",
-            "namespace": "4",
-            "name": "挖掘疲勞"
-        },
-        {
-            "ID": "strength",
-            "namespace": "5",
-            "name": "力量"
-        },
-        {
-            "ID": "instant_health",
-            "namespace": "6",
-            "name": "立即治療"
-        },
-        {
-            "ID": "instant_damage",
-            "namespace": "7",
-            "name": "立即傷害"
-        },
-        {
-            "ID": "jump_boost",
-            "namespace": "8",
-            "name": "跳躍提升"
-        },
-        {
-            "ID": "nausea",
-            "namespace": "9",
-            "name": "噁心"
-        },
-        {
-            "ID": "regeneration",
-            "namespace": "10",
-            "name": "回復"
-        },
-        {
-            "ID": "resistance",
-            "namespace": "11",
-            "name": "抗性"
-        },
-        {
-            "ID": "fire_resistance",
-            "namespace": "12",
-            "name": "抗火"
-        },
-        {
-            "ID": "water_breathing",
-            "namespace": "13",
-            "name": "水下呼吸"
-        },
-        {
-            "ID": "invisibility",
-            "namespace": "14",
-            "name": "隱形"
-        },
-        {
-            "ID": "blindness",
-            "namespace": "15",
-            "name": "失明"
-        },
-        {
-            "ID": "night_vision",
-            "namespace": "16",
-            "name": "夜視"
-        },
-        {
-            "ID": "hunger",
-            "namespace": "17",
-            "name": "飢餓"
-        },
-        {
-            "ID": "weakness",
-            "namespace": "18",
-            "name": "虛弱"
-        },
-        {
-            "ID": "poison",
-            "namespace": "19",
-            "name": "劇毒"
-        },
-        {
-            "ID": "wither",
-            "namespace": "20",
-            "name": "凋零"
-        },
-        {
-            "ID": "health_boost",
-            "namespace": "21",
-            "name": "生命值提升"
-        },
-        {
-            "ID": "absorption",
-            "namespace": "22",
-            "name": "吸收"
-        },
-        {
-            "ID": "saturation",
-            "namespace": "23",
-            "name": "飽食"
-        },
-        {
-            "ID": "levitation",
-            "namespace": "24",
-            "name": "懸浮"
-        },
-        {
-            "ID": "fatal_poison",
-            "namespace": "25",
-            "name": "劇毒（致命）"
-        },
-        {
-            "ID": "conduit_power",
-            "namespace": "26",
-            "name": "海靈祝福"
-        },
-        {
-            "ID": "slow_falling",
-            "namespace": "27",
-            "name": "緩降"
-        },
-        {
-            "ID": "bad_omen",
-            "namespace": "28",
-            "name": "不祥之兆"
-        },
-        {
-            "ID": "village_hero",
-            "namespace": "29",
-            "name": "村莊英雄"
-        },
-        {
-            "ID": "darkness",
-            "namespace": "30",
-            "name": "黑暗"
-        },
-        {
-            "ID": "trial_omen",
-            "namespace": "31",
-            "name": "試煉之兆"
-        },
-        {
-            "ID": "wind_charged",
-            "namespace": "32",
-            "name": "蘊風"
-        },
-        {
-            "ID": "weaving",
-            "namespace": "33",
-            "name": "結網"
-        },
-        {
-            "ID": "oozing",
-            "namespace": "34",
-            "name": "滲漿"
-        },
-        {
-            "ID": "infested",
-            "namespace": "35",
-            "name": "蛀蝕"
-        },
-        {
-            "ID": "raid_omen",
-            "namespace": "36",
-            "name": "突襲之兆"
-        },
-        {
-            "ID": "breath_of_the_nautilus",
-            "namespace": "37",
             "name": "鸚鵡螺之息"
         }
     ],

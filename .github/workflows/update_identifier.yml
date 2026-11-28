@@ -1,54 +1,216 @@
-name: update_identifier
+name: Update MCBE Identifier
 
 on:
-    workflow_dispatch:
+  schedule:
+    # Check daily at 02:00 UTC (10:00 UTC+8)
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Target MC version override (e.g. 1.26.66, leave empty to auto-detect latest)'
+        required: false
+        type: string
+      force:
+        description: 'Force run even if the detected version tag already exists'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: update-mcbe-identifier
+  cancel-in-progress: false
 
 jobs:
-    update:
-        runs-on: ubuntu-latest
+  check-version:
+    runs-on: ubuntu-latest
+    outputs:
+      should_update: ${{ steps.version.outputs.should_update }}
+      version: ${{ steps.version.outputs.version }}
+      full_version: ${{ steps.version.outputs.full_version }}
+      tag: ${{ steps.version.outputs.tag }}
 
-        steps:
-            - uses: actions/checkout@v2
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-            - name: add-chinese-fonts
-              run: |
-                sudo apt-get install ttf-mscorefonts-installer
-                sudo apt-get install fontconfig
-                fc-list :lang=zh
-                ls -lh /usr/share/fonts/
-                mkfontscale
-                mkfontdir
-                fc-cache
-                fc-list :lang=zh
+      - name: Check latest Minecraft Bedrock release version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
 
-            - name: Cache node modules
-              uses: actions/cache@v4
-              env:
-                cache-name: cache-node-modules
-              with:
-                  path: ~/.npm
-                  key: ${{ runner.os }}-build-${{ env.cache-name }}-${{ hashFiles('**/package-lock.json') }}
-                  restore-keys: |
-                    ${{ runner.os }}-build-${{ env.cache-name }}-
-                    ${{ runner.os }}-build-
-                    ${{ runner.os }}-
-        
-            - name: Install Dependencies
-              run: npm install
+          FULL_VERSION=""
+          if [[ -n "${INPUT_VERSION}" ]]; then
+            FULL_VERSION="${INPUT_VERSION#v}"
+            echo "Using manually specified version: ${FULL_VERSION}"
+          else
+            # Primary source: Mojang official Bedrock Dedicated Server download links API
+            API_JSON=$(curl -fsSL \
+              -H 'user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36 Edg/137.0.0.0' \
+              'https://net-secondary.web.minecraft-services.net/api/v1.0/download/links' || true)
 
-            - name: add_env
-              run: |
-                echo "ACTIONS_ALLOW_UNSECURE_COMMANDS=true" >> $GITHUB_ENV
-                echo "CHROME_PATH=$(which google-chrome)" >> $GITHUB_ENV
-            
-            - name: build script
-              run: tsc
-              
-            - name: Run script
-              run: node ./dist/index.js
+            if [[ -n "${API_JSON}" ]]; then
+              DOWNLOAD_URL=$(echo "${API_JSON}" | jq -r '.result.links[] | select(.downloadType == "serverBedrockLinux" or .downloadType == "serverBedrockWindows") | .downloadUrl' | head -n 1)
+              if [[ "${DOWNLOAD_URL}" =~ ([0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?) ]]; then
+                FULL_VERSION="${BASH_REMATCH[1]}"
+                echo "Detected latest BDS version: ${FULL_VERSION} (from ${DOWNLOAD_URL})"
+              fi
+            fi
 
-            - uses: actions/upload-artifact@v4
-              with:
-                name: MCBEDataValue
-                path: |
-                  BEDataValue/
+            # Fallback source: Mojang/bedrock-samples version.json
+            if [[ -z "${FULL_VERSION}" ]]; then
+              echo "Primary BDS API unavailable, falling back to Mojang/bedrock-samples..."
+              FULL_VERSION=$(curl -fsSL 'https://raw.githubusercontent.com/Mojang/bedrock-samples/main/version.json' | jq -r '.latest.version // empty')
+              echo "Detected fallback version: ${FULL_VERSION}"
+            fi
+          fi
+
+          if [[ -z "${FULL_VERSION}" ]]; then
+            echo "::error::Failed to determine latest Minecraft Bedrock version."
+            exit 1
+          fi
+
+          # Strip trailing hotfix segment when there are 3+ numeric segments:
+          #   1.26.66.1 -> 1.26.66
+          #   26.30.1   -> 26.30
+          #   1.26.66   -> 1.26.66 (if manually specified as 3 segments starting with 1.)
+          IFS='.' read -ra PARTS <<< "${FULL_VERSION}"
+          if (( ${#PARTS[@]} >= 4 )); then
+            MINOR_VERSION="${PARTS[0]}.${PARTS[1]}.${PARTS[2]}"
+          elif (( ${#PARTS[@]} == 3 )) && [[ "${PARTS[0]}" != "1" ]]; then
+            MINOR_VERSION="${PARTS[0]}.${PARTS[1]}"
+          else
+            MINOR_VERSION="${FULL_VERSION}"
+          fi
+
+          TAG="v${MINOR_VERSION}"
+          echo "Resolved version: full=${FULL_VERSION}, minor=${MINOR_VERSION}, tag=${TAG}"
+
+          TAG_EXISTS="false"
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null || git rev-parse -q --verify "refs/tags/${MINOR_VERSION}" >/dev/null; then
+            TAG_EXISTS="true"
+          fi
+
+          if [[ "${TAG_EXISTS}" == "true" && "${INPUT_FORCE}" != "true" ]]; then
+            echo "Tag ${TAG} already exists and force!=true. Skipping update."
+            echo "should_update=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "New version detected (or force=true). Proceeding with update for ${TAG}."
+            echo "should_update=true" >> "$GITHUB_OUTPUT"
+          fi
+
+          echo "version=${MINOR_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "full_version=${FULL_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+  update:
+    needs: check-version
+    if: needs.check-version.outputs.should_update == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Ensure Google Chrome is available
+        id: chrome
+        run: |
+          CHROME_BIN=$(which google-chrome || which google-chrome-stable || true)
+          if [[ -n "${CHROME_BIN}" ]]; then
+            echo "CHROME_PATH=${CHROME_BIN}" >> "$GITHUB_ENV"
+            echo "installed=true" >> "$GITHUB_OUTPUT"
+            echo "Found preinstalled Chrome at ${CHROME_BIN}"
+          else
+            echo "installed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Chrome fallback
+        if: steps.chrome.outputs.installed != 'true'
+        uses: browser-actions/setup-chrome@v1
+        id: setup-chrome
+
+      - name: Set fallback Chrome path
+        if: steps.chrome.outputs.installed != 'true'
+        run: echo "CHROME_PATH=${{ steps.setup-chrome.outputs.chrome-path }}" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build script
+        run: npm run build
+
+      - name: Run crawler script
+        run: npm start
+
+      - name: Upload debug diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-diagnostics-${{ needs.check-version.outputs.tag }}
+          path: debug/
+          if-no-files-found: ignore
+
+      - name: Generate update summary
+        id: summary
+        env:
+          TARGET_TAG: ${{ needs.check-version.outputs.tag }}
+          FULL_VERSION: ${{ needs.check-version.outputs.full_version }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const zhCN = JSON.parse(fs.readFileSync("BEDataValue/zh_CN.json", "utf8"));
+            const imgCount = (dir) => {
+              const p = path.join("BEDataValue", "images", dir);
+              return fs.existsSync(p) ? fs.readdirSync(p).length : 0;
+            };
+            const lines = [
+              `## Minecraft Bedrock ${process.env.TARGET_TAG} (build \`${process.env.FULL_VERSION}\`)`,
+              "",
+              "Automated data & icon crawl from `zh.minecraft.wiki`.",
+              "",
+              "### Data Summary (`zh_CN.json`)",
+              "| Category | Entries | Images |",
+              "| --- | ---: | ---: |",
+              `| block | ${zhCN.block?.length ?? 0} | ${imgCount("block")} |`,
+              `| item | ${zhCN.item?.length ?? 0} | ${imgCount("item")} |`,
+              `| entity | ${zhCN.entity?.length ?? 0} | ${imgCount("entity")} |`,
+              `| biome | ${zhCN.biome?.length ?? 0} | - |`,
+              `| effect | ${zhCN.effect?.length ?? 0} | - |`,
+              `| enchant | ${zhCN.enchant?.length ?? 0} | - |`,
+              "",
+              "> **Merge checklist**: Please verify that Chinese Minecraft Wiki has already updated its data values for this release before merging. Merging this PR will automatically create tag `" + process.env.TARGET_TAG + "` and publish a GitHub Release. If Wiki is not updated yet, wait for the next scheduled run or re-run this workflow to refresh this PR.",
+            ];
+            fs.writeFileSync("/tmp/pr_body.md", lines.join("\n"));
+          '
+          cat /tmp/pr_body.md
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MCBEDataValue-${{ needs.check-version.outputs.tag }}
+          path: BEDataValue/
+
+      - name: Create or update Pull Request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: auto-update/${{ needs.check-version.outputs.tag }}
+          delete-branch: true
+          commit-message: "chore(data): update MCBE identifiers for ${{ needs.check-version.outputs.tag }}"
+          title: "chore(data): update MCBE identifiers for ${{ needs.check-version.outputs.tag }}"
+          body-path: /tmp/pr_body.md
+          labels: auto-release
+          add-paths: BEDataValue/

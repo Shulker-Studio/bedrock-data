@@ -69,6 +69,9 @@ web_modules/
 # Output of 'npm pack'
 *.tgz
 
+# Crawler failure diagnostics
+debug/
+
 # Yarn Integrity file
 .yarn-integrity
 
