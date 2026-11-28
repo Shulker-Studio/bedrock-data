@@ -21,7 +21,7 @@ const MOJANG_MANIFEST_URL = "https://piston-meta.mojang.com/mc/game/version_mani
 
 async function fetchJson<T>(url: string): Promise<T> {
     const res = await fetch(url, {
-        headers: { "user-agent": "mcbe_identifier/2.0 (+https://github.com/LeafKnife/mcbe_identifier)" },
+        headers: { "user-agent": "bedrock-data/2.0" },
     });
     if (!res.ok) {
         throw new Error(`HTTP ${res.status} fetching ${url}`);
@@ -32,7 +32,7 @@ async function fetchJson<T>(url: string): Promise<T> {
 async function downloadFile(url: string, destPath: string): Promise<void> {
     fs.mkdirSync(path.dirname(destPath), { recursive: true });
     const res = await fetch(url, {
-        headers: { "user-agent": "mcbe_identifier/2.0 (+https://github.com/LeafKnife/mcbe_identifier)" },
+        headers: { "user-agent": "bedrock-data/2.0" },
     });
     if (!res.ok || !res.body) {
         throw new Error(`HTTP ${res.status} downloading ${url}`);
@@ -94,7 +94,6 @@ export async function ensureOfficialAssets(opts: DownloadAssetsOptions): Promise
     const needsBedrock =
         opts.forceRefresh ||
         !fs.existsSync(path.join(bedrockRpDir, "blocks.json")) ||
-        !fs.existsSync(path.join(bedrockRpDir, "particles")) ||
         !fs.existsSync(path.join(bedrockMetaDir, "mojang-blocks.json")) ||
         (latestBedrockVersion !== "unknown" && cachedBedrockVersion !== latestBedrockVersion);
 
@@ -111,7 +110,6 @@ export async function ensureOfficialAssets(opts: DownloadAssetsOptions): Promise
             "bedrock-samples-main/resource_pack/texts/",
             "bedrock-samples-main/resource_pack/entity/",
             "bedrock-samples-main/resource_pack/models/",
-            "bedrock-samples-main/resource_pack/particles/",
         ]);
         const localVJson = path.join(bedrockRoot, "version.json");
         if (fs.existsSync(localVJson)) {

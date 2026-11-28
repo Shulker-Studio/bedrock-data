@@ -18,7 +18,6 @@
 - `biome`：官方 `mojang-biomes.json` 生物群系 ID 与译名
 - `effect`：官方 `mojang-effects.json` 状态效果 ID 与译名
 - `enchant`：官方 `mojang-enchantments.json` 魔咒 ID 与译名
-- `particle`：官方 `resource_pack/particles/*.json` 粒子标识符与译名
 
 ## 直接引用资源（CDN / Raw）
 

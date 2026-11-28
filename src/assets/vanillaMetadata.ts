@@ -18,7 +18,6 @@ export interface DataValueDocument {
     biome: DataValueEntry[];
     effect: DataValueEntry[];
     enchant: DataValueEntry[];
-    particle: DataValueEntry[];
 }
 
 interface LocaleTriplet {
@@ -258,202 +257,6 @@ const ENCHANT_META: Record<string, { id?: number; langKeys: string[] }> = {
     lunge: { id: 41, langKeys: ["enchantment.lunge"] },
 };
 
-/** Readable Chinese/English translations for Bedrock particle identifiers (`resource_pack/particles/*.json`) */
-const PARTICLE_TRANSLATIONS: Record<string, LocaleTriplet> = {
-    arrow_spell_emitter: { zh_CN: "药箭效果粒子", zh_TW: "藥水箭效果粒子" },
-    balloon_gas_particle: { zh_CN: "气球气体粒子", zh_TW: "氣球氣體粒子" },
-    basic_bubble_particle: { zh_CN: "基础气泡", zh_TW: "基礎氣泡" },
-    basic_bubble_particle_manual: { zh_CN: "基础气泡（手动）", zh_TW: "基礎氣泡（手動）" },
-    basic_crit_particle: { zh_CN: "暴击粒子", zh_TW: "暴擊粒子" },
-    basic_flame_particle: { zh_CN: "火焰粒子", zh_TW: "火焰粒子" },
-    basic_portal_particle: { zh_CN: "传送门粒子", zh_TW: "傳送門粒子" },
-    basic_smoke_particle: { zh_CN: "基础烟雾", zh_TW: "基礎煙霧" },
-    biome_tinted_leaves_particle: { zh_CN: "群系染色落叶", zh_TW: "生態域染色落葉" },
-    bleach: { zh_CN: "漂白剂粒子", zh_TW: "漂白劑粒子" },
-    block_destruct: { zh_CN: "方块破坏粒子", zh_TW: "方塊破壞粒子" },
-    block_slide: { zh_CN: "方块滑落粒子", zh_TW: "方塊滑落粒子" },
-    blue_flame_particle: { zh_CN: "灵魂火焰粒子", zh_TW: "靈魂火焰粒子" },
-    breaking_item_icon: { zh_CN: "物品碎裂粒子", zh_TW: "物品碎裂粒子" },
-    breaking_item_terrain: { zh_CN: "方块物品碎裂粒子", zh_TW: "方塊物品碎裂粒子" },
-    breeze_ground_particle: { zh_CN: "旋风人地面粒子", zh_TW: "旋風人地面粒子" },
-    breeze_wind_explosion_emitter: { zh_CN: "旋风人风爆粒子", zh_TW: "旋風人風爆粒子" },
-    bubble_column_bubble: { zh_CN: "气泡柱气泡", zh_TW: "氣泡柱氣泡" },
-    bubble_column_down_particle: { zh_CN: "下降气泡柱粒子", zh_TW: "下降氣泡柱粒子" },
-    bubble_column_up_particle: { zh_CN: "上升气泡柱粒子", zh_TW: "上升氣泡柱粒子" },
-    camera_shoot_explosion: { zh_CN: "相机闪光烟雾", zh_TW: "相機閃光煙霧" },
-    campfire_smoke_particle: { zh_CN: "营火烟雾", zh_TW: "營火煙霧" },
-    campfire_tall_smoke_particle: { zh_CN: "营火高烟柱", zh_TW: "營火高煙柱" },
-    candle_flame_particle: { zh_CN: "蜡烛火焰", zh_TW: "蠟燭火焰" },
-    cauldron_bubble_particle: { zh_CN: "炼药锅气泡", zh_TW: "鍋釜氣泡" },
-    cauldron_explosion_emitter: { zh_CN: "炼药锅爆炸烟雾", zh_TW: "鍋釜爆炸煙霧" },
-    cauldron_spell_emitter: { zh_CN: "炼药锅药水粒子", zh_TW: "鍋釜藥水粒子" },
-    cauldron_splash_particle: { zh_CN: "炼药锅水花", zh_TW: "鍋釜水花" },
-    cherry_leaves_particle: { zh_CN: "樱花花瓣粒子", zh_TW: "櫻花花瓣粒子" },
-    colored_flame_particle: { zh_CN: "彩色火焰粒子", zh_TW: "彩色火焰粒子" },
-    conduit_absorb_particle: { zh_CN: "潮涌核心吸收粒子", zh_TW: "海靈核心吸收粒子" },
-    conduit_attack_emitter: { zh_CN: "潮涌核心攻击粒子", zh_TW: "海靈核心攻擊粒子" },
-    conduit_particle: { zh_CN: "潮涌核心符文粒子", zh_TW: "海靈核心符文粒子" },
-    creaking_crumble_body: { zh_CN: "嘎枝躯干碎屑", zh_TW: "嘎枝軀幹碎屑" },
-    creaking_crumble_head: { zh_CN: "嘎枝头部碎屑", zh_TW: "嘎枝頭部碎屑" },
-    creaking_heart_trail: { zh_CN: "嘎枝之心轨迹粒子", zh_TW: "嘎枝之心軌跡粒子" },
-    critical_hit_emitter: { zh_CN: "暴击发射器", zh_TW: "暴擊發射器" },
-    crop_growth_area_emitter: { zh_CN: "骨粉区域催熟粒子", zh_TW: "骨粉區域催熟粒子" },
-    crop_growth_emitter: { zh_CN: "作物催熟粒子", zh_TW: "作物催熟粒子" },
-    death_explosion_emitter: { zh_CN: "生物死亡烟雾", zh_TW: "生物死亡煙霧" },
-    dolphin_move_particle: { zh_CN: "海豚游动水花", zh_TW: "海豚游動水花" },
-    dragon_breath_fire: { zh_CN: "龙息火焰", zh_TW: "龍息火焰" },
-    dragon_breath_lingering: { zh_CN: "滞留龙息粒子", zh_TW: "滯留龍息粒子" },
-    dragon_breath_trail: { zh_CN: "龙息轨迹粒子", zh_TW: "龍息軌跡粒子" },
-    dragon_death_explosion_emitter: { zh_CN: "末影龙死亡爆炸", zh_TW: "終界龍死亡爆炸" },
-    dragon_destroy_block: { zh_CN: "末影龙破坏方块粒子", zh_TW: "終界龍破壞方塊粒子" },
-    dragon_dying_explosion: { zh_CN: "末影龙濒死爆炸", zh_TW: "終界龍瀕死爆炸" },
-    dust_plume: { zh_CN: "尘埃烟柱", zh_TW: "塵埃煙柱" },
-    egg_destroy_emitter: { zh_CN: "蛋碎裂粒子", zh_TW: "蛋碎裂粒子" },
-    electric_spark_particle: { zh_CN: "电火花粒子", zh_TW: "電火花粒子" },
-    elephant_tooth_paste_vapor_particle: { zh_CN: "大象牙膏蒸汽", zh_TW: "大象牙膏蒸汽" },
-    enchanting_table_particle: { zh_CN: "附魔台符文粒子", zh_TW: "附魔台符文粒子" },
-    end_chest: { zh_CN: "末影箱粒子", zh_TW: "終界箱粒子" },
-    endrod: { zh_CN: "末地烛粒子", zh_TW: "終界燭粒子" },
-    evocation_fang_particle: { zh_CN: "唤魔者尖牙粒子", zh_TW: "喚魔者尖牙粒子" },
-    evoker_spell: { zh_CN: "唤魔者施法粒子", zh_TW: "喚魔者施法粒子" },
-    explosion_manual: { zh_CN: "爆炸粒子（手动）", zh_TW: "爆炸粒子（手動）" },
-    explosion_particle: { zh_CN: "爆炸粒子", zh_TW: "爆炸粒子" },
-    eye_of_ender_bubble_particle: { zh_CN: "末影之眼气泡粒子", zh_TW: "終界之眼氣泡粒子" },
-    eyeblossom_close: { zh_CN: "眼眸花闭合粒子", zh_TW: "眼眸花閉合粒子" },
-    eyeblossom_open: { zh_CN: "眼眸花绽放粒子", zh_TW: "眼眸花綻放粒子" },
-    eyeofender_death_explode_particle: { zh_CN: "末影之眼碎裂粒子", zh_TW: "終界之眼碎裂粒子" },
-    falling_border_dust_particle: { zh_CN: "边境方块下落粒子", zh_TW: "邊境方塊下落粒子" },
-    falling_dust: { zh_CN: "下落尘埃", zh_TW: "下落塵埃" },
-    falling_dust_concrete_powder_particle: { zh_CN: "混凝土粉末下落粒子", zh_TW: "混凝土粉末下落粒子" },
-    falling_dust_dragon_egg_particle: { zh_CN: "龙蛋下落粒子", zh_TW: "龍蛋下落粒子" },
-    falling_dust_gravel_particle: { zh_CN: "沙砾下落粒子", zh_TW: "礫石下落粒子" },
-    falling_dust_red_sand_particle: { zh_CN: "红沙下落粒子", zh_TW: "紅沙下落粒子" },
-    falling_dust_sand_particle: { zh_CN: "沙子下落粒子", zh_TW: "沙子下落粒子" },
-    falling_dust_scaffolding_particle: { zh_CN: "脚手架下落粒子", zh_TW: "鷹架下落粒子" },
-    falling_dust_top_snow_particle: { zh_CN: "积雪下落粒子", zh_TW: "積雪下落粒子" },
-    firefly_particle: { zh_CN: "萤火虫粒子", zh_TW: "螢火蟲粒子" },
-    fish_hook_particle: { zh_CN: "鱼钩水花粒子", zh_TW: "魚鉤水花粒子" },
-    fish_pos_particle: { zh_CN: "鱼群轨迹粒子", zh_TW: "魚群軌跡粒子" },
-    geyser_base: { zh_CN: "间歇泉底座粒子", zh_TW: "間歇泉底座粒子" },
-    geyser_plume: { zh_CN: "间歇泉喷柱粒子", zh_TW: "間歇泉噴柱粒子" },
-    geyser_poof: { zh_CN: "间歇泉烟雾粒子", zh_TW: "間歇泉煙霧粒子" },
-    glow_particle: { zh_CN: "发光粒子", zh_TW: "發光粒子" },
-    green_flame_particle: { zh_CN: "绿色火焰粒子", zh_TW: "綠色火焰粒子" },
-    guardian_attack_particle: { zh_CN: "守卫者光束粒子", zh_TW: "深海守衛光束粒子" },
-    guardian_water_move_particle: { zh_CN: "守卫者游动气泡", zh_TW: "深海守衛游動氣泡" },
-    heart_particle: { zh_CN: "爱心粒子", zh_TW: "愛心粒子" },
-    honey_drip_particle: { zh_CN: "蜂蜜滴落粒子", zh_TW: "蜂蜜滴落粒子" },
-    huge_explosion_emitter: { zh_CN: "巨大爆炸粒子", zh_TW: "巨大爆炸粒子" },
-    huge_explosion_lab_misc_emitter: { zh_CN: "实验台巨大爆炸", zh_TW: "實驗台巨大爆炸" },
-    ice_evaporation_emitter: { zh_CN: "冰蒸发水汽", zh_TW: "冰蒸發水汽" },
-    infested_ambient: { zh_CN: "寄生环境粒子", zh_TW: "蟲蝕環境粒子" },
-    infested_emitter: { zh_CN: "寄生爆发粒子", zh_TW: "蟲蝕爆發粒子" },
-    ink_emitter: { zh_CN: "墨汁喷射粒子", zh_TW: "墨汁噴射粒子" },
-    knockback_roar_particle: { zh_CN: "劫掠兽咆哮冲击波", zh_TW: "劫掠獸咆哮衝擊波" },
-    lab_table_heatblock_dust_particle: { zh_CN: "热块尘埃粒子", zh_TW: "熱塊塵埃粒子" },
-    lab_table_misc_mystical_particle: { zh_CN: "实验台神秘粒子", zh_TW: "實驗台神秘粒子" },
-    large_explosion: { zh_CN: "大型爆炸粒子", zh_TW: "大型爆炸粒子" },
-    lava_drip_particle: { zh_CN: "熔岩滴落粒子", zh_TW: "熔岩滴落粒子" },
-    lava_particle: { zh_CN: "熔岩火星粒子", zh_TW: "熔岩火星粒子" },
-    llama_spit_smoke: { zh_CN: "羊驼唾沫粒子", zh_TW: "駱馬唾沫粒子" },
-    magic_critical_hit_emitter: { zh_CN: "附魔暴击粒子", zh_TW: "附魔暴擊粒子" },
-    magnesium_salts_emitter: { zh_CN: "镁盐粒子", zh_TW: "鎂鹽粒子" },
-    misc_fire_vapor_particle: { zh_CN: "火焰蒸汽粒子", zh_TW: "火焰蒸汽粒子" },
-    mob_block_spawn_emitter: { zh_CN: "刷怪笼生成烟雾", zh_TW: "生怪磚生成煙霧" },
-    mob_portal: { zh_CN: "末影生物传送粒子", zh_TW: "終界生物傳送粒子" },
-    mobflame_emitter: { zh_CN: "生物着火火焰", zh_TW: "生物著火火焰" },
-    mobflame_single: { zh_CN: "单簇生物火焰", zh_TW: "單簇生物火焰" },
-    mobspell_ambient: { zh_CN: "信标药水环境粒子", zh_TW: "烽火台藥水環境粒子" },
-    mobspell_emitter: { zh_CN: "药水效果粒子", zh_TW: "藥水效果粒子" },
-    mobspell_lingering: { zh_CN: "滞留药水粒子", zh_TW: "滯留藥水粒子" },
-    mycelium_dust_particle: { zh_CN: "菌丝孢子粒子", zh_TW: "菌絲孢子粒子" },
-    nautilus_bubbles_particle: { zh_CN: "鹦鹉螺气泡粒子", zh_TW: "鸚鵡螺氣泡粒子" },
-    nectar_drip_particle: { zh_CN: "花蜜滴落粒子", zh_TW: "花蜜滴落粒子" },
-    note_particle: { zh_CN: "音符粒子", zh_TW: "音符粒子" },
-    noxious_gas_particle: { zh_CN: "毒气粒子", zh_TW: "毒氣粒子" },
-    obsidian_glow_dust_particle: { zh_CN: "哭泣黑曜石光尘", zh_TW: "哭泣黑曜石光塵" },
-    obsidian_tear_particle: { zh_CN: "哭泣黑曜石泪滴", zh_TW: "哭泣黑曜石淚滴" },
-    ominous_spawning_particle: { zh_CN: "不祥试炼生成粒子", zh_TW: "不祥試煉生成粒子" },
-    oozing_ambient: { zh_CN: "渗浆环境粒子", zh_TW: "滲漿環境粒子" },
-    oozing_emitter: { zh_CN: "渗浆爆发粒子", zh_TW: "滲漿爆發粒子" },
-    orange_poplar_leaves_particle: { zh_CN: "橙色白杨落叶", zh_TW: "橙色白楊落葉" },
-    pale_oak_leaves_particle: { zh_CN: "苍白橡木落叶", zh_TW: "蒼白橡木落葉" },
-    pause_mob_growth: { zh_CN: "暂停生物生长粒子", zh_TW: "暫停生物生長粒子" },
-    phantom_trail_particle: { zh_CN: "幻翼尾迹粒子", zh_TW: "夜魅尾跡粒子" },
-    portal_directional: { zh_CN: "定向传送门粒子", zh_TW: "定向傳送門粒子" },
-    portal_east_west: { zh_CN: "东西向传送门粒子", zh_TW: "東西向傳送門粒子" },
-    portal_north_south: { zh_CN: "南北向传送门粒子", zh_TW: "南北向傳送門粒子" },
-    portal_reverse_particle: { zh_CN: "反向传送门粒子", zh_TW: "反向傳送門粒子" },
-    raid_omen_ambient: { zh_CN: "袭击之兆环境粒子", zh_TW: "襲擊之兆環境粒子" },
-    raid_omen_emitter: { zh_CN: "袭击之兆粒子", zh_TW: "襲擊之兆粒子" },
-    rain_splash_particle: { zh_CN: "雨水飞溅粒子", zh_TW: "雨水飛濺粒子" },
-    red_poplar_leaves_particle: { zh_CN: "红色白杨落叶", zh_TW: "紅色白楊落葉" },
-    redstone_ore_dust_particle: { zh_CN: "红石矿石发光粒子", zh_TW: "紅石礦發光粒子" },
-    redstone_repeater_dust_particle: { zh_CN: "红石中继器粒子", zh_TW: "紅石中繼器粒子" },
-    redstone_torch_dust_particle: { zh_CN: "红石火把粒子", zh_TW: "紅石火把粒子" },
-    redstone_wire_dust_particle: { zh_CN: "红石线尘埃粒子", zh_TW: "紅石線塵埃粒子" },
-    reset_mob_growth: { zh_CN: "重置生物生长粒子", zh_TW: "重置生物生長粒子" },
-    rising_border_dust_particle: { zh_CN: "边境方块上升粒子", zh_TW: "邊境方塊上升粒子" },
-    sculk_charge_particle: { zh_CN: "幽匿充能粒子", zh_TW: "伏聆充能粒子" },
-    sculk_charge_pop_particle: { zh_CN: "幽匿充能消散粒子", zh_TW: "伏聆充能消散粒子" },
-    sculk_sensor_redstone_particle: { zh_CN: "幽匿感测体红石粒子", zh_TW: "伏聆振測器紅石粒子" },
-    sculk_soul_particle: { zh_CN: "幽匿灵魂粒子", zh_TW: "伏聆靈魂粒子" },
-    shriek_particle: { zh_CN: "幽匿尖啸体音波", zh_TW: "伏聆嘯口音波" },
-    shulker_bullet: { zh_CN: "潜影弹尾迹粒子", zh_TW: "界伏彈尾跡粒子" },
-    silverfish_grief_emitter: { zh_CN: "蠹虫钻块烟雾", zh_TW: "蠹魚鑽塊煙霧" },
-    small_flame_particle: { zh_CN: "小型火焰粒子", zh_TW: "小型火焰粒子" },
-    small_soul_fire_flame: { zh_CN: "小型灵魂火焰", zh_TW: "小型靈魂火焰" },
-    smash_ground_particle: { zh_CN: "重锤砸地尘土", zh_TW: "重鎚砸地塵土" },
-    smash_ground_particle_center: { zh_CN: "重锤砸地中心尘土", zh_TW: "重鎚砸地中心塵土" },
-    sneeze: { zh_CN: "熊猫喷嚏粒子", zh_TW: "貓熊噴嚏粒子" },
-    snowflake_particle: { zh_CN: "雪花粒子", zh_TW: "雪花粒子" },
-    sonic_explosion: { zh_CN: "监守者音爆粒子", zh_TW: "伏守者音爆粒子" },
-    soul_particle: { zh_CN: "灵魂粒子", zh_TW: "靈魂粒子" },
-    sparkler_emitter: { zh_CN: "烟花棒火花粒子", zh_TW: "煙火棒火花粒子" },
-    splash_spell_emitter: { zh_CN: "喷溅药水粒子", zh_TW: "噴濺藥水粒子" },
-    sponge_absorb_water_particle: { zh_CN: "海绵吸水粒子", zh_TW: "海綿吸水粒子" },
-    spore_blossom_ambient_particle: { zh_CN: "孢子花环境粒子", zh_TW: "孢子花環境粒子" },
-    spore_blossom_shower_particle: { zh_CN: "孢子花飘落粒子", zh_TW: "孢子花飄落粒子" },
-    squid_flee_particle: { zh_CN: "鱿鱼逃逸气泡", zh_TW: "魷魚逃逸氣泡" },
-    squid_ink_bubble: { zh_CN: "鱿鱼墨汁气泡", zh_TW: "魷魚墨汁氣泡" },
-    squid_move_particle: { zh_CN: "鱿鱼游动气泡", zh_TW: "魷魚游動氣泡" },
-    stalactite_lava_drip_particle: { zh_CN: "钟乳石滴落熔岩", zh_TW: "鐘乳石滴落熔岩" },
-    stalactite_water_drip_particle: { zh_CN: "钟乳石滴落水滴", zh_TW: "鐘乳石滴落水滴" },
-    stunned_emitter: { zh_CN: "眩晕粒子", zh_TW: "眩暈粒子" },
-    sulfur_bubble_particle: { zh_CN: "硫磺气泡粒子", zh_TW: "硫磺氣泡粒子" },
-    sulfur_cube_goo: { zh_CN: "硫磺史莱姆黏液粒子", zh_TW: "硫磺史萊姆黏液粒子" },
-    totem_manual: { zh_CN: "不死图腾粒子（手动）", zh_TW: "不死圖騰粒子（手動）" },
-    totem_particle: { zh_CN: "不死图腾粒子", zh_TW: "不死圖騰粒子" },
-    trial_omen_ambient: { zh_CN: "试炼之兆环境粒子", zh_TW: "試煉之兆環境粒子" },
-    trial_omen_emitter: { zh_CN: "试炼之兆粒子", zh_TW: "試煉之兆粒子" },
-    trial_omen_single: { zh_CN: "单枚试炼之兆粒子", zh_TW: "單枚試煉之兆粒子" },
-    trial_spawner_detection: { zh_CN: "试炼刷怪笼侦测粒子", zh_TW: "試煉生怪磚偵測粒子" },
-    trial_spawner_detection_ominous: { zh_CN: "不祥试炼刷怪笼侦测粒子", zh_TW: "不祥試煉生怪磚偵測粒子" },
-    underwater_torch_particle: { zh_CN: "水下火把气泡", zh_TW: "水下火把氣泡" },
-    vault_connection_particle: { zh_CN: "宝库连接粒子", zh_TW: "寶庫連接粒子" },
-    vibration_signal: { zh_CN: "振动信号粒子", zh_TW: "振動訊號粒子" },
-    villager_angry: { zh_CN: "村民愤怒粒子", zh_TW: "村民憤怒粒子" },
-    villager_happy: { zh_CN: "村民愉悦粒子", zh_TW: "村民愉悅粒子" },
-    warden_dig: { zh_CN: "监守者钻地粒子", zh_TW: "伏守者鑽地粒子" },
-    water_drip_particle: { zh_CN: "水滴粒子", zh_TW: "水滴粒子" },
-    water_evaporation_actor_emitter: { zh_CN: "水蒸发烟雾（实体）", zh_TW: "水蒸發煙霧（實體）" },
-    water_evaporation_bucket_emitter: { zh_CN: "下界倒水蒸发烟雾", zh_TW: "地獄倒水蒸發煙霧" },
-    water_evaporation_manual: { zh_CN: "水蒸发烟雾（手动）", zh_TW: "水蒸發煙霧（手動）" },
-    water_splash_particle: { zh_CN: "水花飞溅粒子", zh_TW: "水花飛濺粒子" },
-    water_splash_particle_manual: { zh_CN: "水花飞溅（手动）", zh_TW: "水花飛濺（手動）" },
-    water_wake_particle: { zh_CN: "水面波纹粒子", zh_TW: "水面波紋粒子" },
-    wax_particle: { zh_CN: "涂蜡粒子", zh_TW: "塗蠟粒子" },
-    weaving_ambient: { zh_CN: "盘丝环境粒子", zh_TW: "編織環境粒子" },
-    weaving_emitter: { zh_CN: "盘丝爆发粒子", zh_TW: "編織爆發粒子" },
-    white_smoke_particle: { zh_CN: "白色烟雾粒子", zh_TW: "白色煙霧粒子" },
-    wind_charged_ambient: { zh_CN: "蓄风环境粒子", zh_TW: "蓄風環境粒子" },
-    wind_charged_emitter: { zh_CN: "蓄风爆发粒子", zh_TW: "蓄風爆發粒子" },
-    wind_explosion_emitter: { zh_CN: "风弹爆炸粒子", zh_TW: "風彈爆炸粒子" },
-    witchspell_emitter: { zh_CN: "女巫魔药粒子", zh_TW: "女巫魔藥粒子" },
-    wither_boss_invulnerable: { zh_CN: "凋灵无敌护盾粒子", zh_TW: "凋零無敵護盾粒子" },
-    yellow_poplar_leaves_particle: { zh_CN: "黄色白杨落叶", zh_TW: "黃色白楊落葉" },
-};
-
 function parseLangFile(filePath: string): Map<string, string> {
     const map = new Map<string, string>();
     if (!fs.existsSync(filePath)) return map;
@@ -484,26 +287,9 @@ function loadVanillaModuleItems<T>(metaDir: string, filename: string): T[] {
     return Array.isArray(data?.data_items) ? data.data_items : [];
 }
 
-function loadParticleIds(resourcePackDir: string): string[] {
-    const dir = path.join(resourcePackDir, "particles");
-    if (!fs.existsSync(dir)) return [];
-    const ids = new Set<string>();
-    for (const f of fs.readdirSync(dir)) {
-        if (!f.endsWith(".json")) continue;
-        try {
-            const raw = fs.readFileSync(path.join(dir, f), "utf8");
-            const m = raw.match(/"identifier"\s*:\s*"([^"]+)"/);
-            if (m) ids.add(stripMcPrefix(m[1]));
-        } catch {
-            // ignore unreadable particle file
-        }
-    }
-    return [...ids].sort((a, b) => a.localeCompare(b));
-}
-
 /**
- * Generates formal `BEDataValue/{zh_CN,zh_TW,en_US}.json` documents directly from
- * official Mojang `bedrock-samples` metadata (`vanilladata_modules/*.json`, `particles/*.json`, `texts/*.lang`).
+ * Generates formal `{zh_CN,zh_TW,en_US}.json` documents directly from
+ * official Mojang `bedrock-samples` metadata (`vanilladata_modules/*.json`, `texts/*.lang`).
  */
 export function buildAllLocaleDataValueDocs(
     bedrock: BedrockPack,
@@ -522,7 +308,6 @@ export function buildAllLocaleDataValueDocs(
     const rawBiomes = loadVanillaModuleItems<{ id: number; name: string }>(metaDir, "mojang-biomes.json");
     const rawEffects = loadVanillaModuleItems<{ name: string }>(metaDir, "mojang-effects.json");
     const rawEnchants = loadVanillaModuleItems<{ name: string }>(metaDir, "mojang-enchantments.json");
-    const particleIds = loadParticleIds(bedrock.resourcePackDir);
 
     const lookupLang = (keys: string[], locale: SupportedLocale): string | undefined => {
         const primary = langMaps[locale];
@@ -621,12 +406,7 @@ export function buildAllLocaleDataValueDocs(
             })
             .sort((a, b) => Number(a.ID ?? 999999) - Number(b.ID ?? 999999) || a.namespace.localeCompare(b.namespace));
 
-        const particle: DataValueEntry[] = particleIds.map((ns) => ({
-            namespace: ns,
-            name: pickFromTriplet(PARTICLE_TRANSLATIONS[ns], locale, ns),
-        }));
-
-        return { entity, item, block, biome, effect, enchant, particle };
+        return { entity, item, block, biome, effect, enchant };
     };
 
     return {

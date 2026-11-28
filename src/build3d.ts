@@ -961,7 +961,6 @@ async function main(): Promise<void> {
                 biome: docs.zh_CN.biome.length,
                 effect: docs.zh_CN.effect.length,
                 enchant: docs.zh_CN.enchant.length,
-                particle: docs.zh_CN.particle.length,
             },
             renderedIcons: {
                 block: report.blocks.resolved,
