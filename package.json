@@ -1,5 +1,5 @@
 {
-  "name": "mcbe_identifier",
+  "name": "bedrock-data",
   "version": "2.0.0",
   "description": "Minecraft Bedrock Edition official metadata & multi-resolution 3D/2D icon generator",
   "type": "module",

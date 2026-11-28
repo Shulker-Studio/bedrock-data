@@ -1,4 +1,4 @@
-# mcbe_identifier
+# bedrock-data
 
 基于 Mojang 官方 `bedrock-samples` 的 Minecraft 基岩版（MCBE）数据值与 3D/2D 图标自动生成项目。
 
@@ -6,7 +6,7 @@
 
 | 分支 | 作用 | 内容 |
 | --- | --- | --- |
-| **`main`** | 纯生成器源码 | `src/`（Node 22+ 原生 TS 渲染管线）、`web/`（预览网页源码）、GitHub Actions 工作流 |
+| **`main`** | 纯生成器源码 | `src/`（Node 22+ 原生 TS 渲染管线）、`web/`（预览网页源码）、`scripts/`（CI/发布脚本）、GitHub Actions 工作流 |
 | **`data`** | 纯资源产物分支（所有 `v*` Tag 均打在此分支） | `zh_CN.json` / `zh_TW.json` / `en_US.json` / `meta.json` / `render-hashes.json` + 四档分辨率图标 `images_256/` (256px)、`images_128/` (128px)、`images_64/` (64px)、`images_48/` (48px) |
 | **`gh-pages`** | 静态网页预览分支（直连 GitHub Pages） | `index.html`，实时从 `data` 分支或任意历史版本 `v*` Tag 读取 JSON 与图标 |
 
@@ -24,9 +24,9 @@
 
 将 `<ref>` 替换为 `data`（最新）或具体版本 Tag（例如 `v1.26.66`）：
 
-- jsDelivr CDN：`https://cdn.jsdelivr.net/gh/LeafKnife/mcbe_identifier@<ref>/zh_CN.json`
-- 图标直链：`https://cdn.jsdelivr.net/gh/LeafKnife/mcbe_identifier@<ref>/images_128/entity/creeper.png`（可选 `images_256/`、`images_128/`、`images_64/`、`images_48/`）
-- GitHub Raw：`https://raw.githubusercontent.com/LeafKnife/mcbe_identifier/<ref>/zh_CN.json`
+- jsDelivr CDN：`https://cdn.jsdelivr.net/gh/LeafKnife/bedrock-data@<ref>/zh_CN.json`
+- 图标直链：`https://cdn.jsdelivr.net/gh/LeafKnife/bedrock-data@<ref>/images_128/entity/creeper.png`（可选 `images_256/`、`images_128/`、`images_64/`、`images_48/`）
+- GitHub Raw：`https://raw.githubusercontent.com/LeafKnife/bedrock-data/<ref>/zh_CN.json`
 
 ## 增量去重渲染机制
 

@@ -1,4 +1,4 @@
-name: Update MCBE Data
+name: Update Bedrock Data
 
 on:
   schedule:
@@ -17,7 +17,7 @@ on:
         type: boolean
 
 concurrency:
-  group: update-mcbe-data
+  group: update-bedrock-data
   cancel-in-progress: false
 
 jobs:
@@ -40,72 +40,7 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.version }}
           INPUT_FORCE: ${{ inputs.force }}
-        run: |
-          set -euo pipefail
-
-          FULL_VERSION=""
-          if [[ -n "${INPUT_VERSION}" ]]; then
-            FULL_VERSION="${INPUT_VERSION#v}"
-            echo "Using manually specified version: ${FULL_VERSION}"
-          else
-            # Primary source: Mojang/bedrock-samples version.json
-            FULL_VERSION=$(curl -fsSL 'https://raw.githubusercontent.com/Mojang/bedrock-samples/main/version.json' | jq -r '.latest.version // empty' || true)
-            if [[ -n "${FULL_VERSION}" ]]; then
-              echo "Detected latest bedrock-samples version: ${FULL_VERSION}"
-            fi
-
-            # Fallback source: Mojang official Bedrock Dedicated Server download links API
-            if [[ -z "${FULL_VERSION}" ]]; then
-              echo "bedrock-samples version.json unavailable, falling back to BDS download links API..."
-              API_JSON=$(curl -fsSL \
-                -H 'user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36 Edg/137.0.0.0' \
-                'https://net-secondary.web.minecraft-services.net/api/v1.0/download/links' || true)
-              if [[ -n "${API_JSON}" ]]; then
-                DOWNLOAD_URL=$(echo "${API_JSON}" | jq -r '.result.links[] | select(.downloadType == "serverBedrockLinux" or .downloadType == "serverBedrockWindows") | .downloadUrl' | head -n 1)
-                if [[ "${DOWNLOAD_URL}" =~ ([0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?) ]]; then
-                  FULL_VERSION="${BASH_REMATCH[1]}"
-                  echo "Detected fallback BDS version: ${FULL_VERSION} (from ${DOWNLOAD_URL})"
-                fi
-              fi
-            fi
-          fi
-
-          if [[ -z "${FULL_VERSION}" ]]; then
-            echo "::error::Failed to determine latest Minecraft Bedrock version."
-            exit 1
-          fi
-
-          # Strip trailing hotfix segment when there are 3+ numeric segments:
-          #   1.26.66.1 -> 1.26.66
-          #   26.30.1   -> 26.30
-          IFS='.' read -ra PARTS <<< "${FULL_VERSION}"
-          if (( ${#PARTS[@]} >= 4 )); then
-            MINOR_VERSION="${PARTS[0]}.${PARTS[1]}.${PARTS[2]}"
-          elif (( ${#PARTS[@]} == 3 )) && [[ "${PARTS[0]}" != "1" ]]; then
-            MINOR_VERSION="${PARTS[0]}.${PARTS[1]}"
-          else
-            MINOR_VERSION="${FULL_VERSION}"
-          fi
-
-          TAG="v${MINOR_VERSION}"
-          echo "Resolved version: full=${FULL_VERSION}, minor=${MINOR_VERSION}, tag=${TAG}"
-
-          TAG_EXISTS="false"
-          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null || git rev-parse -q --verify "refs/tags/${MINOR_VERSION}" >/dev/null; then
-            TAG_EXISTS="true"
-          fi
-
-          if [[ "${TAG_EXISTS}" == "true" && "${INPUT_FORCE}" != "true" ]]; then
-            echo "Tag ${TAG} already exists and force!=true. Skipping update."
-            echo "should_update=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "New version detected (or force=true). Proceeding with update for ${TAG}."
-            echo "should_update=true" >> "$GITHUB_OUTPUT"
-          fi
-
-          echo "version=${MINOR_VERSION}" >> "$GITHUB_OUTPUT"
-          echo "full_version=${FULL_VERSION}" >> "$GITHUB_OUTPUT"
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+        run: bash scripts/check-version.sh
 
   publish-data:
     needs: check-version
@@ -128,15 +63,7 @@ jobs:
 
       - name: Ensure Google Chrome is available
         id: chrome
-        run: |
-          CHROME_BIN=$(which google-chrome || which google-chrome-stable || true)
-          if [[ -n "${CHROME_BIN}" ]]; then
-            echo "CHROME_PATH=${CHROME_BIN}" >> "$GITHUB_ENV"
-            echo "installed=true" >> "$GITHUB_OUTPUT"
-            echo "Found preinstalled Chrome at ${CHROME_BIN}"
-          else
-            echo "installed=false" >> "$GITHUB_OUTPUT"
-          fi
+        run: bash scripts/detect-chrome.sh
 
       - name: Install Chrome fallback
         if: steps.chrome.outputs.installed != 'true'
@@ -154,16 +81,7 @@ jobs:
         run: npm run typecheck
 
       - name: Fetch existing data branch for incremental icon reuse
-        run: |
-          set -euo pipefail
-          mkdir -p prev-data
-          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
-            git fetch --depth 1 origin data
-            git archive origin/data | tar -x -C prev-data
-            echo "Loaded existing data branch into prev-data/ for incremental hash reuse."
-          else
-            echo "No existing remote data branch found; performing full initial render."
-          fi
+        run: bash scripts/fetch-prev-data.sh prev-data
 
       - name: Generate JSONs and multi-resolution icons (incremental)
         run: node ./src/build3d.ts --auto-download --out ./data-dist --reuse-dir ./prev-data --sizes 256,128,64,48 --export-bedatavalue
@@ -172,41 +90,4 @@ jobs:
         env:
           TARGET_TAG: ${{ needs.check-version.outputs.tag }}
           FULL_VERSION: ${{ needs.check-version.outputs.full_version }}
-        run: |
-          set -euo pipefail
-
-          # Stage generated resources outside the working tree
-          TMP_OUT=$(mktemp -d)
-          cp -R data-dist/. "${TMP_OUT}/"
-          rm -rf prev-data data-dist
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          # Checkout existing remote data branch, or create a clean orphan data branch
-          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
-            git fetch origin data
-            git checkout -B data origin/data
-          else
-            git checkout --orphan data
-            git rm -rfq --ignore-unmatch .
-          fi
-
-          # Sync staged resources into data branch without touching unchanged PNGs
-          rsync -a --delete --exclude='.git' "${TMP_OUT}/" ./
-          rm -rf "${TMP_OUT}"
-
-          git add -A
-          CHANGED_FILES=$(git diff --cached --name-only | wc -l | tr -d ' ')
-          echo "Changed files on data branch: ${CHANGED_FILES}"
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(data): update MCBE resources for ${TARGET_TAG} (${FULL_VERSION})"
-          else
-            echo "No resource changes on data branch; tagging current HEAD."
-          fi
-
-          git push origin data
-
-          # Tag directly on the data branch commit (no GitHub Release needed)
-          git tag -fa "${TARGET_TAG}" -m "MCBE Identifier ${TARGET_TAG} (${FULL_VERSION})"
-          git push origin "refs/tags/${TARGET_TAG}" --force
+        run: bash scripts/publish-data.sh data-dist prev-data
