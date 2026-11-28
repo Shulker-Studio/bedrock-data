@@ -6,6 +6,8 @@ FULL_VERSION="${FULL_VERSION:?FULL_VERSION is required}"
 DIST_DIR="${1:-data-dist}"
 PREV_DIR="${2:-prev-data}"
 
+ORIG_REF=$(git rev-parse --abbrev-ref HEAD)
+
 # Stage generated resources outside the working tree
 TMP_OUT=$(mktemp -d)
 trap 'rm -rf "${TMP_OUT}"' EXIT
@@ -42,3 +44,8 @@ git push origin data
 # Tag directly on the data branch commit (no GitHub Release needed)
 git tag -fa "${TARGET_TAG}" -m "Bedrock Data ${TARGET_TAG} (${FULL_VERSION})"
 git push origin "refs/tags/${TARGET_TAG}" --force
+
+# Restore original branch so post-job steps (e.g. actions/setup-node cache) still see package-lock.json
+if [[ "${ORIG_REF}" != "HEAD" && "${ORIG_REF}" != "data" ]]; then
+  git checkout -f "${ORIG_REF}"
+fi
