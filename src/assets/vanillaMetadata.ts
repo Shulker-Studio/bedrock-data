@@ -258,6 +258,140 @@ const ENCHANT_META: Record<string, { id?: number; maxLevel: number; langKeys: st
     lunge: { id: 41, maxLevel: 3, langKeys: ["enchantment.lunge"] },
 };
 
+/**
+ * Official fallbacks for entries that Mojang's vanilla `bedrock-samples` `.lang` omits
+ * (Education Edition chemistry pack, Light Block levels 0-15, Petrified Oak Slab, Splash Potion, and preview entries).
+ */
+const COLOR_ZH_CN: Record<string, string> = {
+    white: "白色", orange: "橙色", magenta: "品红色", light_blue: "淡蓝色",
+    yellow: "黄色", lime: "黄绿色", pink: "粉红色", gray: "灰色",
+    light_gray: "淡灰色", cyan: "青色", purple: "紫色", blue: "蓝色",
+    brown: "棕色", green: "绿色", red: "红色", black: "黑色",
+};
+const COLOR_ZH_TW: Record<string, string> = {
+    white: "白色", orange: "橙色", magenta: "洋紅色", light_blue: "淺藍色",
+    yellow: "黃色", lime: "淺綠色", pink: "粉紅色", gray: "灰色",
+    light_gray: "淺灰色", cyan: "青色", purple: "紫色", blue: "藍色",
+    brown: "棕色", green: "綠色", red: "紅色", black: "黑色",
+};
+
+// Periodic table 1..118 (index 0 = Unknown Element `???`)
+const ELEMENTS_ZH_CN = [
+    "未知元素", "氢", "氦", "锂", "铍", "硼", "碳", "氮", "氧", "氟", "氖",
+    "钠", "镁", "铝", "硅", "磷", "硫", "氯", "氩", "钾", "钙",
+    "钪", "钛", "钒", "铬", "锰", "铁", "钴", "镍", "铜", "锌",
+    "镓", "锗", "砷", "硒", "溴", "氪", "铷", "锶", "钇", "锆",
+    "铌", "钼", "锝", "钌", "铑", "钯", "银", "镉", "铟", "锡",
+    "锑", "碲", "碘", "氙", "铯", "钡", "镧", "铈", "镨", "钕",
+    "钷", "钐", "铕", "钆", "铽", "镝", "钬", "铒", "铥", "镱",
+    "镥", "铪", "钽", "钨", "铼", "锇", "铱", "铂", "金", "汞",
+    "铊", "铅", "铋", "钋", "砹", "氡", "钫", "镭", "锕", "钍",
+    "镤", "铀", "镎", "钚", "镅", "锔", "锫", "锎", "锿", "镄",
+    "钔", "锘", "铹", "𬬻", "𬭊", "𬭳", "𬭛", "𬭶", "鿏", "𫟼",
+    "𬬭", "鿔", "鿭", "𫓧", "镆", "𫟷", "鿬", "鿫",
+];
+const ELEMENTS_ZH_TW = [
+    "未知元素", "氫", "氦", "鋰", "鈹", "硼", "碳", "氮", "氧", "氟", "氖",
+    "鈉", "鎂", "鋁", "矽", "磷", "硫", "氯", "氬", "鉀", "鈣",
+    "鈧", "鈦", "釩", "鉻", "錳", "鐵", "鈷", "鎳", "銅", "鋅",
+    "鎵", "鍺", "砷", "硒", "溴", "氪", "銣", "鍶", "釔", "鋯",
+    "鈮", "鉬", "鎝", "釕", "銠", "鈀", "銀", "鎘", "銦", "錫",
+    "銻", "碲", "碘", "氙", "銫", "鋇", "鑭", "鈰", "鐠", "釹",
+    "鉕", "釤", "銪", "釓", "鋱", "鏑", "鈥", "鉺", "銩", "鐿",
+    "鎦", "鉿", "鉭", "鎢", "錸", "鋨", "銥", "鉑", "金", "汞",
+    "鉈", "鉛", "鉍", "釙", "砈", "氡", "鍅", "鐳", "錒", "釷",
+    "鏷", "鈾", "錼", "鈽", "鋂", "鋦", "鉳", "鉲", "鑀", "鐨",
+    "鍆", "鍩", "鐒", "鑪", "𨧀", "𨭎", "𨨏", "𨭆", "䥑", "鐽",
+    "錀", "鎶", "鉨", "鈇", "鏌", "鉝", "鿬", "鿫",
+];
+const ELEMENTS_EN = [
+    "Unknown Element (???)", "Hydrogen (H)", "Helium (He)", "Lithium (Li)", "Beryllium (Be)", "Boron (B)",
+    "Carbon (C)", "Nitrogen (N)", "Oxygen (O)", "Fluorine (F)", "Neon (Ne)",
+    "Sodium (Na)", "Magnesium (Mg)", "Aluminum (Al)", "Silicon (Si)", "Phosphorus (P)",
+    "Sulfur (S)", "Chlorine (Cl)", "Argon (Ar)", "Potassium (K)", "Calcium (Ca)",
+    "Scandium (Sc)", "Titanium (Ti)", "Vanadium (V)", "Chromium (Cr)", "Manganese (Mn)",
+    "Iron (Fe)", "Cobalt (Co)", "Nickel (Ni)", "Copper (Cu)", "Zinc (Zn)",
+    "Gallium (Ga)", "Germanium (Ge)", "Arsenic (As)", "Selenium (Se)", "Bromine (Br)",
+    "Krypton (Kr)", "Rubidium (Rb)", "Strontium (Sr)", "Yttrium (Y)", "Zirconium (Zr)",
+    "Niobium (Nb)", "Molybdenum (Mo)", "Technetium (Tc)", "Ruthenium (Ru)", "Rhodium (Rh)",
+    "Palladium (Pd)", "Silver (Ag)", "Cadmium (Cd)", "Indium (In)", "Tin (Sn)",
+    "Antimony (Sb)", "Tellurium (Te)", "Iodine (I)", "Xenon (Xe)", "Cesium (Cs)",
+    "Barium (Ba)", "Lanthanum (La)", "Cerium (Ce)", "Praseodymium (Pr)", "Neodymium (Nd)",
+    "Promethium (Pm)", "Samarium (Sm)", "Europium (Eu)", "Gadolinium (Gd)", "Terbium (Tb)",
+    "Dysprosium (Dy)", "Holmium (Ho)", "Erbium (Er)", "Thulium (Tm)", "Ytterbium (Yb)",
+    "Lutetium (Lu)", "Hafnium (Hf)", "Tantalum (Ta)", "Tungsten (W)", "Rhenium (Re)",
+    "Osmium (Os)", "Iridium (Ir)", "Platinum (Pt)", "Gold (Au)", "Mercury (Hg)",
+    "Thallium (Tl)", "Lead (Pb)", "Bismuth (Bi)", "Polonium (Po)", "Astatine (At)",
+    "Radon (Rn)", "Francium (Fr)", "Radium (Ra)", "Actinium (Ac)", "Thorium (Th)",
+    "Protactinium (Pa)", "Uranium (U)", "Neptunium (Np)", "Plutonium (Pu)", "Americium (Am)",
+    "Curium (Cm)", "Berkelium (Bk)", "Californium (Cf)", "Einsteinium (Es)", "Fermium (Fm)",
+    "Mendelevium (Md)", "Nobelium (No)", "Lawrencium (Lr)", "Rutherfordium (Rf)", "Dubnium (Db)",
+    "Seaborgium (Sg)", "Bohrium (Bh)", "Hassium (Hs)", "Meitnerium (Mt)", "Darmstadtium (Ds)",
+    "Roentgenium (Rg)", "Copernicium (Cn)", "Nihonium (Nh)", "Flerovium (Fl)", "Moscovium (Mc)",
+    "Livermorium (Lv)", "Tennessine (Ts)", "Oganesson (Og)",
+];
+
+const EXTRA_TRANSLATIONS: Record<string, LocaleTriplet> = {
+    splash_potion: { zh_CN: "喷溅药水", zh_TW: "飛濺藥水", en_US: "Splash Potion" },
+    petrified_oak_slab: { zh_CN: "石化橡木台阶", zh_TW: "石化橡木半磚", en_US: "Petrified Oak Slab" },
+    petrified_oak_double_slab: { zh_CN: "石化橡木双层台阶", zh_TW: "石化橡木雙層半磚", en_US: "Petrified Oak Double Slab" },
+    compound_creator: { zh_CN: "化合物创建器", zh_TW: "化合物建立器", en_US: "Compound Creator" },
+    material_reducer: { zh_CN: "材料分解器", zh_TW: "材料分解器", en_US: "Material Reducer" },
+    element_constructor: { zh_CN: "元素构造器", zh_TW: "元素建構器", en_US: "Element Constructor" },
+    lab_table: { zh_CN: "实验台", zh_TW: "實驗桌", en_US: "Lab Table" },
+    chemical_heat: { zh_CN: "热块", zh_TW: "熱能塊", en_US: "Heat Block" },
+    underwater_torch: { zh_CN: "水下火把", zh_TW: "水下火把", en_US: "Underwater Torch" },
+    underwater_tnt: { zh_CN: "水下 TNT", zh_TW: "水下 TNT", en_US: "Underwater TNT" },
+    colored_torch_red: { zh_CN: "红色火把", zh_TW: "紅色火把", en_US: "Red Torch" },
+    colored_torch_blue: { zh_CN: "蓝色火把", zh_TW: "藍色火把", en_US: "Blue Torch" },
+    colored_torch_green: { zh_CN: "绿色火把", zh_TW: "綠色火把", en_US: "Green Torch" },
+    colored_torch_purple: { zh_CN: "紫色火把", zh_TW: "紫色火把", en_US: "Purple Torch" },
+    hard_glass: { zh_CN: "强化玻璃", zh_TW: "強化玻璃", en_US: "Hardened Glass" },
+    hard_glass_pane: { zh_CN: "强化玻璃板", zh_TW: "強化玻璃片", en_US: "Hardened Glass Pane" },
+    // Upcoming Bedrock Preview entries not yet present in release `.lang`
+    frostbite: { zh_CN: "霜咬怪", zh_TW: "霜咬怪", en_US: "Frostbite" },
+    frostbite_spawn_egg: { zh_CN: "霜咬怪生成蛋", zh_TW: "霜咬怪生怪蛋", en_US: "Frostbite Spawn Egg" },
+    ice_ball: { zh_CN: "冰球", zh_TW: "冰球", en_US: "Ice Ball" },
+    icicle: { zh_CN: "冰柱", zh_TW: "冰柱", en_US: "Icicle" },
+    ice_crystal: { zh_CN: "冰晶", zh_TW: "冰晶", en_US: "Ice Crystal" },
+    disc_press: { zh_CN: "唱片压制机", zh_TW: "唱片壓製機", en_US: "Disc Press" },
+};
+
+function resolveExtraFallback(ns: string, locale: SupportedLocale): string | undefined {
+    const direct = EXTRA_TRANSLATIONS[ns];
+    if (direct) return pickFromTriplet(direct, locale, ns);
+
+    const lightMatch = ns.match(/^light_block_(\d+)$/);
+    if (lightMatch) {
+        const lvl = lightMatch[1];
+        if (locale === "zh_CN") return `光源方块 ${lvl}`;
+        if (locale === "zh_TW") return `光源方塊 ${lvl}`;
+        return `Light Block ${lvl}`;
+    }
+
+    const elemMatch = ns.match(/^element_(\d+)$/);
+    if (elemMatch) {
+        const n = Number(elemMatch[1]);
+        if (n >= 0 && n < ELEMENTS_EN.length) {
+            if (locale === "zh_CN") return n === 0 ? "未知元素 (???)" : `元素 ${n}：${ELEMENTS_ZH_CN[n]}`;
+            if (locale === "zh_TW") return n === 0 ? "未知元素 (???)" : `元素 ${n}：${ELEMENTS_ZH_TW[n]}`;
+            return ELEMENTS_EN[n];
+        }
+    }
+
+    const hardGlassMatch = ns.match(/^hard_([a-z_]+)_stained_glass(_pane)?$/);
+    if (hardGlassMatch) {
+        const [, color, pane] = hardGlassMatch;
+        if (COLOR_ZH_CN[color]) {
+            if (locale === "zh_CN") return `强化${COLOR_ZH_CN[color]}染色玻璃${pane ? "板" : ""}`;
+            if (locale === "zh_TW") return `強化${COLOR_ZH_TW[color]}染色玻璃${pane ? "片" : ""}`;
+            return `Hardened ${toTitleCase(color)} Stained Glass${pane ? " Pane" : ""}`;
+        }
+    }
+
+    return undefined;
+}
+
 function parseLangFile(filePath: string): Map<string, string> {
     const map = new Map<string, string>();
     if (!fs.existsSync(filePath)) return map;
@@ -330,7 +464,7 @@ export function buildAllLocaleDataValueDocs(
             .map((b) => {
                 const ns = stripMcPrefix(b.name);
                 const loc = bedrock.getLocalization("block", ns);
-                const name = loc[locKey] ?? loc.en_US ?? toTitleCase(ns);
+                const name = loc[locKey] ?? resolveExtraFallback(ns, locKey) ?? loc.en_US ?? toTitleCase(ns);
                 const entry: DataValueEntry = { namespace: ns, name };
                 if (typeof b.raw_id === "number") {
                     entry.ID = String(b.raw_id);
@@ -344,7 +478,7 @@ export function buildAllLocaleDataValueDocs(
             .map((it) => {
                 const ns = stripMcPrefix(it.name);
                 const loc = bedrock.getLocalization("item", ns);
-                const name = loc[locKey] ?? loc.en_US ?? toTitleCase(ns);
+                const name = loc[locKey] ?? resolveExtraFallback(ns, locKey) ?? loc.en_US ?? toTitleCase(ns);
                 const entry: DataValueEntry = { namespace: ns, name };
                 if (typeof it.raw_id === "number") {
                     entry.ID = String(it.raw_id);
@@ -358,7 +492,7 @@ export function buildAllLocaleDataValueDocs(
             .map((ent) => {
                 const ns = stripMcPrefix(ent.name);
                 const loc = bedrock.getLocalization("entity", ns);
-                const name = loc[locKey] ?? loc.en_US ?? toTitleCase(ns);
+                const name = loc[locKey] ?? resolveExtraFallback(ns, locKey) ?? loc.en_US ?? toTitleCase(ns);
                 const numId = ENTITY_NUMERIC_IDS[ns];
                 const entry: DataValueEntry = { namespace: ns, name };
                 if (numId !== undefined) {

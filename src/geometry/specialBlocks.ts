@@ -123,16 +123,99 @@ export function getSpecialBlockEntityGeometry(
         };
     }
 
-    // 2. Beds (`bed`, `<color>_bed`)
-    // Verified against `bedrock/textures/entity/bed/red.png` (64x64):
-    //   Continuous 16x32 mattress top at (6,6)-(22,38): pillow y=6..14, blanket y=14..38
-    //   Head end (6,0)-(22,6) [wood y=0..2, pillow y=2..6]
-    //   Foot end (22,0)-(38,6) [wood y=0..2, blanket y=2..6]
-    //   Left side (0,6)-(6,38) [wood x=0..2, mattress x=2..6]
-    //   Right side (22,6)-(28,38) [mattress x=22..26, wood x=26..28]
-    //   Bottom wood (28,6)-(44,38)
-    //   Legs at (0,38)-(12,44)
+    // 2. Beds (`bed`, `<color>_bed`, `straw_bed`)
+    // In Minecraft: Bedrock Edition:
+    //   - Inventory items (`kind === "item"`): use dedicated 2D pixel-art item icons
+    //     (`textures/items/bed_<color>.png` and `textures/items/straw_bed.png`) — return `null` here
+    //     so `build3d.ts` renders the official Bedrock 2D item sprite!
+    //   - Placed blocks (`kind === "block"`): render full 3D placed bed geometry.
     if (id === "bed" || id.endsWith("_bed")) {
+        if (kind === "item") {
+            return null;
+        }
+
+        // 2a. Straw Bed (`straw_bed`): load official Bedrock 3D `straw_bed_head.geo.json` + `straw_bed_foot.geo.json`
+        if (id === "straw_bed") {
+            const headPath = path.join(bedrock.resourcePackDir, "models", "blocks", "straw_bed_head.geo.json");
+            const footPath = path.join(bedrock.resourcePackDir, "models", "blocks", "straw_bed_foot.geo.json");
+            if (fs.existsSync(headPath) && fs.existsSync(footPath)) {
+                const elements: ModelElement[] = [];
+                const loadGeo = (filePath: string, zShift: number) => {
+                    const geoJson = JSON.parse(fs.readFileSync(filePath, "utf8")) as {
+                        "minecraft:geometry"?: Array<{
+                            description?: { texture_width?: number; texture_height?: number };
+                            bones?: Array<{
+                                cubes?: Array<{
+                                    origin: [number, number, number];
+                                    size: [number, number, number];
+                                    uv?: Record<string, { uv: [number, number]; uv_size: [number, number]; uv_rotation?: number }>;
+                                }>;
+                            }>;
+                        }>;
+                    };
+                    const geo = geoJson["minecraft:geometry"]?.[0];
+                    const tw = geo?.description?.texture_width || 16;
+                    const th = geo?.description?.texture_height || 16;
+                    const su = 16 / tw;
+                    const sv = 16 / th;
+                    for (const bone of geo?.bones ?? []) {
+                        for (const cube of bone.cubes ?? []) {
+                            const [ox, oy, oz] = cube.origin;
+                            const [sx, sy, sz] = cube.size;
+                            const from: [number, number, number] = [ox + 8, oy, oz + 8 + zShift];
+                            const to: [number, number, number] = [
+                                ox + 8 + sx,
+                                oy + sy,
+                                oz + 8 + sz + zShift,
+                            ];
+                            const faces: Partial<Record<FaceDir, ModelElementFace>> = {};
+                            for (const dir of ALL_DIRS) {
+                                const f = cube.uv?.[dir];
+                                if (!f) continue;
+                                const [u0, v0] = f.uv;
+                                const [us, vs] = f.uv_size;
+                                // Slight 0.015 UV inset avoids sampling adjacent opaque texels on thin frill quads
+                                const eps = 0.015;
+                                const uStart = u0 * su + (us >= 0 ? eps : -eps);
+                                const vStart = v0 * sv + (vs >= 0 ? eps : -eps);
+                                const uEnd = (u0 + us) * su - (us >= 0 ? eps : -eps);
+                                const vEnd = (v0 + vs) * sv - (vs >= 0 ? eps : -eps);
+                                faces[dir] = {
+                                    texture: "#straw",
+                                    uv: [uStart, vStart, uEnd, vEnd],
+                                    rotation: f.uv_rotation,
+                                };
+                            }
+                            if (Object.keys(faces).length > 0) {
+                                elements.push({ from, to, faces });
+                            }
+                        }
+                    }
+                };
+                // Foot spans z = -8..+8, Head spans z = +8..+24 (pillow at +Z)
+                loadGeo(footPath, -8);
+                loadGeo(headPath, 8);
+                if (elements.length > 0) {
+                    return {
+                        replace: true,
+                        sourceLabel: "bedrock-geo-3d",
+                        // Rotation [30, 135, 0] puts pillow (+Z) at back-right and foot (-Z) at front-left
+                        displayGui: { rotation: [30, 135, 0], translation: [0, 1.2, 0], scale: [0.41, 0.41, 0.41] },
+                        parts: [
+                            {
+                                rotX: 0,
+                                rotY: 0,
+                                textures: { straw: "bedrock:textures/blocks/straw_bed" },
+                                elements,
+                            },
+                        ],
+                    };
+                }
+            }
+        }
+
+        // 2b. Standard Wool Beds (`bed`, `<color>_bed`) placed 3D geometry
+        // Verified against `bedrock/textures/entity/bed/red.png` (64x64):
         const rawColor = id === "bed" ? "red" : id.replace(/_bed$/, "");
         const beColor = rawColor === "light_gray" ? "silver" : rawColor;
         const texRel = `textures/entity/bed/${beColor}`;

@@ -185,6 +185,51 @@ export function compositeOverlayTga(image: DecodedImage, overlayColor: string | 
 }
 
 /**
+ * Composites Bedrock's dyeable item TGA format (`leather_helmet.tga`, `leather_leggings.tga`,
+ * `leather_boots.tga`, `leather_horse_armor.tga`, `fireworks_charge.tga`, `wolf_armor_dyed.tga`).
+ * Verified directly against Mojang's official `bedrock-samples` pixel buffers:
+ *   - `alpha === 0`: transparent background.
+ *   - `0 < alpha < 128` (typically a=3, 4, 29, 30): static undyeable detail pixels with final RGB baked in
+ *     (promoted to opaque `alpha = 255` without tinting).
+ *   - `alpha >= 128` (a=255): grayscale dyeable mask pixels multiplied by `tintColor` (`alpha = 255`).
+ */
+export function compositeDyeableItemTga(image: DecodedImage, tintColor: string | number): DecodedImage {
+    const [tr, tg, tb] = parseHexColor(tintColor);
+    const fr = tr / 255;
+    const fg = tg / 255;
+    const fb = tb / 255;
+
+    const out = new Uint8Array(image.rgba.length);
+    for (let i = 0; i < image.rgba.length; i += 4) {
+        const r = image.rgba[i];
+        const g = image.rgba[i + 1];
+        const b = image.rgba[i + 2];
+        const a = image.rgba[i + 3];
+
+        if (a === 0) {
+            out[i] = 0;
+            out[i + 1] = 0;
+            out[i + 2] = 0;
+            out[i + 3] = 0;
+        } else if (a < 128) {
+            // Static undyeable color pixel -> promote to fully opaque
+            out[i] = r;
+            out[i + 1] = g;
+            out[i + 2] = b;
+            out[i + 3] = 255;
+        } else {
+            // Dyeable grayscale pixel -> multiply by default item tint color
+            out[i] = Math.min(255, Math.round(r * fr));
+            out[i + 1] = Math.min(255, Math.round(g * fg));
+            out[i + 2] = Math.min(255, Math.round(b * fb));
+            out[i + 3] = 255;
+        }
+    }
+
+    return { width: image.width, height: image.height, rgba: out };
+}
+
+/**
  * Extracts only the untinted base (`alpha == 0`) or only the tintable overlay (`alpha > 0`)
  * from a Bedrock alpha-masked overlay TGA (useful when mapping onto Java's two-layer `grass_block` model).
  */

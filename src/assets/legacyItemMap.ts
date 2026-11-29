@@ -95,6 +95,26 @@ export const BED_AUX_COLORS: readonly string[] = [
     "black",
 ];
 
+/** Official Bedrock `minecraft:banner` data values 0..15 (verified against Mojang recipes) */
+export const BANNER_AUX_COLORS: readonly string[] = [
+    "black",
+    "red",
+    "green",
+    "brown",
+    "blue",
+    "purple",
+    "cyan",
+    "light_gray",
+    "gray",
+    "pink",
+    "lime",
+    "yellow",
+    "light_blue",
+    "magenta",
+    "orange",
+    "white",
+];
+
 /** Map from synthetic item variant ID (e.g. `potion_night_vision`, `tipped_arrow_healing`) to Bedrock texture name */
 const VARIANT_SPRITE_TEXTURE_MAP = new Map<string, string>();
 const EXTRA_VARIANT_SET = new Set<string>();
@@ -124,6 +144,10 @@ for (const p of POTION_AUX_TABLE) {
 
 for (const color of BED_AUX_COLORS) {
     EXTRA_VARIANT_SET.add(`${color}_bed`);
+}
+
+for (const color of BANNER_AUX_COLORS) {
+    EXTRA_VARIANT_SET.add(`${color}_banner`);
 }
 
 /**
@@ -362,6 +386,17 @@ export function buildResolveMap(params: BuildResolveMapParams): ResolveMapDocume
     });
     if (Object.keys(bedAux).length > 0) {
         aux.bed = bedAux;
+    }
+
+    const bannerAux: Record<string, string> = {};
+    BANNER_AUX_COLORS.forEach((color, idx) => {
+        const target = `${color}_banner`;
+        if (hasIcon(target)) {
+            bannerAux[String(idx)] = target;
+        }
+    });
+    if (Object.keys(bannerAux).length > 0) {
+        aux.banner = bannerAux;
     }
 
     const sortRecord = <T>(rec: Record<string, T>): Record<string, T> =>

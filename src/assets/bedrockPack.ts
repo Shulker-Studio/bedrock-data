@@ -851,6 +851,36 @@ export class BedrockPack {
         rawId: string
     ): { zh_CN: string | null; zh_TW: string | null; en_US: string | null } {
         const id = stripMcPrefix(rawId);
+
+        // Music discs (`music_disc_<track>`) & `disc_fragment_5` combine official `.name` + `.desc` keys in Bedrock `.lang`
+        if (kind === "item" && id.startsWith("music_disc_")) {
+            const track = id.slice("music_disc_".length);
+            const fmt = (map: Map<string, string>, isZh: boolean): string | null => {
+                const base = map.get("item.record.name");
+                const desc = map.get(`item.record_${track}.desc`);
+                if (base && desc) return isZh ? `${base}（${desc}）` : `${base} (${desc})`;
+                return desc ?? base ?? null;
+            };
+            return {
+                zh_CN: fmt(this.lang.zh_CN, true),
+                zh_TW: fmt(this.lang.zh_TW, true),
+                en_US: fmt(this.lang.en_US, false),
+            };
+        }
+        if (kind === "item" && id === "disc_fragment_5") {
+            const fmt = (map: Map<string, string>, isZh: boolean): string | null => {
+                const base = map.get("item.disc_fragment.name");
+                const desc = map.get("item.disc_fragment_5.desc");
+                if (base && desc) return isZh ? `${base}（${desc}）` : `${base} (${desc})`;
+                return base ?? null;
+            };
+            return {
+                zh_CN: fmt(this.lang.zh_CN, true),
+                zh_TW: fmt(this.lang.zh_TW, true),
+                en_US: fmt(this.lang.en_US, false),
+            };
+        }
+
         const candidates = this.buildLangKeyCandidates(kind, id);
 
         const lookup = (map: Map<string, string>): string | null => {
@@ -918,8 +948,9 @@ export class BedrockPack {
             };
             if (fenceLangMap[id]) add(fenceLangMap[id]);
 
-            // Stone variants
-            const stoneMap: Record<string, string> = {
+            // Stone, plant, mushroom, prismarine, purpur, infested & special block variants in Bedrock `.lang`
+            const blockLangMap: Record<string, string> = {
+                stone: "tile.stone.stone.name",
                 granite: "tile.stone.granite.name",
                 polished_granite: "tile.stone.graniteSmooth.name",
                 diorite: "tile.stone.diorite.name",
@@ -927,6 +958,34 @@ export class BedrockPack {
                 andesite: "tile.stone.andesite.name",
                 polished_andesite: "tile.stone.andesiteSmooth.name",
                 coarse_dirt: "tile.dirt.coarse.name",
+                sponge: "tile.sponge.dry.name",
+                wet_sponge: "tile.sponge.wet.name",
+                short_grass: "tile.tallgrass.grass.name",
+                fern: "tile.tallgrass.fern.name",
+                sunflower: "tile.double_plant.sunflower.name",
+                lilac: "tile.double_plant.syringa.name",
+                tall_grass: "tile.double_plant.grass.name",
+                large_fern: "tile.double_plant.fern.name",
+                rose_bush: "tile.double_plant.rose.name",
+                peony: "tile.double_plant.paeonia.name",
+                seagrass: "tile.seagrass.seagrass.name",
+                crimson_roots: "tile.crimson_roots.crimsonRoots.name",
+                warped_roots: "tile.warped_roots.warpedRoots.name",
+                prismarine: "tile.prismarine.rough.name",
+                prismarine_bricks: "tile.prismarine.bricks.name",
+                dark_prismarine: "tile.prismarine.dark.name",
+                sea_lantern: "tile.seaLantern.name",
+                purpur_block: "tile.purpur_block.default.name",
+                purpur_pillar: "tile.purpur_block.lines.name",
+                brown_mushroom_block: "tile.brown_mushroom_block.cap.name",
+                mushroom_stem: "tile.brown_mushroom_block.stem.name",
+                trip_wire: "tile.tripWire.name",
+                infested_stone: "tile.monster_egg.stone.name",
+                infested_cobblestone: "tile.monster_egg.cobble.name",
+                infested_stone_bricks: "tile.monster_egg.brick.name",
+                infested_mossy_stone_bricks: "tile.monster_egg.mossybrick.name",
+                infested_cracked_stone_bricks: "tile.monster_egg.crackedbrick.name",
+                infested_chiseled_stone_bricks: "tile.monster_egg.chiseledbrick.name",
                 chiseled_stone_bricks: "tile.stonebrick.chiseled.name",
                 mossy_stone_bricks: "tile.stonebrick.mossy.name",
                 cracked_stone_bricks: "tile.stonebrick.cracked.name",
@@ -943,7 +1002,13 @@ export class BedrockPack {
                 chipped_anvil: "tile.anvil.slightlyDamaged.name",
                 damaged_anvil: "tile.anvil.veryDamaged.name",
             };
-            if (stoneMap[id]) add(stoneMap[id]);
+            if (blockLangMap[id]) add(blockLangMap[id]);
+
+            // Stripped legacy wood blocks (`stripped_<wood>_wood` -> `tile.wood.stripped.<wood>.name`)
+            const strippedWoodMatch = id.match(/^stripped_(oak|spruce|birch|jungle|acacia|dark_oak)_wood$/);
+            if (strippedWoodMatch) {
+                add(`tile.wood.stripped.${strippedWoodMatch[1]}.name`);
+            }
 
             // Corals
             const coralColorMap: Record<string, string> = {
@@ -981,7 +1046,10 @@ export class BedrockPack {
                 if (base === "concrete_powder") add(`tile.concretePowder.${beColor}.name`);
                 if (base === "stained_glass") add(`tile.stained_glass.${beColor}.name`);
                 if (base === "stained_glass_pane") add(`tile.stained_glass_pane.${beColor}.name`);
-                if (base === "glazed_terracotta") add(`tile.glazedTerracotta.${beColor}.name`);
+                if (base === "glazed_terracotta") {
+                    add(`tile.glazedTerracotta.${color}.name`);
+                    add(`tile.glazedTerracotta.${beColor}.name`);
+                }
                 if (base === "shulker_box") {
                     add(`tile.shulkerBox${bePascalColor}.name`);
                     add(`tile.shulkerBox${pascalColor}.name`);
@@ -1010,16 +1078,42 @@ export class BedrockPack {
                 if (base === "slab" || base === "double_slab") add(`tile.wooden_slab.${beWood}.name`);
                 if (base === "fence") add(`tile.fence.${beWood}.name`);
             }
-            // Slabs & walls under stone_slab / cobblestone_wall
+            // Slabs & double slabs under stone_slab / double_stone_slab (1..4)
             if (id.endsWith("_slab") || id.endsWith("_double_slab")) {
+                const isDouble = id.endsWith("_double_slab");
                 const mat = id.replace(/_(double_)?slab$/, "");
+                const slabSpecials: Record<string, [string, string]> = {
+                    smooth_stone: ["stone_slab", "stone"],
+                    sandstone: ["stone_slab", "sand"],
+                    cobblestone: ["stone_slab", "cobble"],
+                    brick: ["stone_slab", "brick"],
+                    stone_brick: ["stone_slab", "smoothStoneBrick"],
+                    prismarine: ["stone_slab2", "prismarine.rough"],
+                    dark_prismarine: ["stone_slab2", "prismarine.dark"],
+                    prismarine_brick: ["stone_slab2", "prismarine.bricks"],
+                    smooth_sandstone: ["stone_slab2", "sandstone.smooth"],
+                    end_stone_brick: ["stone_slab3", "end_brick"],
+                    smooth_red_sandstone: ["stone_slab3", "red_sandstone.smooth"],
+                    polished_andesite: ["stone_slab3", "andesite.smooth"],
+                    polished_diorite: ["stone_slab3", "diorite.smooth"],
+                    polished_granite: ["stone_slab3", "granite.smooth"],
+                    normal_stone: ["stone_slab4", "stone"],
+                };
+                const sp = slabSpecials[mat];
+                if (sp) {
+                    if (isDouble) add(`tile.double_${sp[0]}.${sp[1]}.name`);
+                    add(`tile.${sp[0]}.${sp[1]}.name`);
+                }
+                if (isDouble) {
+                    add(`tile.double_stone_slab.${mat}.name`);
+                    add(`tile.double_stone_slab2.${mat}.name`);
+                    add(`tile.double_stone_slab3.${mat}.name`);
+                    add(`tile.double_stone_slab4.${mat}.name`);
+                }
                 add(`tile.stone_slab.${mat}.name`);
                 add(`tile.stone_slab2.${mat}.name`);
                 add(`tile.stone_slab3.${mat}.name`);
                 add(`tile.stone_slab4.${mat}.name`);
-                if (mat === "cobblestone") add("tile.stone_slab.cobble.name");
-                if (mat === "brick") add("tile.stone_slab.brick.name");
-                if (mat === "stone_brick") add("tile.stone_slab.smoothStoneBrick.name");
             }
             if (id.endsWith("_wall")) {
                 const mat = id.replace(/_wall$/, "");
@@ -1027,11 +1121,11 @@ export class BedrockPack {
                 if (mat === "cobblestone") add("tile.cobblestone_wall.normal.name");
                 if (mat === "mossy_cobblestone") add("tile.cobblestone_wall.mossy.name");
                 if (mat === "stone_brick") add("tile.cobblestone_wall.stone_brick.name");
+                if (mat === "end_stone_brick") add("tile.cobblestone_wall.end_brick.name");
             }
             if (id === "grass_block") add("tile.grass.name");
             if (id === "border_block") add("tile.border_block.name");
-            if (id === "undyed_shulker_box") add("tile.undyed_shulker_box.name");
-            if (id === "shulker_box") {
+            if (id === "undyed_shulker_box" || id === "shulker_box") {
                 add("tile.undyed_shulker_box.name");
                 add("tile.shulkerBox.name");
                 add("container.shulkerbox");
@@ -1051,15 +1145,74 @@ export class BedrockPack {
             }
         } else if (kind === "item") {
             add(`item.${id}.name`);
+            // Bundles (`item.bundle`, `item.<color>_bundle`) omit `.name` in Bedrock `.lang`
+            add(`item.${id}`);
+
+            // Official Bedrock legacy / camelCase item `.lang` key mappings
+            const itemLangMap: Record<string, string[]> = {
+                enchanted_golden_apple: ["item.appleEnchanted.name"],
+                totem_of_undying: ["item.totem.name"],
+                turtle_scute: ["item.turtle_shell_piece.name"],
+                lodestone_compass: ["item.lodestonecompass.name"],
+                firework_rocket: ["item.fireworks.name", "entity.fireworks_rocket.name"],
+                firework_star: ["item.fireworksCharge.name"],
+                fire_charge: ["item.fireball.name"],
+                nether_star: ["item.netherStar.name"],
+                carrot_on_a_stick: ["item.carrotOnAStick.name"],
+                empty_map: ["item.emptyMap.name"],
+                filled_map: ["item.map.name"],
+                sugar_cane: ["item.reeds.name"],
+                melon_slice: ["item.melon.name"],
+                glistering_melon_slice: ["item.speckled_melon.name"],
+                popped_chorus_fruit: ["item.chorus_fruit_popped.name"],
+                mutton: ["item.muttonRaw.name"],
+                cooked_mutton: ["item.muttonCooked.name"],
+                cod: ["item.fish.name", "entity.cod.name"],
+                cooked_cod: ["item.cooked_fish.name"],
+                tropical_fish: ["item.clownfish.name", "entity.tropicalfish.name"],
+                leather_horse_armor: ["item.horsearmorleather.name"],
+                iron_horse_armor: ["item.horsearmoriron.name"],
+                golden_horse_armor: ["item.horsearmorgold.name"],
+                diamond_horse_armor: ["item.horsearmordiamond.name"],
+                oak_sign: ["item.sign.name"],
+                dark_oak_sign: ["item.darkoak_sign.name"],
+                bamboo_raft: ["item.boat.bamboo.name"],
+                bamboo_chest_raft: ["item.chest_boat.bamboo.name", "entity.chest_raft.name"],
+                banner: ["tile.standing_banner.name"],
+                potion: ["entity.splash_potion.name"],
+                lingering_potion: ["entity.lingering_potion.name"],
+                bone_meal: ["item.dye.white.name"],
+                cocoa_beans: ["item.dye.brown.name"],
+                ink_sac: ["item.dye.black.name"],
+                lapis_lazuli: ["item.dye.blue.name"],
+                water_bucket: ["item.bucketWater.name"],
+                lava_bucket: ["item.bucketLava.name"],
+                milk_bucket: ["item.milk.name"],
+                powder_snow_bucket: ["item.bucketPowderSnow.name"],
+                cod_bucket: ["item.bucketFish.name"],
+                salmon_bucket: ["item.bucketSalmon.name"],
+                tropical_fish_bucket: ["item.bucketTropical.name"],
+                pufferfish_bucket: ["item.bucketPuffer.name"],
+                axolotl_bucket: ["item.bucketAxolotl.name"],
+                tadpole_bucket: ["item.bucketTadpole.name"],
+                sulfur_cube_bucket: ["item.bucketSulfurCube.name"],
+            };
+            if (itemLangMap[id]) {
+                for (const k of itemLangMap[id]) add(k);
+            }
+
             if (id.endsWith("_spawn_egg")) {
                 const mob = id.replace(/_spawn_egg$/, "");
                 add(`item.spawn_egg.entity.${mob}.name`);
-                if (mob === "zombie_pigman") add("item.spawn_egg.entity.zombie_pigman.name");
-                if (mob === "zombified_piglin") add("item.spawn_egg.entity.zombie_pigman.name");
+                if (mob === "zombie_pigman" || mob === "zombified_piglin") add("item.spawn_egg.entity.zombie_pigman.name");
+                if (mob === "evoker") add("item.spawn_egg.entity.evocation_illager.name");
+                if (mob === "tropical_fish") add("item.spawn_egg.entity.tropicalfish.name");
             }
             if (id.endsWith("_dye")) {
                 const color = id.replace(/_dye$/, "");
                 const beColor = color === "light_gray" ? "silver" : color === "light_blue" ? "lightBlue" : color;
+                // Prefer `*_new.name` so black/brown/blue/white_dye map to Black/Brown/Blue/White Dye instead of Ink Sac/Cocoa/Lapis/Bone Meal
+                add(`item.dye.${beColor}_new.name`);
                 add(`item.dye.${beColor}.name`);
                 add(`item.dye.${color}.name`);
             }

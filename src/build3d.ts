@@ -7,6 +7,7 @@ import {
     stripMcPrefix,
 } from "./assets/bedrockPack.ts";
 import { ensureOfficialAssets } from "./assets/downloadAssets.ts";
+import { buildBedrockRecipes } from "./assets/bedrockRecipes.ts";
 import { exportCssOverlays, exportTrims3dAssets, type OverlayManifest } from "./assets/cssOverlays.ts";
 import { buildResolveMap, EXTRA_VARIANT_ITEMS, isExtraVariantItem } from "./assets/legacyItemMap.ts";
 import { buildAllLocaleDataValueDocs } from "./assets/vanillaMetadata.ts";
@@ -148,7 +149,7 @@ function adjustDisplayGuiForBlock(id: string, displayGui?: ModelDisplayTransform
             scale: [1.05, 1.05, 1.05],
         };
     }
-    if (clean === "lantern" || clean === "soul_lantern" || clean.endsWith("_lantern")) {
+    if (clean !== "sea_lantern" && (clean === "lantern" || clean === "soul_lantern" || clean.endsWith("_lantern"))) {
         return {
             rotation: [26, 225, 0],
             translation: [0, 1.8, 0],
@@ -623,6 +624,7 @@ async function main(): Promise<void> {
     let bedrockDir = opts.bedrockDir;
     let javaDir = opts.javaDir;
     let metaDir = opts.metaDir;
+    let recipesDir: string | undefined;
     let bedrockVersion = "local";
     let javaVersion = "local";
 
@@ -633,10 +635,15 @@ async function main(): Promise<void> {
         });
         bedrockDir = prepared.bedrockResourcePackDir;
         metaDir = prepared.bedrockMetaDir;
+        recipesDir = prepared.bedrockRecipesDir;
         javaDir = prepared.javaAssetsDir;
         bedrockVersion = prepared.bedrockVersion;
         javaVersion = prepared.javaVersion;
     } else if (metaDir) {
+        const autoRecipesDir = path.join(metaDir, "..", "..", "behavior_pack", "recipes");
+        if (fs.existsSync(autoRecipesDir)) {
+            recipesDir = autoRecipesDir;
+        }
         for (const cand of [path.join(metaDir, "version.json"), path.join(metaDir, "..", "..", "version.json")]) {
             if (fs.existsSync(cand)) {
                 try {
@@ -1123,8 +1130,16 @@ async function main(): Promise<void> {
             overlays: overlaysManifest,
         });
         fs.writeFileSync(path.join(opts.outDir, "resolve-map.json"), JSON.stringify(resolveMap), "utf8");
+        const recipesBundle = recipesDir ? buildBedrockRecipes(recipesDir, bedrockVersion) : null;
+        if (recipesBundle && recipesBundle.totalRecipes > 0) {
+            fs.writeFileSync(path.join(opts.outDir, "recipes.json"), JSON.stringify(recipesBundle), "utf8");
+            console.log(
+                `Exported Bedrock recipes.json: ${recipesBundle.totalRecipes} recipes across ${recipesBundle.outputCount} outputs`
+            );
+        }
         fs.copyFileSync(new URL("./assets/resolverClient.js", import.meta.url), path.join(opts.outDir, "resolver.js"));
         fs.copyFileSync(new URL("./assets/durability.js", import.meta.url), path.join(opts.outDir, "durability.js"));
+        fs.copyFileSync(new URL("./assets/mcUi.js", import.meta.url), path.join(opts.outDir, "mc-ui.js"));
 
         const metaSummary = {
             generatedAt: report.generatedAt,
@@ -1136,9 +1151,11 @@ async function main(): Promise<void> {
             imageDirs: imageDirsMap,
             locales: Object.keys(docs),
             resolveMap: "resolve-map.json",
+            recipesFile: recipesBundle && recipesBundle.totalRecipes > 0 ? "recipes.json" : undefined,
             resolverScript: "resolver.js",
             durabilityScript: "durability.js",
             overlaysCss: "mc-overlays.css",
+            uiScript: "mc-ui.js",
             counts: {
                 block: docs.zh_CN.block.length,
                 item: docs.zh_CN.item.length,
@@ -1148,6 +1165,7 @@ async function main(): Promise<void> {
                 enchant: docs.zh_CN.enchant.length,
                 potionAux: resolveMap.potions.length,
                 itemVariants: EXTRA_VARIANT_ITEMS.length,
+                recipes: recipesBundle?.totalRecipes ?? 0,
             },
             renderedIcons: {
                 root: rootIconIds.size,

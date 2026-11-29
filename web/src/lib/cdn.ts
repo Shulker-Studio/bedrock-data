@@ -1,0 +1,283 @@
+export const DEFAULT_REPO = "Shulker-Studio/bedrock-data";
+
+export type CdnSourceKey = "jsdmirror" | "onmicrosoft" | "gcore" | "fastly" | "jsdelivr" | "raw";
+export type LocaleKey = "zh_CN" | "zh_TW" | "en_US";
+export type IconSize = "48" | "64" | "128" | "256";
+
+export const CDN_SOURCES: Record<CdnSourceKey, { label: string; build: (repo: string, ref: string) => string }> = {
+  jsdmirror: { label: "JSDMirror (国内加速)", build: (r, ref) => `https://cdn.jsdmirror.com/gh/${r}@${encodeURIComponent(ref)}` },
+  onmicrosoft: { label: "渺软 CDN (国内公益)", build: (r, ref) => `https://jsd.onmicrosoft.cn/gh/${r}@${encodeURIComponent(ref)}` },
+  gcore: { label: "jsDelivr (Gcore)", build: (r, ref) => `https://gcore.jsdelivr.net/gh/${r}@${encodeURIComponent(ref)}` },
+  fastly: { label: "jsDelivr (Fastly)", build: (r, ref) => `https://fastly.jsdelivr.net/gh/${r}@${encodeURIComponent(ref)}` },
+  jsdelivr: { label: "jsDelivr (官方)", build: (r, ref) => `https://cdn.jsdelivr.net/gh/${r}@${encodeURIComponent(ref)}` },
+  raw: { label: "GitHub Raw (直连)", build: (r, ref) => `https://raw.githubusercontent.com/${r}/${encodeURIComponent(ref)}` },
+};
+
+export const FALLBACK_ORDER: CdnSourceKey[] = ["jsdmirror", "gcore", "jsdelivr", "onmicrosoft", "fastly", "raw"];
+
+export function getUrlParams(): URLSearchParams {
+  return new URLSearchParams(location.search);
+}
+
+export function detectRepo(params = getUrlParams()): string {
+  const fromParam = params.get("repo");
+  if (fromParam) return fromParam;
+  if (location.hostname.endsWith(".github.io")) {
+    const owner = location.hostname.replace(/\.github\.io$/, "");
+    const seg = location.pathname.split("/").filter(Boolean)[0];
+    if (owner && seg) return `${owner}/${seg}`;
+  }
+  return DEFAULT_REPO;
+}
+
+export function buildCdnBaseUrl(repo: string, ref: string, source: CdnSourceKey = "jsdmirror", customBase = ""): string {
+  if (customBase) return customBase.replace(/\/+$/, "");
+  return (CDN_SOURCES[source] || CDN_SOURCES.jsdmirror).build(repo, ref);
+}
+
+export function resolveUiBaseUrl(repo: string, source: CdnSourceKey = "jsdmirror", customBase = ""): string {
+  if (customBase) return customBase.replace(/\/+$/, "");
+  return buildCdnBaseUrl(repo, "data", source, "");
+}
+
+export function buildPreservedQuery(overrides: Record<string, string | null | undefined> = {}, params = getUrlParams()): string {
+  const next = new URLSearchParams();
+  for (const k of ["base", "repo", "ref", "source", "locale", "size"]) {
+    if (params.has(k)) next.set(k, params.get(k)!);
+  }
+  for (const [k, v] of Object.entries(overrides)) {
+    if (v === null || v === undefined || v === "") next.delete(k);
+    else next.set(k, v);
+  }
+  const qs = next.toString();
+  return qs ? `?${qs}` : "";
+}
+
+export async function fetchJsonStrict<T = any>(url: string, timeoutMs = 8000): Promise<T> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${url}`);
+    return (await res.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function fetchJsonOptional<T = any>(url: string, timeoutMs = 6000): Promise<T | null> {
+  try {
+    return await fetchJsonStrict<T>(url, timeoutMs);
+  } catch {
+    return null;
+  }
+}
+
+export async function loadWithFallback<T>(opts: {
+  repo: string;
+  ref: string;
+  source: CdnSourceKey;
+  customBase?: string;
+  loader: (base: string, source: CdnSourceKey) => Promise<T | null>;
+}): Promise<{ base: string; source: CdnSourceKey; result: T }> {
+  const sources: CdnSourceKey[] = opts.customBase
+    ? [opts.source]
+    : [opts.source, ...FALLBACK_ORDER.filter((s) => s !== opts.source)];
+  let lastErr: unknown = null;
+  for (const src of sources) {
+    const base = buildCdnBaseUrl(opts.repo, opts.ref, src, opts.customBase || "");
+    try {
+      const result = await opts.loader(base, src);
+      if (result !== null && result !== undefined) {
+        return { base, source: src, result };
+      }
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error("All CDN sources failed");
+}
+
+export async function fetchRepoTags(repo: string, currentRef: string): Promise<string[]> {
+  const baseSet = new Set<string>(["data"]);
+  if (currentRef) baseSet.add(currentRef);
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/tags?per_page=30`);
+    if (!res.ok) return [...baseSet];
+    const tags = await res.json();
+    if (!Array.isArray(tags)) return [...baseSet];
+    for (const t of tags) {
+      if (t?.name) baseSet.add(t.name);
+    }
+    return [...baseSet];
+  } catch {
+    return [...baseSet];
+  }
+}
+
+export function formatHex(hex?: string): string {
+  if (!hex) return "";
+  const s = String(hex).trim();
+  return s.startsWith("-") ? `-0x${s.slice(1)}` : `0x${s}`;
+}
+
+export function formatInt16Hex(id?: string | number): string {
+  const n = Number(id);
+  if (!Number.isInteger(n) || n >= 0) return "";
+  return "0x" + (n & 0xffff).toString(16).toUpperCase().padStart(4, "0");
+}
+
+export interface ResolveIndex {
+  map: any;
+  icons: Set<string>;
+  blocks: Set<string>;
+  entities: Set<string>;
+}
+
+export interface LegacyResolveHit {
+  category: "item" | "block" | "entity";
+  target: string;
+  via: string;
+  input: string;
+  cleanId: string;
+  dataKey: string;
+}
+
+export interface LegacyRef {
+  /** Legacy ID without namespace prefix, e.g. `wool` or `totem` */
+  id: string;
+  /** Optional legacy aux/data value, e.g. `"14"` */
+  data?: string;
+  /** Compact display & copy string, e.g. `wool:14` or `totem` */
+  label: string;
+}
+
+const POTION_LEGACY_PARENTS = new Set([
+  "potion",
+  "splash_potion",
+  "lingering_potion",
+  "arrow",
+  "tipped_arrow",
+]);
+
+/**
+ * Builds a reverse lookup from flattened Bedrock namespace (e.g. `red_wool`, `bone_meal`, `totem_of_undying`)
+ * to all of its legacy Bedrock IDs and `id:data` values from `resolve-map.json`.
+ */
+export function buildLegacyReverseIndex(resolveMap: any): Map<string, LegacyRef[]> {
+  const rev = new Map<string, LegacyRef[]>();
+  if (!resolveMap) return rev;
+
+  const push = (target: string, ref: LegacyRef) => {
+    let list = rev.get(target);
+    if (!list) {
+      list = [];
+      rev.set(target, list);
+    }
+    if (!list.some((x) => x.label === ref.label)) {
+      list.push(ref);
+    }
+  };
+
+  // 1. Legacy `id:data` pairs from `resolveMap.aux`
+  const auxParents = new Set<string>();
+  for (const [parent, dvMap] of Object.entries<Record<string, string>>(resolveMap.aux || {})) {
+    auxParents.add(parent);
+    if (POTION_LEGACY_PARENTS.has(parent)) continue;
+    for (const [dv, target] of Object.entries(dvMap || {})) {
+      if (!target || target === parent) continue;
+      push(target, { id: parent, data: dv, label: `${parent}:${dv}` });
+    }
+  }
+
+  // 2. Direct legacy renamed IDs from `resolveMap.aliases` (skip parents already listed as `parent:0` in aux)
+  for (const [alias, target] of Object.entries<string>(resolveMap.aliases || {})) {
+    if (!target || alias === target || auxParents.has(alias)) continue;
+    push(target, { id: alias, label: alias });
+  }
+
+  return rev;
+}
+
+export function resolveLegacyQuery(idx: ResolveIndex | null, rawQuery: string): LegacyResolveHit | null {
+  if (!idx || !rawQuery) return null;
+  let clean = rawQuery.trim().toLowerCase().replace(/^minecraft:/, "");
+  let dataKey: string | null = null;
+  const m = clean.match(/^([a-z0-9_]+)[:\s]+(-?\d+)$/);
+  if (m) {
+    clean = m[1];
+    dataKey = m[2];
+  } else if (!/^[a-z0-9_]+$/.test(clean)) {
+    return null;
+  }
+  const { map, icons, blocks, entities } = idx;
+  const pick = (cand?: string): { category: "item" | "block" | "entity"; target: string } | null => {
+    if (!cand) return null;
+    if (icons.has(cand)) return { category: "item", target: cand };
+    if (blocks.has(cand)) return { category: "block", target: cand };
+    if (entities.has(cand)) return { category: "entity", target: cand };
+    return null;
+  };
+  let hit: { category: "item" | "block" | "entity"; target: string } | null = null;
+  let via = "";
+  if (dataKey !== null) {
+    const auxTarget = map.aux?.[clean]?.[dataKey] || map.aux?.[map.aliases?.[clean]]?.[dataKey];
+    if (auxTarget) {
+      hit = pick(auxTarget) || pick(map.aliases?.[auxTarget]);
+      via = `旧版/数据值映射 (${clean}:${dataKey})`;
+    }
+    if (!hit) {
+      hit = pick(clean) || pick(map.aliases?.[clean]);
+      if (hit) via = `忽略数据值回退 (${clean}:${dataKey})`;
+    }
+  } else if (map.aliases?.[clean]) {
+    hit = pick(map.aliases[clean]);
+    via = `旧版改名别名 (${clean} → ${map.aliases[clean]})`;
+  }
+  if (!hit) return null;
+  return { ...hit, via, input: rawQuery.trim(), cleanId: clean, dataKey: dataKey ?? "0" };
+}
+
+export function iconUrlFor(
+  base: string,
+  meta: any,
+  resolveIndex: ResolveIndex | null,
+  cat: "item" | "block" | "entity",
+  ns: string,
+  size: IconSize = "128"
+): string {
+  const dir = meta?.imageDirs?.[size] || `images_${size}`;
+  const enc = encodeURIComponent(ns);
+  const b = base.replace(/\/+$/, "");
+  if (cat === "entity") return `${b}/${dir}/entity/${enc}.png`;
+  if (cat === "block" && resolveIndex?.blocks.has(ns)) return `${b}/${dir}/block/${enc}.png`;
+  return `${b}/${dir}/${enc}.png`;
+}
+
+export function effectIconUrlFor(uiBase: string, resolveMap: any, ns: string): string {
+  const ui = resolveMap?.overlays?.ui;
+  if (!ui) return "";
+  const canonical = ui.effectAliases?.[ns] || ns;
+  if (!Array.isArray(ui.effects) || !ui.effects.includes(canonical)) return "";
+  return `${uiBase.replace(/\/+$/, "")}/${ui.effectsDir}/${encodeURIComponent(canonical)}.png`;
+}
+
+export function buildGithubIssueUrl(
+  repo: string,
+  opts: { title: string; body: string; labels?: string[] }
+): string {
+  const u = new URL(`https://github.com/${repo}/issues/new`);
+  if (opts.title) u.searchParams.set("title", opts.title);
+  if (opts.body) u.searchParams.set("body", opts.body);
+  if (opts.labels && opts.labels.length > 0) u.searchParams.set("labels", opts.labels.join(","));
+  return u.toString();
+}
+
+export async function copyText(text: string, onToast?: (msg: string) => void): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+    onToast?.(`已复制: ${text.length > 52 ? text.slice(0, 52) + "..." : text}`);
+  } catch {
+    onToast?.(text.slice(0, 80));
+  }
+}

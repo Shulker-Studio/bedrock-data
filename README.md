@@ -12,9 +12,9 @@
 | 分支 / Tag | 定位 | 内容 |
 | --- | --- | --- |
 | **`main`** | 纯生成器源码 | `src/`（Node.js 22.18+ 原生 TypeScript 渲染管线）、`web/`（静态预览页源码）、`scripts/`（CI 脚本）、`.github/workflows/` |
-| **`data`** | 纯资源产物分支 | `zh_CN.json`、`zh_TW.json`、`en_US.json`、`meta.json`、`resolve-map.json`、`resolver.js`、`mc-overlays.css`、`overlays/`（附魔/纹饰/旗帜纯 CSS 叠加素材）、`render-hashes.json` 及四档分辨率图标目录（`images_256/` ~ `images_48/`） |
+| **`data`** | 纯资源产物分支 | `zh_CN.json`、`zh_TW.json`、`en_US.json`、`meta.json`、`resolve-map.json`、`resolver.js`、`durability.js`、`mc-overlays.css`、`mc-ui.js`（原生 Web Components 组件库）、`overlays/`（附魔/纹饰/旗帜/UI 纯 CSS 叠加素材）、`render-hashes.json` 及四档分辨率图标目录（`images_256/` ~ `images_48/`） |
 | **`v*` Tag** | 版本快照 | 所有版本标签（如 `v1.26.60`）均直接打在 `data` 分支对应提交上，不额外发布 GitHub Release |
-| **`gh-pages`** | 在线预览分支 | 包含 `index.html`（数据总览）、`trims.html`（盔甲纹饰 3D 预览）、`banner.html`（旗帜工坊）、`codec.js`（网页 URL 参数编解码）与 `.nojekyll`，打开时实时从 `data` 分支或所选 `v*` Tag 读取资源 |
+| **`gh-pages`** | 在线预览分支 | 基于 Vite + React + TypeScript 构建的经典 Minecraft Classic 风格多页站点，分为三大板块：**数据图鉴**（`index.html`，物品/药水/方块/实体/状态效果/魔咒/生物群系）、**工坊**（`trims.html` Three.js 3D 盔甲与旗帜盾试衣间、`banner.html` 旗帜工坊）与**开发者**（`dev.html`，`mc-ui.js` 1:1 原版 UI 组件展厅、109 张 UI 贴图库、ID 解析与耐久调试台、CDN 镜像下载），全站桌面与移动端视觉统一，并保留 `codec.js` 与 `?embed=1` 嵌入模式 |
 
 ---
 
@@ -87,6 +87,9 @@
 | 版本元信息 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/meta.json` |
 | 旧版 ID / 数据值映射表 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/resolve-map.json` |
 | 零依赖 JS 解析脚本（ESM） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/resolver.js` |
+| 零依赖耐久计算脚本（ESM） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/durability.js` |
+| 原生基岩版 UI 组件库（ESM） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/mc-ui.js` |
+| 纯 CSS 叠加与 UI 样式表 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/mc-overlays.css` |
 | 通用物品 / 方块图标（直接按命名空间） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/images_128/grass_block.png` |
 | 药水变体图标 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/images_128/potion_wind_charged.png` |
 | 差异 3D 放置态方块（如门/火把/蜡烛等） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/images_128/block/oak_door.png` |
@@ -187,6 +190,27 @@ const layers = bedrock.bannerLayers([
 ]);
 ```
 
+### 原生基岩版 Classic UI 组件库（`mc-ui.js`）
+
+`data` 分支同时发布了零依赖、Light DOM 原生 Web Components 组件库 **`mc-ui.js`**，开箱提供 9 个组件：`<mc-slot>`、`<mc-grid>`、`<mc-tooltip>`、`<mc-inventory>`、`<mc-chest>`、`<mc-workstation>`（11 种操作台）、`<mc-book>`、`<mc-hud>`、`<mc-hotbar-nav>`：
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/mc-overlays.css" />
+<script type="module" src="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/mc-ui.js"></script>
+
+<!-- 单个槽位（支持纹饰、附魔流光、自动耐久条、堆叠数） -->
+<mc-slot item="netherite_sword" damage="320" enchanted></mc-slot>
+<mc-slot item="netherite_chestplate" trim="chestplate_gold" enchanted></mc-slot>
+
+<!-- 容器、11 种工作台、书与笔、HUD 状态条 -->
+<mc-chest kind="double"></mc-chest>
+<mc-workstation kind="brewing"></mc-workstation>
+<mc-book mode="read"></mc-book>
+<mc-hud kind="full"></mc-hud>
+```
+
+> 可在在线预览站点的「原版 UI 组件展厅」中实时预览各组件并一键复制 HTML 代码；盔甲纹饰 3D 试衣间（`trims.html`）的 `?t=` 编码现已向后兼容扩展副手字段（`o`：盾牌 / 图腾 / 3D 旗帜盾，`ob`：可选旗帜编码）。
+
 ### 2. GitHub Raw（备用源，实时无 CDN 缓存延迟）
 
 - JSON：`https://raw.githubusercontent.com/Shulker-Studio/bedrock-data/<ref>/zh_CN.json`
@@ -266,7 +290,9 @@ console.log(data.block[0], iconUrl("grass_block", 128));
 ```bash
 npm ci
 npm run typecheck
-npm run generate
+npm run generate      # 生成 data-dist/ 图标与 JSON 数据
+npm run dev:web       # 启动 Vite 热更新预览服务（自动挂载 /data）
+npm run build:web     # 构建前端多页站点到 site-dist/
 ```
 
 常用参数示例（输出目录默认 `./data-dist/`，已加入 `.gitignore`）：

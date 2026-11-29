@@ -1,0 +1,795 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { CREATIVE_CATEGORIES, classifyCreativeCategory, configureMcUi } from "../../../src/assets/mcUi.js";
+import { ClassicShell } from "../components/ClassicShell";
+import { CopyCode } from "../components/CopyCode";
+import { type CatalogEntry, ItemDetailModal, type RecipesBundle } from "../components/ItemDetailModal";
+import { PotionDetailModal } from "../components/PotionDetailModal";
+import { POTION_RECIPES } from "../lib/potionRecipes";
+import {
+  type IconSize,
+  type LocaleKey,
+  type ResolveIndex,
+  buildLegacyReverseIndex,
+  buildPreservedQuery,
+  copyText,
+  effectIconUrlFor,
+  fetchJsonOptional,
+  fetchJsonStrict,
+  formatHex,
+  formatInt16Hex,
+  getUrlParams,
+  iconUrlFor,
+  loadWithFallback,
+  resolveLegacyQuery,
+  resolveUiBaseUrl,
+} from "../lib/cdn";
+import { useSiteSettings, useToast } from "../lib/useSite";
+
+type CatalogTab = "item" | "potion" | "block" | "entity" | "effect" | "enchant" | "biome";
+
+interface HoverTipState {
+  title: string;
+  ns: string;
+  idText: string;
+  legacyText?: string;
+  x: number;
+  y: number;
+}
+
+const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+
+export function CatalogPage() {
+  const { settings, updateSettings } = useSiteSettings();
+  const { toastMsg, showToast } = useToast();
+
+  const initialCat = (() => {
+    const raw = getUrlParams().get("cat") || "item";
+    if (raw === "ui") {
+      // Redirect legacy ?cat=ui links cleanly to dev.html
+      location.replace(`./dev.html${buildPreservedQuery({ cat: null })}`);
+      return "item";
+    }
+    return (["item", "potion", "block", "entity", "effect", "enchant", "biome"].includes(raw)
+      ? raw
+      : "item") as CatalogTab;
+  })();
+
+  const [tab, setTab] = useState<CatalogTab>(initialCat);
+  const [query, setQuery] = useState("");
+  const [viewMode, setViewMode] = useState<"card" | "slot">("card");
+  const [blockFilter, setBlockFilter] = useState<"all" | "distinct">("all");
+  const [creativeCat, setCreativeCat] = useState<"all" | "construction" | "nature" | "equipment" | "items">("all");
+  const [limit, setLimit] = useState(240);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [meta, setMeta] = useState<any>(null);
+  const [resolveMap, setResolveMap] = useState<any>(null);
+  const [recipesData, setRecipesData] = useState<RecipesBundle | null>(null);
+  const [resolveIndex, setResolveIndex] = useState<ResolveIndex | null>(null);
+  const [docs, setDocs] = useState<Record<LocaleKey, any>>({ zh_CN: null, zh_TW: null, en_US: null });
+
+  const [detailTarget, setDetailTarget] = useState<{ cat: "item" | "block" | "entity"; entry: CatalogEntry } | null>(null);
+  const [potionDetailAux, setPotionDetailAux] = useState<number | null>(null);
+  const [hoverTip, setHoverTip] = useState<HoverTipState | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError("");
+    loadWithFallback({
+      repo: settings.repo,
+      ref: settings.ref,
+      source: settings.source,
+      customBase: settings.customBase,
+      loader: async (base) => {
+        const [m, zhCN, zhTW, enUS, rmap, rec] = await Promise.all([
+          fetchJsonStrict(`${base}/meta.json`),
+          fetchJsonStrict(`${base}/zh_CN.json`),
+          fetchJsonStrict(`${base}/zh_TW.json`),
+          fetchJsonStrict(`${base}/en_US.json`),
+          fetchJsonOptional(`${base}/resolve-map.json`),
+          fetchJsonOptional(`${base}/recipes.json`),
+        ]);
+        return { m, zhCN, zhTW, enUS, rmap, rec };
+      },
+    })
+      .then(({ base, source, result }) => {
+        if (cancelled) return;
+        const uiBase = resolveUiBaseUrl(settings.repo, source, settings.customBase);
+        const rIdx: ResolveIndex | null = result.rmap
+          ? {
+              map: result.rmap,
+              icons: new Set(result.rmap.icons || []),
+              blocks: new Set(result.rmap.blocks || []),
+              entities: new Set(result.rmap.entities || []),
+            }
+          : null;
+
+        const nextDocs: Record<LocaleKey, any> = { zh_CN: null, zh_TW: null, en_US: null };
+        for (const [loc, doc] of [
+          ["zh_CN", result.zhCN],
+          ["zh_TW", result.zhTW],
+          ["en_US", result.enUS],
+        ] as const) {
+          const byCat: Record<string, Map<string, CatalogEntry>> = {};
+          for (const k of ["item", "block", "entity", "effect", "enchant", "biome"]) {
+            byCat[k] = new Map((doc[k] || []).map((x: CatalogEntry) => [x.namespace, x]));
+          }
+          nextDocs[loc] = { ...doc, __byCat: byCat };
+        }
+
+        setMeta(result.m);
+        setResolveMap(result.rmap);
+        setRecipesData(result.rec || null);
+        setResolveIndex(rIdx);
+        setDocs(nextDocs);
+        configureMcUi({
+          baseUrl: base,
+          uiBaseUrl: uiBase,
+          size: settings.size,
+          imageDirs: result.m?.imageDirs,
+          resolveIndex: rIdx,
+          effectAliases: result.rmap?.overlays?.ui?.effectAliases || {},
+          effects: result.rmap?.overlays?.ui?.effects || null,
+          creativeItems: (result.zhCN?.item || []).map((x: CatalogEntry) => x.namespace),
+          recipes: result.rec || null,
+        });
+        const ver = result.m?.bedrockVersion && result.m.bedrockVersion !== "local"
+          ? `Bedrock ${result.m.bedrockVersion}`
+          : settings.ref;
+        updateSettings({ dataBase: base, uiBase, source, versionText: ver });
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(String(err?.message || err));
+        updateSettings({ versionText: "加载失败" });
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [settings.repo, settings.ref, settings.source, settings.customBase]);
+
+  const switchTab = (next: CatalogTab) => {
+    setTab(next);
+    setLimit(240);
+    setHoverTip(null);
+    const u = new URL(location.href);
+    if (next === "item") u.searchParams.delete("cat");
+    else u.searchParams.set("cat", next);
+    history.replaceState(null, "", u.pathname + u.search);
+  };
+
+  const legacyHit = useMemo(() => resolveLegacyQuery(resolveIndex, query), [resolveIndex, query]);
+  const legacyReverse = useMemo(() => buildLegacyReverseIndex(resolveMap), [resolveMap]);
+
+  const activeDoc = docs[settings.locale];
+
+  const counts = useMemo(
+    () => ({
+      item: activeDoc?.item?.length ?? 0,
+      potion: resolveMap?.potions?.length ?? 0,
+      block: activeDoc?.block?.length ?? 0,
+      entity: activeDoc?.entity?.length ?? 0,
+      effect: activeDoc?.effect?.length ?? 0,
+      enchant: activeDoc?.enchant?.length ?? 0,
+      biome: activeDoc?.biome?.length ?? 0,
+    }),
+    [activeDoc, resolveMap]
+  );
+
+  const creativeCounts = useMemo(() => {
+    const c: Record<string, number> = { all: 0, construction: 0, nature: 0, equipment: 0, items: 0 };
+    for (const it of (activeDoc?.item || []) as CatalogEntry[]) {
+      c.all++;
+      const k = classifyCreativeCategory(it.namespace);
+      c[k] = (c[k] || 0) + 1;
+    }
+    return c;
+  }, [activeDoc]);
+
+  const filteredItems = useMemo<CatalogEntry[]>(() => {
+    if (!activeDoc || tab === "potion") return [];
+    let list: CatalogEntry[] = activeDoc[tab] || [];
+    if (tab === "item" && creativeCat !== "all") {
+      list = list.filter((it) => classifyCreativeCategory(it.namespace) === creativeCat);
+    }
+    if (tab === "block" && blockFilter === "distinct" && resolveIndex) {
+      list = list.filter((it) => resolveIndex.blocks.has(it.namespace));
+    }
+    const q = query.trim().toLowerCase();
+    if (!q) return list;
+    const qClean = q.replace(/^minecraft:/, "");
+    return list.filter((it) => {
+      if ((it.namespace || "").toLowerCase().includes(qClean)) return true;
+      if ((it.name || "").toLowerCase().includes(q)) return true;
+      if (it.ID !== undefined && String(it.ID).toLowerCase() === q) return true;
+      if (it.Hex && (it.Hex.toLowerCase() === q || formatHex(it.Hex).toLowerCase() === q)) return true;
+      const i16 = it.ID !== undefined ? formatInt16Hex(it.ID).toLowerCase() : "";
+      if (i16 && (i16 === q || i16.slice(2) === q)) return true;
+      const legList = legacyReverse.get(it.namespace);
+      if (legList && legList.some((lr) => lr.label.toLowerCase().includes(qClean) || lr.id.toLowerCase().includes(qClean))) {
+        return true;
+      }
+      for (const loc of ["zh_CN", "zh_TW", "en_US"] as LocaleKey[]) {
+        const alt = docs[loc]?.__byCat?.[tab]?.get(it.namespace)?.name;
+        if (alt && alt.toLowerCase().includes(q)) return true;
+      }
+      return false;
+    });
+  }, [activeDoc, docs, tab, creativeCat, blockFilter, resolveIndex, legacyReverse, query]);
+
+  const potionsByAux = useMemo(() => {
+    const m = new Map<number, any>();
+    for (const p of resolveMap?.potions || []) m.set(p.aux, p);
+    return m;
+  }, [resolveMap]);
+
+  const filteredPotions = useMemo<any[]>(() => {
+    const potions = resolveMap?.potions || [];
+    const q = query.trim().toLowerCase();
+    if (!q) return potions;
+    return potions.filter(
+      (p: any) =>
+        String(p.aux) === q ||
+        (p.arrowAux !== null && String(p.arrowAux) === q) ||
+        (p.effect || "").toLowerCase().includes(q) ||
+        (p.zh_CN || "").toLowerCase().includes(q) ||
+        (p.zh_TW || "").toLowerCase().includes(q) ||
+        (p.en_US || "").toLowerCase().includes(q) ||
+        `potion:${p.aux}` === q ||
+        `splash_potion:${p.aux}` === q ||
+        `lingering_potion:${p.aux}` === q
+    );
+  }, [resolveMap, query]);
+
+  const getAllNames = (cat: string, ns: string) => ({
+    zh_CN: docs.zh_CN?.__byCat?.[cat]?.get(ns)?.name || "",
+    zh_TW: docs.zh_TW?.__byCat?.[cat]?.get(ns)?.name || "",
+    en_US: docs.en_US?.__byCat?.[cat]?.get(ns)?.name || "",
+  });
+
+  const isVisualTab = tab === "item" || tab === "block" || tab === "entity";
+  const sideIcon = (ns: string, c: "item" | "block" | "entity" = "item") =>
+    settings.dataBase ? iconUrlFor(settings.dataBase, meta, resolveIndex, c, ns, "48") : "";
+
+  const sidebarGroups: Array<{ heading: string; items: Array<{ key: CatalogTab; label: string; iconNs: string; iconCat?: "item" | "block" | "entity" }> }> = [
+    {
+      heading: "实体与物品",
+      items: [
+        { key: "item", label: "物品 Items", iconNs: "diamond_sword" },
+        { key: "potion", label: "药水 & 药箭", iconNs: "potion_healing" },
+        { key: "block", label: "方块 Blocks", iconNs: "grass_block" },
+        { key: "entity", label: "实体 Entities", iconNs: "creeper", iconCat: "entity" },
+      ],
+    },
+    {
+      heading: "机制与世界",
+      items: [
+        { key: "effect", label: "状态效果", iconNs: "beacon" },
+        { key: "enchant", label: "魔咒", iconNs: "enchanted_book" },
+        { key: "biome", label: "生物群系", iconNs: "filled_map" },
+      ],
+    },
+  ];
+
+  const tabTitles: Record<CatalogTab, string> = {
+    item: "物品 Items",
+    potion: "药水 & 药箭数据值 (0–46)",
+    block: "方块 Blocks",
+    entity: "实体 Entities",
+    effect: "状态效果 Effects",
+    enchant: "魔咒 Enchantments",
+    biome: "生物群系 Biomes",
+  };
+
+  const cardIconBoxPx = settings.size === "48" ? 56 : settings.size === "64" ? 64 : settings.size === "256" ? 86 : 74;
+
+  return (
+    <ClassicShell
+      activePillar="catalog"
+      settings={settings}
+      onChangeSettings={(patch) => updateSettings(patch)}
+      toastMsg={toastMsg}
+    >
+      <div className="mc-sidebar-layout">
+        {/* Left Classic Sidebar Tree */}
+        <aside className="mc-sidebar mc-box">
+          {sidebarGroups.map((g) => (
+            <div key={g.heading} className="mc-sidebar-group">
+              <div className="mc-sidebar-heading">{g.heading}</div>
+              <div className="mc-sidebar-list">
+                {g.items.map((item) => {
+                  const src = sideIcon(item.iconNs, item.iconCat || "item");
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      className={`mc-btn mc-side-btn${tab === item.key ? " active" : ""}`}
+                      onClick={() => switchTab(item.key)}
+                    >
+                      <span className="mc-side-btn-left">
+                        {src && <img src={src} alt="" />}
+                        <span>{item.label}</span>
+                      </span>
+                      <span className="cnt">{counts[item.key]}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </aside>
+
+        {/* Right Main Content Panel */}
+        <section className="mc-box">
+          <div className="mc-box-header">
+            <h1 className="mc-box-title">{tabTitles[tab]}</h1>
+            <span className="mc-box-sub">
+              {loading
+                ? "正在加载..."
+                : tab === "potion"
+                  ? `共 ${filteredPotions.length} 个药水数据值`
+                  : `共 ${filteredItems.length} 项${isVisualTab && filteredItems.length > limit ? `（当前显示前 ${limit} 项）` : ""}`}
+            </span>
+          </div>
+
+          {/* Search & View Toolbar */}
+          <div className="mc-toolbar">
+            <input
+              type="search"
+              className="mc-input mc-search-grow"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setLimit(240);
+              }}
+              placeholder="搜索中文 / English / Namespace / 数字 ID / 旧版 ID:数据值（如 wool:14, potion:43, 钻石剑）..."
+            />
+
+            {tab === "block" && (
+              <div style={{ display: "inline-flex", gap: 4 }}>
+                <button
+                  type="button"
+                  className={`mc-btn${blockFilter === "all" ? " active" : ""}`}
+                  onClick={() => setBlockFilter("all")}
+                >
+                  全部方块
+                </button>
+                <button
+                  type="button"
+                  className={`mc-btn${blockFilter === "distinct" ? " active" : ""}`}
+                  onClick={() => setBlockFilter("distinct")}
+                  title="仅显示放置态 3D 外观与物品栏不同的方块"
+                >
+                  独立 3D 放置态
+                </button>
+              </div>
+            )}
+
+            {(isVisualTab || tab === "potion") && (
+              <>
+                {isVisualTab && (
+                  <div style={{ display: "inline-flex", gap: 4 }}>
+                    <button
+                      type="button"
+                      className={`mc-btn${viewMode === "card" ? " active" : ""}`}
+                      onClick={() => setViewMode("card")}
+                    >
+                      卡片
+                    </button>
+                    <button
+                      type="button"
+                      className={`mc-btn${viewMode === "slot" ? " active" : ""}`}
+                      onClick={() => setViewMode("slot")}
+                    >
+                      纯格子
+                    </button>
+                  </div>
+                )}
+
+                <select
+                  className="mc-select"
+                  value={settings.size}
+                  onChange={(e) => updateSettings({ size: e.target.value as IconSize })}
+                  title="图标分辨率"
+                >
+                  <option value="256">256px</option>
+                  <option value="128">128px</option>
+                  <option value="64">64px</option>
+                  <option value="48">48px</option>
+                </select>
+              </>
+            )}
+          </div>
+
+          {/* Bedrock Creative Inventory Category Filter Bar (Items Tab) */}
+          {tab === "item" && !loading && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10, alignItems: "center" }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: "#4f4f4f", marginRight: 2 }}>创造栏分类：</span>
+              <button
+                type="button"
+                className={`mc-btn sm${creativeCat === "all" ? " active" : ""}`}
+                onClick={() => { setCreativeCat("all"); setLimit(240); }}
+              >
+                全部 ({creativeCounts.all})
+              </button>
+              {CREATIVE_CATEGORIES.map((c) => {
+                const ic = sideIcon(c.itemIcon, "item");
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`mc-btn sm${creativeCat === c.id ? " active" : ""}`}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
+                    onClick={() => { setCreativeCat(c.id as any); setLimit(240); }}
+                  >
+                    {ic && <img src={ic} width={15} height={15} className="pixel" alt="" />}
+                    <span>{c.title}</span>
+                    <span style={{ fontSize: 11, opacity: 0.78 }}>({creativeCounts[c.id] || 0})</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Legacy ID:Data Resolver Banner */}
+          {legacyHit && settings.dataBase && (() => {
+            const legacyUrl = iconUrlFor(settings.dataBase, meta, resolveIndex, legacyHit.category, legacyHit.target, settings.size);
+            return (
+              <div className="mc-resolve-banner">
+                <img
+                  src={legacyUrl}
+                  alt={legacyHit.target}
+                  className="mc-copy-icon"
+                  title="点击复制图标直链"
+                  onClick={() => copyText(legacyUrl, showToast)}
+                />
+                <div style={{ flex: 1, minWidth: 180 }}>
+                  <div>
+                    <strong>旧版 ID / 数据值解析命中</strong> · {legacyHit.via}
+                  </div>
+                  <div style={{ marginTop: 3, display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                    <span>目标 ID：</span>
+                    <CopyCode value={legacyHit.target} onToast={showToast} />
+                    <span>直链：</span>
+                    <CopyCode value={legacyUrl} onToast={showToast} title="点击复制图标直链" style={{ wordBreak: "break-all" }}>
+                      {legacyHit.target}.png
+                    </CopyCode>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="mc-btn primary sm"
+                  onClick={() => copyText(legacyUrl, showToast)}
+                >
+                  复制图标直链
+                </button>
+              </div>
+            );
+          })()}
+
+          {/* Body */}
+          {loading ? (
+            <div className="mc-well" style={{ textAlign: "center", padding: 36, fontWeight: 700 }}>
+              正在从资源源加载基岩版数据...
+            </div>
+          ) : error ? (
+            <div className="mc-well" style={{ textAlign: "center", padding: 30 }}>
+              <strong>加载失败</strong>：{error}
+            </div>
+          ) : tab === "potion" ? (
+            <div className="mc-table-wrap">
+              <table className="mc-table">
+                <thead>
+                  <tr>
+                    <th>Aux</th>
+                    <th>饮用 / 喷溅 / 滞留 / 药箭</th>
+                    <th>名称 ({settings.locale})</th>
+                    <th>直接酿造配方</th>
+                    <th>命令 ID</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredPotions.map((p: any) => {
+                    const uDrink = iconUrlFor(settings.dataBase, meta, resolveIndex, "item", p.item, settings.size);
+                    const uSplash = iconUrlFor(settings.dataBase, meta, resolveIndex, "item", p.splash, settings.size);
+                    const uLinger = iconUrlFor(settings.dataBase, meta, resolveIndex, "item", p.lingering, settings.size);
+                    const uArrow = p.arrow ? iconUrlFor(settings.dataBase, meta, resolveIndex, "item", p.arrow, settings.size) : "";
+                    const rec = POTION_RECIPES[p.aux];
+                    const parentPot = rec?.fromAux !== null && rec?.fromAux !== undefined ? potionsByAux.get(rec.fromAux) : null;
+                    return (
+                      <tr key={p.aux} style={{ cursor: "pointer" }} onClick={() => setPotionDetailAux(p.aux)}>
+                        <td><CopyCode value={String(p.aux)} onToast={showToast} title={`点击复制数据值 ${p.aux}`} /></td>
+                        <td onClick={(e) => e.stopPropagation()}>
+                          <span className="mc-potion-icons">
+                            <img loading="lazy" className="mc-copy-icon" src={uDrink} alt="drink" title={`饮用 potion:${p.aux} (点击复制 ${settings.size}px 图片直链)`} onClick={() => copyText(uDrink, showToast)} />
+                            <img loading="lazy" className="mc-copy-icon" src={uSplash} alt="splash" title={`喷溅 splash_potion:${p.aux} (点击复制 ${settings.size}px 图片直链)`} onClick={() => copyText(uSplash, showToast)} />
+                            <img loading="lazy" className="mc-copy-icon" src={uLinger} alt="lingering" title={`滞留 lingering_potion:${p.aux} (点击复制 ${settings.size}px 图片直链)`} onClick={() => copyText(uLinger, showToast)} />
+                            {uArrow && <img loading="lazy" className="mc-copy-icon" src={uArrow} alt="arrow" title={`药箭 arrow:${p.arrowAux} (点击复制 ${settings.size}px 图片直链)`} onClick={() => copyText(uArrow, showToast)} />}
+                          </span>
+                        </td>
+                        <td>
+                          <strong>{p[settings.locale] || p.zh_CN || p.en_US}</strong>
+                          <div style={{ fontSize: 11, color: "#4f4f4f" }}>{p.en_US}</div>
+                        </td>
+                        <td>
+                          {parentPot && rec?.ingredient ? (
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, flexWrap: "wrap" }}>
+                              <img src={iconUrlFor(settings.dataBase, meta, resolveIndex, "item", parentPot.item, "48")} width={20} height={20} className="pixel" alt="" />
+                              <span>{parentPot[settings.locale] || parentPot.zh_CN}</span>
+                              <strong>+</strong>
+                              <img src={iconUrlFor(settings.dataBase, meta, resolveIndex, "item", rec.ingredient.id, "48")} width={20} height={20} className="pixel" alt="" />
+                              <span>{rec.ingredient.name}</span>
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: 11, color: "#4f4f4f" }}>{rec?.note || "-"}</span>
+                          )}
+                        </td>
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          <CopyCode value={`potion:${p.aux}`} onToast={showToast} />
+                          {p.arrowAux !== null && <> / <CopyCode value={`arrow:${p.arrowAux}`} onToast={showToast} /></>}
+                        </td>
+                        <td style={{ whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
+                          <button type="button" className="mc-btn sm primary" onClick={() => setPotionDetailAux(p.aux)}>
+                            配方与详情
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : !isVisualTab ? (
+            <div className="mc-table-wrap">
+              <table className="mc-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    {tab === "effect" && <th>图标</th>}
+                    <th>Namespace</th>
+                    <th>名称 ({settings.locale})</th>
+                    <th>English</th>
+                    {tab === "enchant" && <th>最高等级</th>}
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredItems.slice(0, limit).map((it) => {
+                    const fullId = `minecraft:${it.namespace}`;
+                    const names = getAllNames(tab, it.namespace);
+                    const efUrl = tab === "effect" ? effectIconUrlFor(settings.uiBase, resolveMap, it.namespace) : "";
+                    return (
+                      <tr key={it.namespace}>
+                        <td>
+                          {it.ID !== undefined ? (
+                            <CopyCode value={String(it.ID)} onToast={showToast} />
+                          ) : (
+                            <code>-</code>
+                          )}
+                        </td>
+                        {tab === "effect" && (
+                          <td>
+                            {efUrl ? (
+                              <img
+                                src={efUrl}
+                                alt={it.namespace}
+                                width={28}
+                                height={28}
+                                className="pixel mc-copy-icon"
+                                style={{ background: "#5a5a5a", padding: 2, border: "1px solid #000" }}
+                                title="点击复制图标直链"
+                                onClick={() => copyText(efUrl, showToast)}
+                              />
+                            ) : (
+                              <span
+                                style={{ fontSize: 11, color: "#555555", whiteSpace: "nowrap" }}
+                                title="Mojang 基岩版官方资源包未提供该状态的 HUD 贴图"
+                              >
+                                {it.namespace.startsWith("instant_") ? "瞬发·无图标" : "无原版图标"}
+                              </span>
+                            )}
+                          </td>
+                        )}
+                        <td><CopyCode value={fullId} onToast={showToast} /></td>
+                        <td><strong>{it.name}</strong></td>
+                        <td>{names.en_US || "-"}</td>
+                        {tab === "enchant" && (
+                          <td>
+                            {it.maxLevel !== undefined ? (
+                              <><code>{ROMAN[it.maxLevel] || it.maxLevel}</code> ({it.maxLevel})</>
+                            ) : "-"}
+                          </td>
+                        )}
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          <button type="button" className="mc-btn sm" onClick={() => copyText(fullId, showToast)}>
+                            复制 ID
+                          </button>
+                          {efUrl && (
+                            <button type="button" className="mc-btn sm" style={{ marginLeft: 5 }} onClick={() => copyText(efUrl, showToast)}>
+                              复制图标
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : viewMode === "slot" ? (
+            <>
+              <div className="mc-slot-wall" onMouseLeave={() => setHoverTip(null)}>
+                {filteredItems.slice(0, limit).map((it) => {
+                  const u = iconUrlFor(settings.dataBase, meta, resolveIndex, tab, it.namespace, settings.size === "256" ? "128" : settings.size);
+                  const idText = it.ID !== undefined ? `ID ${it.ID}${it.Hex ? ` / ${formatHex(it.Hex)}` : ""}` : "";
+                  const leg = legacyReverse.get(it.namespace);
+                  const legacyText = leg && leg.length > 0 ? `旧版: ${leg.slice(0, 2).map((x) => x.label).join(", ")}${leg.length > 2 ? ` +${leg.length - 2}` : ""}` : "";
+                  return (
+                    <div
+                      key={it.namespace}
+                      className="mc-wall-cell"
+                      onClick={() => setDetailTarget({ cat: tab, entry: it })}
+                      onMouseMove={(e) => setHoverTip({ title: it.name, ns: `minecraft:${it.namespace}`, idText, legacyText, x: e.clientX, y: e.clientY })}
+                    >
+                      <img loading="lazy" src={u} alt={it.namespace} />
+                    </div>
+                  );
+                })}
+              </div>
+              {filteredItems.length > limit && (
+                <div style={{ textAlign: "center", marginTop: 14 }}>
+                  <button type="button" className="mc-btn primary" onClick={() => setLimit((n) => n + 320)}>
+                    加载更多（剩余 {filteredItems.length - limit} 项）
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="mc-card-grid" style={{ ["--card-icon-box" as any]: `${cardIconBoxPx}px` }}>
+                {filteredItems.slice(0, limit).map((it) => {
+                  const u = iconUrlFor(settings.dataBase, meta, resolveIndex, tab, it.namespace, settings.size);
+                  const fullId = `minecraft:${it.namespace}`;
+                  const hexStr = it.Hex ? formatHex(it.Hex) : "";
+                  return (
+                    <div key={it.namespace} className="mc-item-card" onClick={() => setDetailTarget({ cat: tab, entry: it })}>
+                      <div className="mc-item-slot-well">
+                        <img loading="lazy" src={u} alt={it.namespace} />
+                      </div>
+                      <div className="mc-item-name" title={it.name}>{it.name}</div>
+                      <div
+                        className="mc-item-ns mc-copy-text"
+                        title={`点击复制 ${fullId}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          copyText(fullId, showToast);
+                        }}
+                      >
+                        {it.namespace}
+                      </div>
+                      {it.ID !== undefined && (
+                        <div className="mc-item-id">
+                          <span
+                            className="mc-copy-text"
+                            title={`点击复制数字 ID: ${it.ID}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              copyText(String(it.ID), showToast);
+                            }}
+                          >
+                            ID {it.ID}
+                          </span>
+                          {hexStr && (
+                            <>
+                              {" / "}
+                              <span
+                                className="mc-copy-text"
+                                title={`点击复制十六进制 ID: ${hexStr}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  copyText(hexStr, showToast);
+                                }}
+                              >
+                                {hexStr}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              {filteredItems.length > limit && (
+                <div style={{ textAlign: "center", marginTop: 14 }}>
+                  <button type="button" className="mc-btn primary" onClick={() => setLimit((n) => n + 320)}>
+                    加载更多（剩余 {filteredItems.length - limit} 项）
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+
+      {/* Hover Tooltip in Pure Slot View */}
+      {hoverTip && (
+        <div
+          className="mc-tooltip mc-tooltip-floating"
+          style={{
+            left: Math.min(window.innerWidth - 260, hoverTip.x + 14),
+            top: Math.max(8, hoverTip.y - 12),
+          }}
+        >
+          <div className="mc-tooltip-title mc-tooltip-rare">{hoverTip.title}</div>
+          <div className="mc-tooltip-uncommon">{hoverTip.ns}</div>
+          {hoverTip.idText && <div>{hoverTip.idText}</div>}
+          {hoverTip.legacyText && <div style={{ color: "#ffd966" }}>{hoverTip.legacyText}</div>}
+          <div className="mc-tooltip-muted">点击查看多分辨率与耐久详情</div>
+        </div>
+      )}
+
+      {/* Classic Detail Modal */}
+      {detailTarget && (
+        <ItemDetailModal
+          cat={detailTarget.cat}
+          entry={detailTarget.entry}
+          allNames={getAllNames(detailTarget.cat, detailTarget.entry.namespace)}
+          legacyRefs={legacyReverse.get(detailTarget.entry.namespace)}
+          locale={settings.locale}
+          recipesData={recipesData}
+          lookupItemName={(ns) =>
+            activeDoc?.__byCat?.item?.get(ns)?.name ||
+            activeDoc?.__byCat?.block?.get(ns)?.name ||
+            ns
+          }
+          onSelectItem={(ns) => {
+            const foundItem = activeDoc?.__byCat?.item?.get(ns);
+            if (foundItem) {
+              setDetailTarget({ cat: "item", entry: foundItem });
+              return;
+            }
+            const foundBlock = activeDoc?.__byCat?.block?.get(ns);
+            if (foundBlock) {
+              setDetailTarget({ cat: "block", entry: foundBlock });
+            }
+          }}
+          repo={settings.repo}
+          versionText={settings.versionText}
+          dataBase={settings.dataBase}
+          uiBase={settings.uiBase}
+          meta={meta}
+          resolveIndex={resolveIndex}
+          selectedSize={settings.size}
+          onClose={() => setDetailTarget(null)}
+          onToast={showToast}
+        />
+      )}
+
+      {/* Classic Potion Brewing & 4-Form Detail Modal */}
+      {potionDetailAux !== null && potionsByAux.get(potionDetailAux) && (
+        <PotionDetailModal
+          potion={potionsByAux.get(potionDetailAux)}
+          potionsByAux={potionsByAux}
+          locale={settings.locale}
+          repo={settings.repo}
+          versionText={settings.versionText}
+          dataBase={settings.dataBase}
+          uiBase={settings.uiBase}
+          meta={meta}
+          resolveIndex={resolveIndex}
+          selectedSize={settings.size}
+          onChangeSize={(sz) => updateSettings({ size: sz })}
+          onSelectAux={(aux) => setPotionDetailAux(aux)}
+          onClose={() => setPotionDetailAux(null)}
+          onToast={showToast}
+        />
+      )}
+    </ClassicShell>
+  );
+}

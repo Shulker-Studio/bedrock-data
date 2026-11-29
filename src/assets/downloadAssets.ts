@@ -5,6 +5,7 @@ import { execFileSync } from "child_process";
 export interface PreparedAssetDirs {
     bedrockResourcePackDir: string;
     bedrockMetaDir: string;
+    bedrockRecipesDir: string;
     javaAssetsDir: string;
     bedrockVersion: string;
     javaVersion: string;
@@ -93,6 +94,7 @@ export async function ensureOfficialAssets(opts: DownloadAssetsOptions): Promise
     const bedrockRoot = path.join(cacheDir, "bedrock-samples-main");
     const bedrockRpDir = path.join(bedrockRoot, "resource_pack");
     const bedrockMetaDir = path.join(bedrockRoot, "metadata", "vanilladata_modules");
+    const bedrockRecipesDir = path.join(bedrockRoot, "behavior_pack", "recipes");
     const bedrockMarker = path.join(cacheDir, "bedrock-version.txt");
 
     const cachedBedrockVersion = fs.existsSync(bedrockMarker)
@@ -103,16 +105,18 @@ export async function ensureOfficialAssets(opts: DownloadAssetsOptions): Promise
         opts.forceRefresh ||
         !fs.existsSync(path.join(bedrockRpDir, "blocks.json")) ||
         !fs.existsSync(path.join(bedrockMetaDir, "mojang-blocks.json")) ||
+        !fs.existsSync(bedrockRecipesDir) ||
         (latestBedrockVersion !== "unknown" && cachedBedrockVersion !== latestBedrockVersion);
 
     if (needsBedrock) {
         console.log(`Downloading Mojang/bedrock-samples (${latestBedrockVersion})...`);
         const zipPath = path.join(cacheDir, "bedrock-samples.zip");
         await downloadFile(BEDROCK_SAMPLES_ZIP_URL, zipPath);
-        console.log("Extracting bedrock-samples resource_pack & vanilladata_modules...");
+        console.log("Extracting bedrock-samples resource_pack, behavior_pack/recipes & vanilladata_modules...");
         extractZipFiltered(zipPath, cacheDir, [
             "bedrock-samples-main/version.json",
             "bedrock-samples-main/metadata/vanilladata_modules/",
+            "bedrock-samples-main/behavior_pack/recipes/",
             "bedrock-samples-main/resource_pack/blocks.json",
             "bedrock-samples-main/resource_pack/textures/",
             "bedrock-samples-main/resource_pack/texts/",
@@ -173,6 +177,7 @@ export async function ensureOfficialAssets(opts: DownloadAssetsOptions): Promise
     return {
         bedrockResourcePackDir: bedrockRpDir,
         bedrockMetaDir,
+        bedrockRecipesDir,
         javaAssetsDir,
         bedrockVersion: latestBedrockVersion,
         javaVersion: latestJavaVersion,

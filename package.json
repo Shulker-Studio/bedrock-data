@@ -11,17 +11,26 @@
     "start": "node ./src/build3d.ts --auto-download --out ./data-dist --sizes 256,128,64,48 --export-bedatavalue",
     "generate": "node ./src/build3d.ts --auto-download --out ./data-dist --sizes 256,128,64,48 --export-bedatavalue",
     "build:3d": "node ./src/build3d.ts",
-    "typecheck": "tsc --noEmit"
+    "dev:web": "vite",
+    "build:web": "vite build",
+    "preview:web": "vite preview",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.web.json --noEmit"
   },
   "author": "",
   "license": "ISC",
   "dependencies": {
     "puppeteer-core": "^25.19.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/node": "^22.13.8",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
-    "typescript": "^5.8.2"
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^5.8.2",
+    "vite": "^8.4.0"
   }
 }

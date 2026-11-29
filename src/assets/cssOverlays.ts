@@ -35,6 +35,7 @@ export interface Trims3dManifest {
     patterns: string[];
     armorMaterials: string[];
     wearables: string[];
+    offhands?: string[];
 }
 
 export const TRIM_SLOTS = ["helmet", "chestplate", "leggings", "boots"] as const;
@@ -661,7 +662,7 @@ export function exportTrims3dAssets(params: {
             fs.copyFileSync(pngPath, path.join(armorOut, `leather_item_${slot}.png`));
         }
     }
-    for (const entityTex of ["armor_stand.png", "steve.png"]) {
+    for (const entityTex of ["armor_stand.png", "steve.png", "alex.png"]) {
         const src = path.join(bedrockDir, "textures", "entity", entityTex);
         if (fs.existsSync(src)) {
             fs.copyFileSync(src, path.join(armorOut, entityTex));
@@ -743,6 +744,14 @@ export function exportTrims3dAssets(params: {
         exportedWearables.push("dragon_head");
     }
 
+    const exportedOffhands: string[] = [];
+    const shieldSrc = path.join(bedrockDir, "textures", "entity", "shield.png");
+    if (fs.existsSync(shieldSrc)) {
+        fs.copyFileSync(shieldSrc, path.join(armorOut, "shield.png"));
+        exportedOffhands.push("shield", "banner_shield");
+    }
+    exportedOffhands.push("totem");
+
     const manifest: Trims3dManifest = {
         palettesJson: "palettes.json",
         patternsDir: "patterns",
@@ -751,6 +760,7 @@ export function exportTrims3dAssets(params: {
         patterns: exportedTrimPatterns,
         armorMaterials: exportedArmorMaterials,
         wearables: exportedWearables,
+        offhands: exportedOffhands,
     };
     fs.writeFileSync(path.join(outDir, "manifest.json"), JSON.stringify(manifest), "utf8");
     return manifest;

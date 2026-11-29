@@ -6,7 +6,7 @@ import {
     type ResolvedBedrockTexture,
     stripMcPrefix,
 } from "../assets/bedrockPack.ts";
-import { compositeOverlayTga, decodeTga, type DecodedImage } from "../assets/tga.ts";
+import { compositeDyeableItemTga, compositeOverlayTga, decodeTga, type DecodedImage } from "../assets/tga.ts";
 import { type FaceDir, JavaModelLoader } from "./javaModelLoader.ts";
 
 export type TextureOrigin = "bedrock" | "java-fallback";
@@ -361,6 +361,19 @@ export class BedrockTextureMapper {
             if (overlayColor) {
                 decoded = compositeOverlayTga(decoded, overlayColor);
                 preTinted = true;
+            } else if (resolved.relPath.includes("items/")) {
+                const defaultItemTint =
+                    baseLower.startsWith("leather_")
+                        ? "#a06540"
+                        : baseLower === "fireworks_charge.tga"
+                            ? "#8a8a8a"
+                            : baseLower === "wolf_armor_dyed.tga"
+                                ? "#d7a098"
+                                : null;
+                if (defaultItemTint) {
+                    decoded = compositeDyeableItemTga(decoded, defaultItemTint);
+                    preTinted = true;
+                }
             } else if (resolved.relPath.includes("entity/")) {
                 // Bedrock entity TGAs (`enderman.tga`, `spider.tga`, `blaze.tga`, `phantom.tga`, `drowned.tga`)
                 // use low non-zero alpha (e.g. a=3 on Enderman's purple eyes!) to encode emissive glow, NOT transparency.
