@@ -142,16 +142,37 @@ export const TRIM_SLOTS = ["helmet", "chestplate", "leggings", "boots"];
 export const DEFAULT_LEATHER_DYE = "#A06540";
 
 export const TRIM_ARMORS = [
-    "none",       // 0
-    "leather",    // 1
-    "chainmail",  // 2
-    "iron",       // 3
-    "gold",       // 4
-    "diamond",    // 5
-    "netherite",  // 6
-    "copper",     // 7
-    "turtle",     // 8
+    "none",                   // 0
+    "leather",                // 1
+    "chainmail",              // 2
+    "iron",                   // 3
+    "gold",                   // 4
+    "diamond",                // 5
+    "netherite",              // 6
+    "copper",                 // 7
+    "turtle",                 // 8
+    "elytra",                 // 9
+    "carved_pumpkin",         // 10
+    "skeleton_skull",         // 11
+    "wither_skeleton_skull",  // 12
+    "zombie_head",            // 13
+    "creeper_head",           // 14
+    "player_head",            // 15
+    "piglin_head",            // 16
+    "dragon_head",            // 17
 ];
+
+export const NON_TRIMMABLE_WEARABLES = new Set([
+    "elytra",
+    "carved_pumpkin",
+    "skeleton_skull",
+    "wither_skeleton_skull",
+    "zombie_head",
+    "creeper_head",
+    "player_head",
+    "piglin_head",
+    "dragon_head",
+]);
 
 export const TRIM_PATTERNS = [
     "none",       // 0
@@ -346,6 +367,7 @@ export function buildTrimsPayload(config) {
         const pc = pieces[slot] || {};
         const aIdx = idxOf(TRIM_ARMORS, pc.armor || "none", 0);
         if (aIdx === 0) return 0;
+        if (NON_TRIMMABLE_WEARABLES.has(pc.armor)) return [aIdx];
         const pIdx = idxOf(TRIM_PATTERNS, pc.pattern || "none", 0);
         const oIdx = idxOf(TRIM_ORES, pc.ore || "gold", 5);
         const dye = normalizeDyeHex(pc.dye);
@@ -402,9 +424,11 @@ export function decodeTrims(input) {
             if (entry === 0 || entry === "none" || entry === null || entry === undefined) {
                 result.pieces[slot] = { armor: "none", pattern: "none", ore: "gold", dye: DEFAULT_LEATHER_DYE };
             } else if (Array.isArray(entry)) {
+                const armor = resolveFromTable(TRIM_ARMORS, entry[0], "none");
+                const untrimmable = NON_TRIMMABLE_WEARABLES.has(armor);
                 result.pieces[slot] = {
-                    armor: resolveFromTable(TRIM_ARMORS, entry[0], "none"),
-                    pattern: entry.length >= 2 ? resolveFromTable(TRIM_PATTERNS, entry[1], "none") : "none",
+                    armor,
+                    pattern: !untrimmable && entry.length >= 2 ? resolveFromTable(TRIM_PATTERNS, entry[1], "none") : "none",
                     ore: entry.length >= 3 ? resolveFromTable(TRIM_ORES, entry[2], "gold") : "gold",
                     dye: normalizeDyeHex(entry[3]),
                 };
@@ -414,9 +438,11 @@ export function decodeTrims(input) {
         for (const slot of TRIM_SLOTS) {
             const pc = parsed.pieces[slot];
             if (pc && typeof pc === "object") {
+                const armor = resolveFromTable(TRIM_ARMORS, pc.armor, "none");
+                const untrimmable = NON_TRIMMABLE_WEARABLES.has(armor);
                 result.pieces[slot] = {
-                    armor: resolveFromTable(TRIM_ARMORS, pc.armor, "none"),
-                    pattern: resolveFromTable(TRIM_PATTERNS, pc.pattern, "none"),
+                    armor,
+                    pattern: untrimmable ? "none" : resolveFromTable(TRIM_PATTERNS, pc.pattern, "none"),
                     ore: resolveFromTable(TRIM_ORES, pc.ore, "gold"),
                     dye: normalizeDyeHex(pc.dye),
                 };
