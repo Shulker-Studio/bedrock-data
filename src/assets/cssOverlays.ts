@@ -9,12 +9,6 @@ export interface OverlayManifest {
         dir: string;
         slots: string[];
         palettes: string[];
-        patterns: string[];
-        patternsDir: string;
-        armorDir: string;
-        armorMaterials: string[];
-        wearables: string[];
-        palettesJson: string | null;
     };
     banner: {
         dir: string;
@@ -24,6 +18,23 @@ export interface OverlayManifest {
         colors: Record<string, string>;
         colorOrder: string[];
     };
+    ui: {
+        dir: string;
+        effectsDir: string;
+        assets: string[];
+        effects: string[];
+        effectAliases: Record<string, string>;
+    };
+}
+
+export interface Trims3dManifest {
+    palettesJson: string;
+    patternsDir: string;
+    armorDir: string;
+    palettes: string[];
+    patterns: string[];
+    armorMaterials: string[];
+    wearables: string[];
 }
 
 export const TRIM_SLOTS = ["helmet", "chestplate", "leggings", "boots"] as const;
@@ -230,11 +241,129 @@ function tintEnchantmentGlint(img: RgbaImage): RgbaImage {
     return { width: img.width, height: img.height, data: out };
 }
 
+/** Curated official Bedrock UI textures exported to `data/overlays/ui/` for external services & container/HUD rendering */
+const VANILLA_UI_FILES: Array<{ src: string; dst: string }> = [
+    // Slots, hotbar, creative tabs & 9-slice panels
+    { src: "cell_image.png", dst: "cell_image.png" },
+    { src: "cell_image_invert.png", dst: "cell_image_invert.png" },
+    { src: "dialog_background_opaque.png", dst: "dialog_background_opaque.png" },
+    { src: "selected_hotbar_slot.png", dst: "selected_hotbar_slot.png" },
+    { src: "TabTopFront.png", dst: "tab_top_front.png" },
+    { src: "TabTopBack.png", dst: "tab_top_back.png" },
+    { src: "ScrollRail.png", dst: "scroll_rail.png" },
+    { src: "ScrollHandle.png", dst: "scroll_handle.png" },
+    { src: "close_button_default.png", dst: "close_button.png" },
+    { src: "close_button_default_light.png", dst: "close_button_light.png" },
+    { src: "recipe_book_icon.png", dst: "tab_recipe_book.png" },
+    { src: "creative_icon.png", dst: "tab_creative_split.png" },
+    { src: "recipe_book_expand_icon.png", dst: "group_plus.png" },
+    { src: "recipe_book_light_button.png", dst: "mode_btn_light.png" },
+    { src: "recipe_book_dark_button.png", dst: "mode_btn_dark.png" },
+    { src: "icon_recipe_construction.png", dst: "tab_construction.png" },
+    { src: "icon_recipe_nature.png", dst: "tab_nature.png" },
+    { src: "icon_recipe_equipment.png", dst: "tab_equipment.png" },
+    { src: "icon_recipe_item.png", dst: "tab_items.png" },
+    { src: "magnifyingGlass.png", dst: "tab_search.png" },
+    { src: "inventory_icon.png", dst: "tab_inventory.png" },
+    { src: "icon_trash.png", dst: "trash.png" },
+    { src: "empty_armor_slot_helmet.png", dst: "empty_armor_slot_helmet.png" },
+    { src: "empty_armor_slot_chestplate.png", dst: "empty_armor_slot_chestplate.png" },
+    { src: "empty_armor_slot_leggings.png", dst: "empty_armor_slot_leggings.png" },
+    { src: "empty_armor_slot_boots.png", dst: "empty_armor_slot_boots.png" },
+    { src: "empty_armor_slot_shield.png", dst: "empty_armor_slot_shield.png" },
+    { src: "empty_horse_slot_saddle.png", dst: "empty_horse_slot_saddle.png" },
+    { src: "empty_horse_slot_armor.png", dst: "empty_horse_slot_armor.png" },
+    { src: "empty_llama_slot_carpet.png", dst: "empty_llama_slot_carpet.png" },
+    // HUD hearts, hunger, armor, air bubbles & experience bar
+    { src: "heart.png", dst: "heart.png" },
+    { src: "heart_half.png", dst: "heart_half.png" },
+    { src: "heart_background.png", dst: "heart_background.png" },
+    { src: "absorption_heart.png", dst: "absorption_heart.png" },
+    { src: "absorption_heart_half.png", dst: "absorption_heart_half.png" },
+    { src: "poison_heart.png", dst: "poison_heart.png" },
+    { src: "poison_heart_half.png", dst: "poison_heart_half.png" },
+    { src: "wither_heart.png", dst: "wither_heart.png" },
+    { src: "wither_heart_half.png", dst: "wither_heart_half.png" },
+    { src: "freeze_heart.png", dst: "freeze_heart.png" },
+    { src: "freeze_heart_half.png", dst: "freeze_heart_half.png" },
+    { src: "hunger_full.png", dst: "hunger_full.png" },
+    { src: "hunger_half.png", dst: "hunger_half.png" },
+    { src: "hunger_background.png", dst: "hunger_background.png" },
+    { src: "armor_full.png", dst: "armor_full.png" },
+    { src: "armor_half.png", dst: "armor_half.png" },
+    { src: "armor_empty.png", dst: "armor_empty.png" },
+    { src: "bubble.png", dst: "bubble.png" },
+    { src: "bubble_pop.png", dst: "bubble_pop.png" },
+    { src: "experiencebarempty.png", dst: "experience_bar_empty.png" },
+    { src: "experiencebarfull.png", dst: "experience_bar_full.png" },
+    { src: "effect_background.png", dst: "effect_background.png" },
+    { src: "effect_background_ambient.png", dst: "effect_background_ambient.png" },
+    // Workstations & utility screens (Crafting, Furnace, Anvil, Brewing, Enchanting, Smithing, Loom, Cartography, Beacon)
+    { src: "arrow_inactive.png", dst: "arrow_inactive.png" },
+    { src: "arrow_active.png", dst: "arrow_active.png" },
+    { src: "crossout.png", dst: "crossout.png" },
+    { src: "flame_empty_image.png", dst: "furnace_flame_empty.png" },
+    { src: "flame_full_image.png", dst: "furnace_flame_full.png" },
+    { src: "furnace_toggle_off.png", dst: "furnace_toggle_off.png" },
+    { src: "furnace_toggle_on.png", dst: "furnace_toggle_on.png" },
+    { src: "anvil_icon.png", dst: "anvil_icon.png" },
+    { src: "anvil-plus.png", dst: "anvil_plus.png" },
+    { src: "smithing_icon.png", dst: "smithing_icon.png" },
+    { src: "smithing-table-plus.png", dst: "smithing_plus.png" },
+    { src: "templates_slot_overlay.png", dst: "empty_slot_template.png" },
+    { src: "armors_and_tools_slot_overlay.png", dst: "empty_slot_armor_tool.png" },
+    { src: "smithing_material_slot_overlay.png", dst: "empty_slot_ingot.png" },
+    { src: "brewing_pipes.png", dst: "brewing_pipes.png" },
+    { src: "brewing_fuel_pipes.png", dst: "brewing_fuel_pipes.png" },
+    { src: "brewing_fuel_bar_empty.png", dst: "brewing_fuel_bar_empty.png" },
+    { src: "brewing_fuel_bar_full.png", dst: "brewing_fuel_bar_full.png" },
+    { src: "brewing_fuel_empty.png", dst: "empty_slot_blaze_powder.png" },
+    { src: "bottle_empty.png", dst: "empty_slot_bottle.png" },
+    { src: "brewing_arrow_empty.png", dst: "brewing_arrow_empty.png" },
+    { src: "brewing_arrow_full.png", dst: "brewing_arrow_full.png" },
+    { src: "bubbles_empty.png", dst: "brewing_bubbles_empty.png" },
+    { src: "bubbles_full.png", dst: "brewing_bubbles_full.png" },
+    { src: "lapis_image.png", dst: "empty_slot_lapis.png" },
+    { src: "enchanting_active_background.png", dst: "enchant_btn_active.png" },
+    { src: "enchanting_dark_background.png", dst: "enchant_btn_dark.png" },
+    { src: "dust_selectable_1.png", dst: "enchant_lvl_1.png" },
+    { src: "dust_selectable_2.png", dst: "enchant_lvl_2.png" },
+    { src: "dust_selectable_3.png", dst: "enchant_lvl_3.png" },
+    { src: "loom_banner_empty.png", dst: "empty_slot_banner.png" },
+    { src: "loom_dye_empty.png", dst: "empty_slot_dye.png" },
+    { src: "loom_pattern_item_empty.png", dst: "empty_slot_pattern.png" },
+    { src: "cartography_table_empty.png", dst: "cartography_table_empty.png" },
+    { src: "cartography_table_map.png", dst: "cartography_table_map.png" },
+    { src: "cartography_table_glass.png", dst: "cartography_table_glass.png" },
+    { src: "cartography_table_copy.png", dst: "cartography_table_copy.png" },
+    { src: "cartography_table_zoom.png", dst: "cartography_table_zoom.png" },
+    { src: "beacon_button_default.png", dst: "beacon_btn.png" },
+    { src: "beacon_button_locked.png", dst: "beacon_btn_locked.png" },
+    { src: "beacon_item_seperator_pocket.png", dst: "beacon_separator.png" },
+    { src: "pyramid_level_1.png", dst: "pyramid_level_1.png" },
+    { src: "pyramid_level_2.png", dst: "pyramid_level_2.png" },
+    { src: "pyramid_level_3.png", dst: "pyramid_level_3.png" },
+    { src: "pyramid_level_4.png", dst: "pyramid_level_4.png" },
+    { src: "confirm.png", dst: "beacon_confirm.png" },
+    { src: "cancel.png", dst: "beacon_cancel.png" },
+    { src: "ingot_image.png", dst: "empty_slot_beacon_ingot.png" },
+    // Book & Quill / Written Book (Bedrock open spread & sign cover)
+    { src: "book_edit_default.png", dst: "book_edit.png" },
+    { src: "book_pageleft_default.png", dst: "book_page_left.png" },
+    { src: "book_pageright_default.png", dst: "book_page_right.png" },
+    { src: "book_spine.png", dst: "book_spine.png" },
+    { src: "book_cover.png", dst: "book_cover.png" },
+    { src: "book_frame.png", dst: "book_frame.png" },
+    { src: "book_pageedge_left.png", dst: "book_edge_left.png" },
+    { src: "book_pageedge_right.png", dst: "book_edge_right.png" },
+];
+
 /**
- * Exports pure-CSS-friendly overlay assets into `<outDir>/overlays/`:
+ * Exports pure-CSS-friendly service overlay assets into `<outDir>/overlays/` (for the `data` branch):
  * 1. `overlays/glint.png` — Mojang seamless enchantment glint texture pre-tinted to authentic Minecraft purple
- * 2. `overlays/trims/<slot>_<palette>.png` — 4 armor slots x all official trim material palettes (16x16 crisp PNGs)
+ * 2. `overlays/trims/<slot>_<palette>.png` — 4 armor slots x all official trim material palettes (16x16 2D PNGs)
  * 3. `overlays/banner/base.png` + `overlays/banner/<pattern>.png` — 20x40 banner fabric & pattern CSS masks
+ * 4. `overlays/ui/` + `overlays/ui/effects/` — Official Bedrock HUD/slot/panel UI textures & all status effect icons
  */
 export function exportCssOverlays(params: {
     bedrockDir: string;
@@ -258,7 +387,7 @@ export function exportCssOverlays(params: {
         glintRel = "overlays/glint.png";
     }
 
-    // 2. Armor trim overlays (`4 slots x N official color palettes`) + 3D armor/trim model textures
+    // 2. 2D Armor trim item icon overlays (`4 slots x N official color palettes`)
     const trimsDir = path.join(overlaysDir, "trims");
     const trimRootDir = path.join(bedrockDir, "textures", "trims");
     const palettesDir = path.join(trimRootDir, "color_palettes");
@@ -266,10 +395,6 @@ export function exportCssOverlays(params: {
     const trimPaletteKeyPath = path.join(palettesDir, "trim_palette.png");
     const exportedPalettes: string[] = [];
     const exportedSlots: string[] = [];
-    const exportedTrimPatterns: string[] = [];
-    const exportedArmorMaterials: string[] = [];
-    const exportedWearables: string[] = [];
-    let palettesJsonRel: string | null = null;
 
     if (fs.existsSync(trimPaletteKeyPath) && fs.existsSync(trimItemsDir)) {
         fs.mkdirSync(trimsDir, { recursive: true });
@@ -289,177 +414,14 @@ export function exportCssOverlays(params: {
             .filter((f) => f.endsWith(".png") && f !== "trim_palette.png")
             .sort();
 
-        const palettesMap: Record<string, Array<[number, number, number]>> = {};
         for (const file of paletteFiles) {
             const paletteName = file.replace(/\.png$/i, "");
             const targetColors = readPaletteRgb(path.join(palettesDir, file));
-            palettesMap[paletteName] = targetColors;
             for (const [slot, tpl] of slotTemplates.entries()) {
                 const colored = applyTrimPalette(tpl, baseKey, targetColors);
                 fs.writeFileSync(path.join(trimsDir, `${slot}_${paletteName}.png`), encodePng(colored));
             }
             exportedPalettes.push(paletteName);
-        }
-
-        fs.writeFileSync(
-            path.join(trimsDir, "palettes.json"),
-            JSON.stringify({ key: baseKey, palettes: palettesMap }),
-            "utf8"
-        );
-        palettesJsonRel = "overlays/trims/palettes.json";
-
-        // 2b. Export 18 official 3D armor trim pattern PNGs (64x32 layer 1 + leggings layer 2)
-        const trimPatternsOut = path.join(trimsDir, "patterns");
-        fs.mkdirSync(trimPatternsOut, { recursive: true });
-        for (const file of fs.readdirSync(trimRootDir).sort()) {
-            if (!file.endsWith(".png")) continue;
-            fs.copyFileSync(path.join(trimRootDir, file), path.join(trimPatternsOut, file));
-            if (!file.endsWith("_leggings.png")) {
-                exportedTrimPatterns.push(file.replace(/\.png$/i, ""));
-            }
-        }
-
-        // 2c. Export 3D armor base textures (`diamond`, `netherite`, `gold`, `iron`, `copper`, `chain`, `leather`, `turtle`)
-        //     plus `armor_stand.png` and `steve.png` for the 3D worn previewer
-        const armorOut = path.join(trimsDir, "armor");
-        fs.mkdirSync(armorOut, { recursive: true });
-        const armorSrcDir = path.join(bedrockDir, "textures", "models", "armor");
-        const armorMaterialDefs: Array<{ name: string; srcPrefix: string; hasLayer2: boolean; preferTga?: boolean }> = [
-            { name: "netherite", srcPrefix: "netherite", hasLayer2: true },
-            { name: "diamond", srcPrefix: "diamond", hasLayer2: true },
-            { name: "iron", srcPrefix: "iron", hasLayer2: true },
-            { name: "gold", srcPrefix: "gold", hasLayer2: true },
-            { name: "copper", srcPrefix: "copper", hasLayer2: true },
-            { name: "chainmail", srcPrefix: "chain", hasLayer2: true },
-            { name: "leather", srcPrefix: "leather", hasLayer2: true, preferTga: true },
-            { name: "turtle", srcPrefix: "turtle", hasLayer2: false },
-        ];
-        const copyArmorTex = (srcPrefix: string, layer: 1 | 2, dstName: string, preferTga?: boolean): boolean => {
-            if (preferTga) {
-                const tgaPath = path.join(armorSrcDir, `${srcPrefix}_${layer}.tga`);
-                if (fs.existsSync(tgaPath)) {
-                    const tga = decodeTga(fs.readFileSync(tgaPath));
-                    fs.writeFileSync(
-                        path.join(armorOut, `${dstName}_${layer}.png`),
-                        encodePng({ width: tga.width, height: tga.height, data: tga.rgba })
-                    );
-                    return true;
-                }
-            }
-            const pngPath = path.join(armorSrcDir, `${srcPrefix}_${layer}.png`);
-            if (fs.existsSync(pngPath)) {
-                fs.copyFileSync(pngPath, path.join(armorOut, `${dstName}_${layer}.png`));
-                return true;
-            }
-            return false;
-        };
-        for (const mat of armorMaterialDefs) {
-            const ok1 = copyArmorTex(mat.srcPrefix, 1, mat.name, mat.preferTga) ||
-                (mat.name === "leather" && copyArmorTex("cloth", 1, mat.name, false));
-            if (!ok1) continue;
-            if (mat.hasLayer2) {
-                copyArmorTex(mat.srcPrefix, 2, mat.name, mat.preferTga) ||
-                    (mat.name === "leather" && copyArmorTex("cloth", 2, mat.name, false));
-            }
-            exportedArmorMaterials.push(mat.name);
-        }
-        // Export dyeable 2D leather inventory templates (`alpha=255` dyeable, `alpha=1` undyed overlay)
-        const itemsTexDir = path.join(bedrockDir, "textures", "items");
-        for (const slot of TRIM_SLOTS) {
-            const tgaPath = path.join(itemsTexDir, `leather_${slot}.tga`);
-            const pngPath = path.join(itemsTexDir, `leather_${slot}.png`);
-            if (fs.existsSync(tgaPath)) {
-                const tga = decodeTga(fs.readFileSync(tgaPath));
-                fs.writeFileSync(
-                    path.join(armorOut, `leather_item_${slot}.png`),
-                    encodePng({ width: tga.width, height: tga.height, data: tga.rgba })
-                );
-            } else if (fs.existsSync(pngPath)) {
-                fs.copyFileSync(pngPath, path.join(armorOut, `leather_item_${slot}.png`));
-            }
-        }
-        for (const entityTex of ["armor_stand.png", "steve.png"]) {
-            const src = path.join(bedrockDir, "textures", "entity", entityTex);
-            if (fs.existsSync(src)) {
-                fs.copyFileSync(src, path.join(armorOut, entityTex));
-            }
-        }
-
-        // 2d. Export non-armor wearable textures (Elytra, Carved Pumpkin, and all 7 Mob Heads/Skulls)
-        const elytraSrc = path.join(armorSrcDir, "elytra.png");
-        if (fs.existsSync(elytraSrc)) {
-            fs.copyFileSync(elytraSrc, path.join(armorOut, "elytra.png"));
-            exportedWearables.push("elytra");
-        }
-
-        // Pack Carved Pumpkin into a 64x32 Box-UV sheet (`u=0,v=0,uw=16,uh=16,ud=16`)
-        const blocksTexDir = path.join(bedrockDir, "textures", "blocks");
-        const pumpkinFacePath = path.join(blocksTexDir, "pumpkin_face_off.png");
-        const pumpkinSidePath = path.join(blocksTexDir, "pumpkin_side.png");
-        const pumpkinTopPath = path.join(blocksTexDir, "pumpkin_top.png");
-        if (fs.existsSync(pumpkinFacePath) && fs.existsSync(pumpkinSidePath) && fs.existsSync(pumpkinTopPath)) {
-            const faceImg = decodePng(fs.readFileSync(pumpkinFacePath));
-            const sideImg = decodePng(fs.readFileSync(pumpkinSidePath));
-            const topImg = decodePng(fs.readFileSync(pumpkinTopPath));
-            const s = Math.min(faceImg.width, faceImg.height);
-            const sheetW = s * 4;
-            const sheetH = s * 2;
-            const sheet = new Uint8Array(sheetW * sheetH * 4);
-            const blit = (srcImg: RgbaImage, dx: number, dy: number) => {
-                const sw = Math.min(s, srcImg.width);
-                const sh = Math.min(s, srcImg.height);
-                for (let y = 0; y < sh; y++) {
-                    for (let x = 0; x < sw; x++) {
-                        const si = (y * srcImg.width + x) * 4;
-                        const di = ((dy + y) * sheetW + (dx + x)) * 4;
-                        sheet[di] = srcImg.data[si];
-                        sheet[di + 1] = srcImg.data[si + 1];
-                        sheet[di + 2] = srcImg.data[si + 2];
-                        sheet[di + 3] = srcImg.data[si + 3];
-                    }
-                }
-            };
-            blit(topImg, s, 0);        // top
-            blit(topImg, s * 2, 0);    // bottom
-            blit(sideImg, 0, s);       // right
-            blit(faceImg, s, s);       // front
-            blit(sideImg, s * 2, s);   // left
-            blit(sideImg, s * 3, s);   // back
-            fs.writeFileSync(
-                path.join(armorOut, "carved_pumpkin.png"),
-                encodePng({ width: sheetW, height: sheetH, data: sheet })
-            );
-            exportedWearables.push("carved_pumpkin");
-        }
-
-        const skullCopies: Array<{ id: string; rel: string }> = [
-            { id: "skeleton_skull", rel: path.join("textures", "entity", "skeleton", "skeleton.png") },
-            { id: "wither_skeleton_skull", rel: path.join("textures", "entity", "skeleton", "wither_skeleton.png") },
-            { id: "zombie_head", rel: path.join("textures", "entity", "zombie", "zombie.png") },
-            { id: "creeper_head", rel: path.join("textures", "entity", "creeper", "creeper.png") },
-            { id: "piglin_head", rel: path.join("textures", "entity", "piglin", "piglin.png") },
-        ];
-        for (const sk of skullCopies) {
-            const src = path.join(bedrockDir, sk.rel);
-            if (fs.existsSync(src)) {
-                fs.copyFileSync(src, path.join(armorOut, `${sk.id}.png`));
-                exportedWearables.push(sk.id);
-            }
-        }
-        if (fs.existsSync(path.join(armorOut, "steve.png"))) {
-            exportedWearables.push("player_head");
-        }
-        const dragonTgaPath = path.join(bedrockDir, "textures", "entity", "dragon", "dragon.tga");
-        if (fs.existsSync(dragonTgaPath)) {
-            const tga = decodeTga(fs.readFileSync(dragonTgaPath));
-            // All Ender Dragon head UVs reside in the top 86 rows (v=0..85); crop height to keep PNG tiny
-            const cropH = Math.min(tga.height, 86);
-            const cropped = tga.rgba.subarray(0, tga.width * cropH * 4);
-            fs.writeFileSync(
-                path.join(armorOut, "dragon_head.png"),
-                encodePng({ width: tga.width, height: cropH, data: cropped })
-            );
-            exportedWearables.push("dragon_head");
         }
     }
 
@@ -527,18 +489,46 @@ export function exportCssOverlays(params: {
         }
     }
 
+    // 4. Vanilla Bedrock UI assets (slots, panels, HUD icons) + all official status effect icons
+    const uiSrcDir = path.join(bedrockDir, "textures", "ui");
+    const uiOutDir = path.join(overlaysDir, "ui");
+    const effectsOutDir = path.join(uiOutDir, "effects");
+    const exportedUiAssets: string[] = [];
+    const exportedEffects: string[] = [];
+    const effectAliases: Record<string, string> = {};
+
+    if (fs.existsSync(uiSrcDir)) {
+        fs.mkdirSync(uiOutDir, { recursive: true });
+        for (const entry of VANILLA_UI_FILES) {
+            const src = path.join(uiSrcDir, entry.src);
+            if (!fs.existsSync(src)) continue;
+            fs.copyFileSync(src, path.join(uiOutDir, entry.dst));
+            exportedUiAssets.push(entry.dst.replace(/\.png$/i, ""));
+        }
+
+        fs.mkdirSync(effectsOutDir, { recursive: true });
+        for (const file of fs.readdirSync(uiSrcDir).sort()) {
+            if (!file.endsWith("_effect.png")) continue;
+            const rawName = file.slice(0, -"_effect.png".length);
+            const canonical = rawName === "frozen" ? "freezing" : rawName;
+            fs.copyFileSync(path.join(uiSrcDir, file), path.join(effectsOutDir, `${canonical}.png`));
+            exportedEffects.push(canonical);
+        }
+        exportedEffects.sort();
+        if (exportedEffects.includes("poison")) {
+            effectAliases.fatal_poison = "poison";
+        }
+        if (exportedEffects.includes("freezing")) {
+            effectAliases.frozen = "freezing";
+        }
+    }
+
     return {
         glint: glintRel,
         trims: {
             dir: "overlays/trims",
             slots: exportedSlots,
             palettes: exportedPalettes,
-            patterns: exportedTrimPatterns,
-            patternsDir: "overlays/trims/patterns",
-            armorDir: "overlays/trims/armor",
-            armorMaterials: exportedArmorMaterials,
-            wearables: exportedWearables,
-            palettesJson: palettesJsonRel,
         },
         banner: {
             dir: "overlays/banner",
@@ -548,5 +538,220 @@ export function exportCssOverlays(params: {
             colors: BANNER_COLOR_HEX,
             colorOrder: [...BANNER_COLOR_ORDER],
         },
+        ui: {
+            dir: "overlays/ui",
+            effectsDir: "overlays/ui/effects",
+            assets: exportedUiAssets,
+            effects: exportedEffects,
+            effectAliases,
+        },
     };
+}
+
+/**
+ * Exports 3D Armor Studio textures (used exclusively by `web/trims.html` on `gh-pages`) into `outDir`
+ * so the `data` branch stays lean and focused on shared service assets.
+ */
+export function exportTrims3dAssets(params: {
+    bedrockDir: string;
+    outDir: string;
+}): Trims3dManifest {
+    const { bedrockDir, outDir } = params;
+    if (fs.existsSync(outDir)) {
+        fs.rmSync(outDir, { recursive: true, force: true });
+    }
+    fs.mkdirSync(outDir, { recursive: true });
+
+    const trimRootDir = path.join(bedrockDir, "textures", "trims");
+    const palettesDir = path.join(trimRootDir, "color_palettes");
+    const trimPaletteKeyPath = path.join(palettesDir, "trim_palette.png");
+    const exportedPalettes: string[] = [];
+    const exportedTrimPatterns: string[] = [];
+    const exportedArmorMaterials: string[] = [];
+    const exportedWearables: string[] = [];
+
+    if (fs.existsSync(trimPaletteKeyPath)) {
+        const baseKey = readPaletteRgb(trimPaletteKeyPath);
+        const paletteFiles = fs
+            .readdirSync(palettesDir)
+            .filter((f) => f.endsWith(".png") && f !== "trim_palette.png")
+            .sort();
+        const palettesMap: Record<string, Array<[number, number, number]>> = {};
+        for (const file of paletteFiles) {
+            const paletteName = file.replace(/\.png$/i, "");
+            palettesMap[paletteName] = readPaletteRgb(path.join(palettesDir, file));
+            exportedPalettes.push(paletteName);
+        }
+        fs.writeFileSync(
+            path.join(outDir, "palettes.json"),
+            JSON.stringify({ key: baseKey, palettes: palettesMap }),
+            "utf8"
+        );
+    }
+
+    // 18 official 3D armor trim pattern PNGs (64x32 layer 1 + leggings layer 2)
+    const trimPatternsOut = path.join(outDir, "patterns");
+    fs.mkdirSync(trimPatternsOut, { recursive: true });
+    if (fs.existsSync(trimRootDir)) {
+        for (const file of fs.readdirSync(trimRootDir).sort()) {
+            if (!file.endsWith(".png")) continue;
+            fs.copyFileSync(path.join(trimRootDir, file), path.join(trimPatternsOut, file));
+            if (!file.endsWith("_leggings.png")) {
+                exportedTrimPatterns.push(file.replace(/\.png$/i, ""));
+            }
+        }
+    }
+
+    // 3D armor base textures + armor_stand/steve + dyeable leather item templates + Elytra & Mob Heads
+    const armorOut = path.join(outDir, "armor");
+    fs.mkdirSync(armorOut, { recursive: true });
+    const armorSrcDir = path.join(bedrockDir, "textures", "models", "armor");
+    const armorMaterialDefs: Array<{ name: string; srcPrefix: string; hasLayer2: boolean; preferTga?: boolean }> = [
+        { name: "netherite", srcPrefix: "netherite", hasLayer2: true },
+        { name: "diamond", srcPrefix: "diamond", hasLayer2: true },
+        { name: "iron", srcPrefix: "iron", hasLayer2: true },
+        { name: "gold", srcPrefix: "gold", hasLayer2: true },
+        { name: "copper", srcPrefix: "copper", hasLayer2: true },
+        { name: "chainmail", srcPrefix: "chain", hasLayer2: true },
+        { name: "leather", srcPrefix: "leather", hasLayer2: true, preferTga: true },
+        { name: "turtle", srcPrefix: "turtle", hasLayer2: false },
+    ];
+    const copyArmorTex = (srcPrefix: string, layer: 1 | 2, dstName: string, preferTga?: boolean): boolean => {
+        if (preferTga) {
+            const tgaPath = path.join(armorSrcDir, `${srcPrefix}_${layer}.tga`);
+            if (fs.existsSync(tgaPath)) {
+                const tga = decodeTga(fs.readFileSync(tgaPath));
+                fs.writeFileSync(
+                    path.join(armorOut, `${dstName}_${layer}.png`),
+                    encodePng({ width: tga.width, height: tga.height, data: tga.rgba })
+                );
+                return true;
+            }
+        }
+        const pngPath = path.join(armorSrcDir, `${srcPrefix}_${layer}.png`);
+        if (fs.existsSync(pngPath)) {
+            fs.copyFileSync(pngPath, path.join(armorOut, `${dstName}_${layer}.png`));
+            return true;
+        }
+        return false;
+    };
+    for (const mat of armorMaterialDefs) {
+        const ok1 = copyArmorTex(mat.srcPrefix, 1, mat.name, mat.preferTga) ||
+            (mat.name === "leather" && copyArmorTex("cloth", 1, mat.name, false));
+        if (!ok1) continue;
+        if (mat.hasLayer2) {
+            copyArmorTex(mat.srcPrefix, 2, mat.name, mat.preferTga) ||
+                (mat.name === "leather" && copyArmorTex("cloth", 2, mat.name, false));
+        }
+        exportedArmorMaterials.push(mat.name);
+    }
+
+    // Dyeable 2D leather inventory templates (`alpha=255` dyeable, `alpha=1` undyed overlay)
+    const itemsTexDir = path.join(bedrockDir, "textures", "items");
+    for (const slot of TRIM_SLOTS) {
+        const tgaPath = path.join(itemsTexDir, `leather_${slot}.tga`);
+        const pngPath = path.join(itemsTexDir, `leather_${slot}.png`);
+        if (fs.existsSync(tgaPath)) {
+            const tga = decodeTga(fs.readFileSync(tgaPath));
+            fs.writeFileSync(
+                path.join(armorOut, `leather_item_${slot}.png`),
+                encodePng({ width: tga.width, height: tga.height, data: tga.rgba })
+            );
+        } else if (fs.existsSync(pngPath)) {
+            fs.copyFileSync(pngPath, path.join(armorOut, `leather_item_${slot}.png`));
+        }
+    }
+    for (const entityTex of ["armor_stand.png", "steve.png"]) {
+        const src = path.join(bedrockDir, "textures", "entity", entityTex);
+        if (fs.existsSync(src)) {
+            fs.copyFileSync(src, path.join(armorOut, entityTex));
+        }
+    }
+
+    // Non-armor wearables (Elytra, Carved Pumpkin, and all 7 Mob Heads/Skulls)
+    const elytraSrc = path.join(armorSrcDir, "elytra.png");
+    if (fs.existsSync(elytraSrc)) {
+        fs.copyFileSync(elytraSrc, path.join(armorOut, "elytra.png"));
+        exportedWearables.push("elytra");
+    }
+
+    const blocksTexDir = path.join(bedrockDir, "textures", "blocks");
+    const pumpkinFacePath = path.join(blocksTexDir, "pumpkin_face_off.png");
+    const pumpkinSidePath = path.join(blocksTexDir, "pumpkin_side.png");
+    const pumpkinTopPath = path.join(blocksTexDir, "pumpkin_top.png");
+    if (fs.existsSync(pumpkinFacePath) && fs.existsSync(pumpkinSidePath) && fs.existsSync(pumpkinTopPath)) {
+        const faceImg = decodePng(fs.readFileSync(pumpkinFacePath));
+        const sideImg = decodePng(fs.readFileSync(pumpkinSidePath));
+        const topImg = decodePng(fs.readFileSync(pumpkinTopPath));
+        const s = Math.min(faceImg.width, faceImg.height);
+        const sheetW = s * 4;
+        const sheetH = s * 2;
+        const sheet = new Uint8Array(sheetW * sheetH * 4);
+        const blit = (srcImg: RgbaImage, dx: number, dy: number) => {
+            const sw = Math.min(s, srcImg.width);
+            const sh = Math.min(s, srcImg.height);
+            for (let y = 0; y < sh; y++) {
+                for (let x = 0; x < sw; x++) {
+                    const si = (y * srcImg.width + x) * 4;
+                    const di = ((dy + y) * sheetW + (dx + x)) * 4;
+                    sheet[di] = srcImg.data[si];
+                    sheet[di + 1] = srcImg.data[si + 1];
+                    sheet[di + 2] = srcImg.data[si + 2];
+                    sheet[di + 3] = srcImg.data[si + 3];
+                }
+            }
+        };
+        blit(topImg, s, 0);
+        blit(topImg, s * 2, 0);
+        blit(sideImg, 0, s);
+        blit(faceImg, s, s);
+        blit(sideImg, s * 2, s);
+        blit(sideImg, s * 3, s);
+        fs.writeFileSync(
+            path.join(armorOut, "carved_pumpkin.png"),
+            encodePng({ width: sheetW, height: sheetH, data: sheet })
+        );
+        exportedWearables.push("carved_pumpkin");
+    }
+
+    const skullCopies: Array<{ id: string; rel: string }> = [
+        { id: "skeleton_skull", rel: path.join("textures", "entity", "skeleton", "skeleton.png") },
+        { id: "wither_skeleton_skull", rel: path.join("textures", "entity", "skeleton", "wither_skeleton.png") },
+        { id: "zombie_head", rel: path.join("textures", "entity", "zombie", "zombie.png") },
+        { id: "creeper_head", rel: path.join("textures", "entity", "creeper", "creeper.png") },
+        { id: "piglin_head", rel: path.join("textures", "entity", "piglin", "piglin.png") },
+    ];
+    for (const sk of skullCopies) {
+        const src = path.join(bedrockDir, sk.rel);
+        if (fs.existsSync(src)) {
+            fs.copyFileSync(src, path.join(armorOut, `${sk.id}.png`));
+            exportedWearables.push(sk.id);
+        }
+    }
+    if (fs.existsSync(path.join(armorOut, "steve.png"))) {
+        exportedWearables.push("player_head");
+    }
+    const dragonTgaPath = path.join(bedrockDir, "textures", "entity", "dragon", "dragon.tga");
+    if (fs.existsSync(dragonTgaPath)) {
+        const tga = decodeTga(fs.readFileSync(dragonTgaPath));
+        const cropH = Math.min(tga.height, 86);
+        const cropped = tga.rgba.subarray(0, tga.width * cropH * 4);
+        fs.writeFileSync(
+            path.join(armorOut, "dragon_head.png"),
+            encodePng({ width: tga.width, height: cropH, data: cropped })
+        );
+        exportedWearables.push("dragon_head");
+    }
+
+    const manifest: Trims3dManifest = {
+        palettesJson: "palettes.json",
+        patternsDir: "patterns",
+        armorDir: "armor",
+        palettes: exportedPalettes,
+        patterns: exportedTrimPatterns,
+        armorMaterials: exportedArmorMaterials,
+        wearables: exportedWearables,
+    };
+    fs.writeFileSync(path.join(outDir, "manifest.json"), JSON.stringify(manifest), "utf8");
+    return manifest;
 }

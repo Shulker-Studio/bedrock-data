@@ -7,7 +7,7 @@ import {
     stripMcPrefix,
 } from "./assets/bedrockPack.ts";
 import { ensureOfficialAssets } from "./assets/downloadAssets.ts";
-import { exportCssOverlays, type OverlayManifest } from "./assets/cssOverlays.ts";
+import { exportCssOverlays, exportTrims3dAssets, type OverlayManifest } from "./assets/cssOverlays.ts";
 import { buildResolveMap, EXTRA_VARIANT_ITEMS, isExtraVariantItem } from "./assets/legacyItemMap.ts";
 import { buildAllLocaleDataValueDocs } from "./assets/vanillaMetadata.ts";
 import {
@@ -86,6 +86,7 @@ export interface CliOptions {
     size: number;
     sizes: number[];
     exportBeDataValue: boolean;
+    exportTrims3dDir?: string;
     onlyIds?: string[];
     entitiesOnly: boolean;
     dryRun: boolean;
@@ -577,6 +578,9 @@ function parseCliArgs(argv: string[]): CliOptions {
             i++;
         } else if (arg === "--export-bedatavalue") {
             opts.exportBeDataValue = true;
+        } else if (arg === "--export-trims3d" && next) {
+            opts.exportTrims3dDir = next;
+            i++;
         } else if (arg === "--only" && next) {
             opts.onlyIds = next
                 .split(",")
@@ -1095,8 +1099,17 @@ async function main(): Promise<void> {
                 path.join(opts.outDir, "mc-overlays.css")
             );
             console.log(
-                `Exported CSS overlays: glint=${Boolean(overlaysManifest.glint)}, trims=${overlaysManifest.trims.slots.length}x${overlaysManifest.trims.palettes.length}, bannerPatterns=${overlaysManifest.banner.patterns.length}`
+                `Exported CSS overlays: glint=${Boolean(overlaysManifest.glint)}, trims=${overlaysManifest.trims.slots.length}x${overlaysManifest.trims.palettes.length}, bannerPatterns=${overlaysManifest.banner.patterns.length}, ui=${overlaysManifest.ui.assets.length}, effects=${overlaysManifest.ui.effects.length}`
             );
+            if (opts.exportTrims3dDir) {
+                const t3d = exportTrims3dAssets({
+                    bedrockDir,
+                    outDir: opts.exportTrims3dDir,
+                });
+                console.log(
+                    `Exported 3D Armor Studio assets to ${opts.exportTrims3dDir}: patterns=${t3d.patterns.length}, armors=${t3d.armorMaterials.length}, wearables=${t3d.wearables.length}`
+                );
+            }
         }
 
         const resolveMap = buildResolveMap({
@@ -1111,6 +1124,7 @@ async function main(): Promise<void> {
         });
         fs.writeFileSync(path.join(opts.outDir, "resolve-map.json"), JSON.stringify(resolveMap), "utf8");
         fs.copyFileSync(new URL("./assets/resolverClient.js", import.meta.url), path.join(opts.outDir, "resolver.js"));
+        fs.copyFileSync(new URL("./assets/durability.js", import.meta.url), path.join(opts.outDir, "durability.js"));
 
         const metaSummary = {
             generatedAt: report.generatedAt,
@@ -1123,6 +1137,7 @@ async function main(): Promise<void> {
             locales: Object.keys(docs),
             resolveMap: "resolve-map.json",
             resolverScript: "resolver.js",
+            durabilityScript: "durability.js",
             overlaysCss: "mc-overlays.css",
             counts: {
                 block: docs.zh_CN.block.length,

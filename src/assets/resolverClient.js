@@ -7,6 +7,24 @@
  *   const url = bedrock.iconUrl("minecraft:wool", 14, 128);
  */
 
+import {
+    ITEM_DURABILITY,
+    calcDurability,
+    durabilityColorHex,
+    expectedEffectiveDurability,
+    getMaxDurability,
+    isArmorItem,
+} from "./durability.js";
+
+export {
+    ITEM_DURABILITY,
+    calcDurability,
+    durabilityColorHex,
+    expectedEffectiveDurability,
+    getMaxDurability,
+    isArmorItem,
+};
+
 const DEFAULT_SIZE = 128;
 
 function normalizeId(raw) {
@@ -164,6 +182,9 @@ export async function createBedrockResolver(options = {}) {
     const bannerShortCodes = overlays?.banner?.shortCodes || {};
     const bannerColors = overlays?.banner?.colors || {};
     const bannerColorOrder = overlays?.banner?.colorOrder || [];
+    const uiAssetSet = new Set(overlays?.ui?.assets || []);
+    const effectSet = new Set(overlays?.ui?.effects || []);
+    const effectAliases = overlays?.ui?.effectAliases || {};
 
     return {
         baseUrl,
@@ -245,6 +266,31 @@ export async function createBedrockResolver(options = {}) {
                 });
             }
             return out;
+        },
+        /** Resolves a curated vanilla Bedrock UI texture (`overlays/ui/<name>.png`) */
+        uiUrl(name) {
+            const clean = normalizeId(name).replace(/\.png$/i, "");
+            if (!clean) return null;
+            if (uiAssetSet.size > 0 && !uiAssetSet.has(clean)) return null;
+            const dir = overlays?.ui?.dir || "overlays/ui";
+            return `${baseUrl}/${dir}/${encodeURIComponent(clean)}.png`;
+        },
+        /** Resolves an official Bedrock status effect icon (`overlays/ui/effects/<id>.png`) */
+        effectUrl(effectId) {
+            const raw = normalizeId(effectId).replace(/_effect$/, "");
+            if (!raw) return null;
+            const canonical = effectAliases[raw] || raw;
+            if (effectSet.size > 0 && !effectSet.has(canonical)) return null;
+            const dir = overlays?.ui?.effectsDir || "overlays/ui/effects";
+            return `${baseUrl}/${dir}/${encodeURIComponent(canonical)}.png`;
+        },
+        /** Returns official Bedrock max durability for an item, or `null` if non-damageable */
+        maxDurability(id) {
+            return getMaxDurability(id);
+        },
+        /** Calculates durability ratio, exact vanilla bar color, pixel width, and CSS variables */
+        durability(id, value = 0, opts = {}) {
+            return calcDurability(id, value, opts);
         },
     };
 }
