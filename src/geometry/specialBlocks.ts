@@ -741,6 +741,52 @@ export function getSpecialBlockEntityGeometry(
         };
     }
 
+    // 7b. Shield (`shield`) — verified against Bedrock official 64x64 `textures/entity/shield.png`
+    // and `models/entity/shield.geo.json` (plate 12x22x1 at uv [0,0], handle 2x6x6 at uv [26,0]).
+    if (id === "shield" && bedrock.resolveTextureFile("textures/entity/shield", false)) {
+        const u = (px: number) => px / 4; // 64x64 -> 16 UV units
+        return {
+            replace: true,
+            sourceLabel: "bedrock-entity-3d",
+            displayGui: { rotation: [15, -25, -5], translation: [0, 0, 0], scale: [0.65, 0.65, 0.65] },
+            parts: [
+                {
+                    rotX: 0,
+                    rotY: 0,
+                    textures: { shield: "bedrock:textures/entity/shield" },
+                    elements: [
+                        // Shield plate (12x22x1), centered at [8, 8, 8], riveted front facing south (+Z)
+                        {
+                            from: [2, -3, 7.5],
+                            to: [14, 19, 8.5],
+                            faces: {
+                                up: { texture: "#shield", uv: [u(1), u(0), u(13), u(1)] },
+                                down: { texture: "#shield", uv: [u(13), u(0), u(25), u(1)] },
+                                west: { texture: "#shield", uv: [u(0), u(1), u(1), u(23)] },
+                                south: { texture: "#shield", uv: [u(1), u(1), u(13), u(23)] },
+                                east: { texture: "#shield", uv: [u(13), u(1), u(14), u(23)] },
+                                north: { texture: "#shield", uv: [u(14), u(1), u(26), u(23)] },
+                            },
+                        },
+                        // Rear iron/wood grip handle (2x6x6) protruding behind the plate along -Z
+                        {
+                            from: [7, 5, 1.5],
+                            to: [9, 11, 7.5],
+                            faces: {
+                                up: { texture: "#shield", uv: [u(32), u(0), u(34), u(6)] },
+                                down: { texture: "#shield", uv: [u(34), u(0), u(36), u(6)] },
+                                west: { texture: "#shield", uv: [u(26), u(6), u(32), u(12)] },
+                                south: { texture: "#shield", uv: [u(32), u(6), u(34), u(12)] },
+                                east: { texture: "#shield", uv: [u(34), u(6), u(40), u(12)] },
+                                north: { texture: "#shield", uv: [u(40), u(6), u(42), u(12)] },
+                            },
+                        },
+                    ],
+                },
+            ],
+        };
+    }
+
     // 8. Glass Panes (`glass_pane`, `<color>_stained_glass_pane`, `hard_glass_pane`, `hard_<color>_stained_glass_pane`)
     // Matches real Bedrock inventory screenshot: sleek tilted vertical glass panel with edge rim!
     const cleanPaneId = id.startsWith("hard_") ? id.slice("hard_".length) : id;

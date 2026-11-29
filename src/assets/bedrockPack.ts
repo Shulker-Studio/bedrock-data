@@ -296,7 +296,6 @@ const BEDROCK_ITEM_ALIASES: Record<string, string[]> = {
     golden_nautilus_armor: ["gold_nautilus_armor"],
     golden_spear: ["gold_spear"],
     wooden_spear: ["wood_spear"],
-    shield: ["empty_armor_slot_shield"],
     banner: ["banner_pattern"],
     ender_eye: ["ender_eye"],
     writable_book: ["book_writable"],

@@ -388,7 +388,12 @@
       <div class="dye-swatches" id="leatherDyeSwatches"></div>
     </div>
 
-    <div class="sec-title">2. 纹饰图案（全部 18 种官方 3D 纹饰）</div>
+    <div id="specialWearablesWrap" style="display:none;">
+      <div class="sec-title" id="specialWearablesTitle">特殊穿戴（鞘翅 / 头戴物品）</div>
+      <div class="chip-grid" id="specialWearablesGrid"></div>
+    </div>
+
+    <div class="sec-title">2. 纹饰图案（全部 18 种官方 3D 纹饰）<span id="trimHint" style="font-weight:400;margin-left:6px;"></span></div>
     <div class="chip-grid" id="patternGrid"></div>
 
     <div class="sec-title">3. 纹饰矿石颜色（自动兼容同材质深色版）</div>
@@ -400,6 +405,7 @@
 <script type="module">
 import {
   DEFAULT_LEATHER_DYE,
+  NON_TRIMMABLE_WEARABLES,
   TRIM_SLOTS as SLOTS,
   buildTrimsPayload,
   encodeBase64Url,
@@ -427,6 +433,20 @@ const ARMOR_MATERIALS = [
   { id: "turtle", label: "海龟壳(仅头盔)", itemPrefix: "turtle", helmetOnly: true },
   { id: "none", label: "不穿戴", itemPrefix: "" },
 ];
+
+const SPECIAL_WEARABLES = [
+  { id: "elytra", label: "鞘翅", slot: "chestplate", itemId: "elytra" },
+  { id: "carved_pumpkin", label: "雕刻南瓜", slot: "helmet", itemId: "carved_pumpkin" },
+  { id: "skeleton_skull", label: "骷髅头颅", slot: "helmet", itemId: "skeleton_skull" },
+  { id: "wither_skeleton_skull", label: "凋灵骷髅头颅", slot: "helmet", itemId: "wither_skeleton_skull" },
+  { id: "zombie_head", label: "僵尸的头", slot: "helmet", itemId: "zombie_head" },
+  { id: "creeper_head", label: "苦力怕的头", slot: "helmet", itemId: "creeper_head" },
+  { id: "player_head", label: "玩家的头", slot: "helmet", itemId: "player_head" },
+  { id: "piglin_head", label: "猪灵的头", slot: "helmet", itemId: "piglin_head" },
+  { id: "dragon_head", label: "龙首", slot: "helmet", itemId: "dragon_head" },
+];
+const SPECIAL_BY_ID = Object.fromEntries(SPECIAL_WEARABLES.map((w) => [w.id, w]));
+const isSpecialWearable = (armorId) => NON_TRIMMABLE_WEARABLES.has(armorId);
 
 const PATTERN_ZH = {
   none: "无纹饰",
@@ -657,7 +677,7 @@ async function getDyedLeatherItemDataUrl(slot, hexColor) {
 }
 
 async function buildArmorSheetCanvas(piece, layer) {
-  if (!piece.armor || piece.armor === "none") return null;
+  if (!piece.armor || piece.armor === "none" || isSpecialWearable(piece.armor)) return null;
   if (piece.armor === "turtle" && layer === 2) return null;
   const ov = state.overlays.trims;
   const armorUrl = `${state.base}/${ov.armorDir}/${piece.armor}_${layer}.png`;
@@ -754,6 +774,75 @@ function createMcBoxEl(source, spec) {
   return box;
 }
 
+function createPivotGroup(px, py, pz, rx = 0, ry = 0, rz = 0) {
+  const g = document.createElement("div");
+  g.className = "mc-box";
+  const tr = [`translate3d(${px * S}px, ${py * S}px, ${pz * S}px)`];
+  if (rx) tr.push(`rotateX(${rx}deg)`);
+  if (ry) tr.push(`rotateY(${ry}deg)`);
+  if (rz) tr.push(`rotateZ(${rz}deg)`);
+  g.style.transform = tr.join(" ");
+  return g;
+}
+
+async function renderSpecialHead(frag, headId, ench) {
+  const ov = state.overlays.trims;
+  const texFile = headId === "player_head" ? "steve.png" : `${headId}.png`;
+  const img = await loadImage(`${state.base}/${ov.armorDir}/${texFile}`);
+  const cy = -12.2;
+  const k = 9.5 / 8;
+
+  if (headId === "carved_pumpkin") {
+    frag.appendChild(createMcBoxEl(img, { x: 0, y: cy, z: 0, w: 9.6, h: 9.6, d: 9.6, u: 0, v: 0, uw: 16, uh: 16, ud: 16, enchanted: ench }));
+    return;
+  }
+  if (headId === "piglin_head") {
+    frag.appendChild(createMcBoxEl(img, { x: 0, y: cy, z: 0, w: 10 * k, h: 8 * k, d: 8 * k, u: 0, v: 0, uw: 10, uh: 8, ud: 8, enchanted: ench }));
+    frag.appendChild(createMcBoxEl(img, { x: 0, y: cy + 2 * k, z: 4.5 * k, w: 4 * k, h: 4 * k, d: 1 * k, u: 31, v: 1, uw: 4, uh: 4, ud: 1, enchanted: ench }));
+    frag.appendChild(createMcBoxEl(img, { x: -2.5 * k, y: cy + 3 * k, z: 4.5 * k, w: 1 * k, h: 2 * k, d: 1 * k, u: 2, v: 0, uw: 1, uh: 2, ud: 1, enchanted: ench }));
+    frag.appendChild(createMcBoxEl(img, { x: 2.5 * k, y: cy + 3 * k, z: 4.5 * k, w: 1 * k, h: 2 * k, d: 1 * k, u: 2, v: 4, uw: 1, uh: 2, ud: 1, enchanted: ench }));
+    const rightEar = createPivotGroup(-5 * k, cy - 2 * k, 0, 0, 0, 25);
+    rightEar.appendChild(createMcBoxEl(img, { x: -0.5 * k, y: 2.5 * k, z: 0, w: 1 * k, h: 5 * k, d: 4 * k, u: 39, v: 6, uw: 1, uh: 5, ud: 4, enchanted: ench }));
+    frag.appendChild(rightEar);
+    const leftEar = createPivotGroup(5 * k, cy - 2 * k, 0, 0, 0, -25);
+    leftEar.appendChild(createMcBoxEl(img, { x: 0.5 * k, y: 2.5 * k, z: 0, w: 1 * k, h: 5 * k, d: 4 * k, u: 51, v: 6, uw: 1, uh: 5, ud: 4, enchanted: ench }));
+    frag.appendChild(leftEar);
+    return;
+  }
+  if (headId === "dragon_head") {
+    frag.appendChild(createMcBoxEl(img, { x: 0, y: cy, z: 0, w: 8 * k, h: 8 * k, d: 8 * k, u: 112, v: 30, uw: 16, uh: 16, ud: 16, enchanted: ench }));
+    frag.appendChild(createMcBoxEl(img, { x: 0, y: cy + 0.5 * k, z: 8 * k, w: 6 * k, h: 2.2 * k, d: 8 * k, u: 176, v: 44, uw: 12, uh: 4, ud: 16, enchanted: ench }));
+    const jaw = createPivotGroup(0, cy + 2.2 * k, 4 * k, -10, 0, 0);
+    jaw.appendChild(createMcBoxEl(img, { x: 0, y: 0.9 * k, z: 4 * k, w: 6 * k, h: 2 * k, d: 8 * k, u: 176, v: 65, uw: 12, uh: 4, ud: 16, enchanted: ench }));
+    frag.appendChild(jaw);
+    for (const sx of [-2.3, 2.3]) {
+      frag.appendChild(createMcBoxEl(img, { x: sx * k, y: cy - 5 * k, z: -1 * k, w: 1 * k, h: 2 * k, d: 3 * k, u: 0, v: 0, uw: 2, uh: 4, ud: 6, enchanted: ench }));
+    }
+    for (const sx of [-2.0, 2.0]) {
+      frag.appendChild(createMcBoxEl(img, { x: sx * k, y: cy - 1.1 * k, z: 10 * k, w: 1 * k, h: 1 * k, d: 2 * k, u: 112, v: 0, uw: 2, uh: 2, ud: 4, enchanted: ench }));
+    }
+    return;
+  }
+  // Standard 8x8x8 mob heads (skeleton, wither_skeleton, zombie, creeper, player)
+  frag.appendChild(createMcBoxEl(img, { x: 0, y: cy, z: 0, w: 9.5, h: 9.5, d: 9.5, u: 0, v: 0, uw: 8, uh: 8, ud: 8, enchanted: ench }));
+  if (headId === "player_head") {
+    frag.appendChild(createMcBoxEl(img, { x: 0, y: cy, z: 0, w: 10.0, h: 10.0, d: 10.0, u: 32, v: 0, uw: 8, uh: 8, ud: 8, enchanted: ench }));
+  }
+}
+
+async function renderElytra(frag, ench) {
+  const ov = state.overlays.trims;
+  const img = await loadImage(`${state.base}/${ov.armorDir}/elytra.png`);
+  // Two folded beetle wings hinged at upper back shoulders (derived from official geometry.elytra)
+  const rightWing = createPivotGroup(-0.1, -7.8, -2.3, -13, -5, 11);
+  rightWing.appendChild(createMcBoxEl(img, { x: -4.6, y: 10, z: -1, w: 10, h: 20, d: 2, u: 22, v: 0, uw: 10, uh: 20, ud: 2, enchanted: ench }));
+  frag.appendChild(rightWing);
+
+  const leftWing = createPivotGroup(0.1, -7.8, -2.3, -13, 5, -11);
+  leftWing.appendChild(createMcBoxEl(img, { x: 4.6, y: 10, z: -1, w: 10, h: 20, d: 2, u: 22, v: 0, uw: 10, uh: 20, ud: 2, mirrorX: true, enchanted: ench }));
+  frag.appendChild(leftWing);
+}
+
 async function render3DModel() {
   if (!state.overlays || !state.palettesData) return;
   const rig = $("rig");
@@ -800,11 +889,15 @@ async function render3DModel() {
   const ench = state.enchanted;
   if (helmSheet) {
     frag.appendChild(createMcBoxEl(helmSheet, { x: 0, y: -12, z: 0, w: 9.2, h: 9.2, d: 9.2, u: 0, v: 0, uw: 8, uh: 8, ud: 8, enchanted: ench }));
+  } else if (SPECIAL_BY_ID[state.pieces.helmet.armor]?.slot === "helmet") {
+    try { await renderSpecialHead(frag, state.pieces.helmet.armor, ench); } catch {}
   }
   if (chestSheet) {
     frag.appendChild(createMcBoxEl(chestSheet, { x: 0, y: -2, z: 0, w: 9.2, h: 13.0, d: 5.2, u: 16, v: 16, uw: 8, uh: 12, ud: 4, enchanted: ench }));
     frag.appendChild(createMcBoxEl(chestSheet, { x: -6.1, y: -2, z: 0, w: 5.2, h: 13.0, d: 5.2, u: 40, v: 16, uw: 4, uh: 12, ud: 4, enchanted: ench }));
     frag.appendChild(createMcBoxEl(chestSheet, { x: 6.1, y: -2, z: 0, w: 5.2, h: 13.0, d: 5.2, u: 40, v: 16, uw: 4, uh: 12, ud: 4, mirrorX: true, enchanted: ench }));
+  } else if (state.pieces.chestplate.armor === "elytra") {
+    try { await renderElytra(frag, ench); } catch {}
   }
   if (legSheet) {
     frag.appendChild(createMcBoxEl(legSheet, { x: 0, y: -2, z: 0, w: 8.6, h: 12.5, d: 4.6, u: 16, v: 16, uw: 8, uh: 12, ud: 4, enchanted: ench }));
@@ -822,6 +915,8 @@ async function render3DModel() {
 }
 
 function getArmorItemId(armorMat, slot) {
+  const sp = SPECIAL_BY_ID[armorMat];
+  if (sp) return sp.slot === slot ? sp.itemId : null;
   const def = ARMOR_MATERIALS.find((m) => m.id === armorMat);
   if (!def || !def.itemPrefix) return null;
   if (armorMat === "turtle") return slot === "helmet" ? "turtle_helmet" : null;
@@ -838,13 +933,14 @@ async function renderPanels() {
     const p = state.pieces[slot];
     const itemId = getArmorItemId(p.armor, slot);
     const active = state.editSlot === slot ? " active" : "";
+    const special = SPECIAL_BY_ID[p.armor];
     let iconHtml = `<span style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;">空</span>`;
     if (itemId) {
       let iconSrc = `${state.base}/images_128/${itemId}.png`;
       if (p.armor === "leather") {
         try { iconSrc = await getDyedLeatherItemDataUrl(slot, p.dye || DEFAULT_LEATHER_DYE); } catch {}
       }
-      const hasTrim = p.pattern && p.pattern !== "none" && p.ore;
+      const hasTrim = !special && p.pattern && p.pattern !== "none" && p.ore;
       const pal = hasTrim ? resolvePaletteName(p.armor, p.ore) : "";
       const trimSrc = hasTrim ? `${state.base}/${ov.dir}/${slot}_${pal}.png` : "";
       iconHtml = `<span class="mc-icon${state.enchanted ? " enchanted" : ""}" style="--mc-icon:url('${iconSrc}');--mc-glint-url:${glintCss}">
@@ -852,15 +948,18 @@ async function renderPanels() {
         ${trimSrc ? `<img class="mc-trim" src="${trimSrc}" alt="" />` : ""}
       </span>`;
     }
+    const subLabel = special ? special.label : (p.pattern === "none" ? "无纹饰" : p.pattern);
     return `<div class="inv-slot${active}" data-select-slot="${slot}">
       ${iconHtml}
       <strong>${SLOT_ZH[slot]}</strong>
-      <span style="color:var(--muted);font-size:10px;">${p.pattern === "none" ? "无纹饰" : p.pattern}</span>
+      <span style="color:var(--muted);font-size:10px;">${subLabel}</span>
     </div>`;
   }));
   $("invStrip").innerHTML = slotHtmls.join("");
 
-  const refPiece = state.editSlot === "all" ? state.pieces.chestplate : state.pieces[state.editSlot];
+  const refPiece = state.editSlot === "all"
+    ? (SLOTS.map((s) => state.pieces[s]).find((p) => !isSpecialWearable(p.armor) && p.armor !== "none") || state.pieces.chestplate)
+    : state.pieces[state.editSlot];
   const sampleSlot = state.editSlot === "all" ? "chestplate" : state.editSlot;
 
   // Show leather dye panel when active target slot(s) use leather armor
@@ -878,6 +977,29 @@ async function renderPanels() {
       `<code style="font-size:11px;">${curDye}</code>`;
   }
 
+  // Special non-armor wearables (Elytra for chestplate, Carved Pumpkin & 7 Mob Heads for helmet)
+  const visibleSpecials = SPECIAL_WEARABLES.filter((w) => state.editSlot === "all" || w.slot === state.editSlot);
+  $("specialWearablesWrap").style.display = visibleSpecials.length ? "block" : "none";
+  if (visibleSpecials.length) {
+    $("specialWearablesTitle").textContent =
+      state.editSlot === "helmet"
+        ? "特殊头戴物品（南瓜头 / 怪物头颅）"
+        : state.editSlot === "chestplate"
+          ? "特殊胸甲穿戴（鞘翅）"
+          : "特殊穿戴（鞘翅 / 南瓜头 / 怪物头颅，自动对应槽位）";
+    $("specialWearablesGrid").innerHTML = visibleSpecials.map((w) => {
+      const isActive = state.pieces[w.slot].armor === w.id;
+      const badge = state.editSlot === "all" ? (w.slot === "chestplate" ? "(胸)" : "(头)") : "";
+      return `<button type="button" class="chip${isActive ? " active" : ""}" data-special="${w.id}">
+        <img src="${state.base}/images_64/${w.itemId}.png" alt="${w.label}" />
+        <span>${w.label}${badge}</span>
+      </button>`;
+    }).join("");
+  }
+
+  const singleUntrimmable = state.editSlot !== "all" && isSpecialWearable(refPiece.armor);
+  $("trimHint").textContent = singleUntrimmable ? "（当前所选物品不支持盔甲纹饰）" : "";
+
   $("armorGrid").innerHTML = ARMOR_MATERIALS
     .filter((m) => !(m.helmetOnly && state.editSlot !== "helmet" && state.editSlot !== "all"))
     .map((m) => {
@@ -890,13 +1012,13 @@ async function renderPanels() {
   $("patternGrid").innerHTML = patterns.map((pat) => {
     const tplId = pat === "none" ? null : `${pat}_armor_trim_smithing_template`;
     const img = tplId ? `<img src="${state.base}/images_64/${tplId}.png" onerror="this.style.display='none'" />` : "";
-    return `<button type="button" class="chip${refPiece.pattern === pat ? " active" : ""}" data-pattern="${pat}">${img}<span>${PATTERN_ZH[pat] || pat}</span></button>`;
+    return `<button type="button" class="chip${!singleUntrimmable && refPiece.pattern === pat ? " active" : ""}" data-pattern="${pat}">${img}<span>${PATTERN_ZH[pat] || pat}</span></button>`;
   }).join("");
 
   const ores = Object.keys(ORE_INFO).filter((o) => (ov.palettes || []).includes(o));
   $("oreGrid").innerHTML = ores.map((ore) => {
     const info = ORE_INFO[ore];
-    return `<button type="button" class="chip${refPiece.ore === ore ? " active" : ""}" data-ore="${ore}">
+    return `<button type="button" class="chip${!singleUntrimmable && refPiece.ore === ore ? " active" : ""}" data-ore="${ore}">
       <span class="ore-dot" style="background:${info.color}"></span>
       <span>${info.label}</span>
     </button>`;
@@ -958,6 +1080,16 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   if (b.dataset.edit) { state.editSlot = b.dataset.edit; renderPanels(); return; }
   if (b.dataset.selectSlot) { state.editSlot = b.dataset.selectSlot; renderPanels(); return; }
+  if (b.dataset.special) {
+    const sp = SPECIAL_BY_ID[b.dataset.special];
+    if (sp) {
+      state.pieces[sp.slot].armor = sp.id;
+      state.pieces[sp.slot].pattern = "none";
+      renderPanels();
+      render3DModel();
+    }
+    return;
+  }
   if (b.dataset.armor) {
     const mat = b.dataset.armor;
     applyToTargetSlots((p, slot) => {
@@ -967,11 +1099,12 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (b.dataset.pattern) {
-    applyToTargetSlots((p) => { p.pattern = b.dataset.pattern; });
+    applyToTargetSlots((p) => { if (!isSpecialWearable(p.armor)) p.pattern = b.dataset.pattern; });
     return;
   }
   if (b.dataset.ore) {
     applyToTargetSlots((p) => {
+      if (isSpecialWearable(p.armor)) return;
       p.ore = b.dataset.ore;
       if (p.pattern === "none") p.pattern = "silence";
     });

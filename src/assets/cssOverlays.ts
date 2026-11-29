@@ -13,6 +13,7 @@ export interface OverlayManifest {
         patternsDir: string;
         armorDir: string;
         armorMaterials: string[];
+        wearables: string[];
         palettesJson: string | null;
     };
     banner: {
@@ -267,6 +268,7 @@ export function exportCssOverlays(params: {
     const exportedSlots: string[] = [];
     const exportedTrimPatterns: string[] = [];
     const exportedArmorMaterials: string[] = [];
+    const exportedWearables: string[] = [];
     let palettesJsonRel: string | null = null;
 
     if (fs.existsSync(trimPaletteKeyPath) && fs.existsSync(trimItemsDir)) {
@@ -382,6 +384,83 @@ export function exportCssOverlays(params: {
                 fs.copyFileSync(src, path.join(armorOut, entityTex));
             }
         }
+
+        // 2d. Export non-armor wearable textures (Elytra, Carved Pumpkin, and all 7 Mob Heads/Skulls)
+        const elytraSrc = path.join(armorSrcDir, "elytra.png");
+        if (fs.existsSync(elytraSrc)) {
+            fs.copyFileSync(elytraSrc, path.join(armorOut, "elytra.png"));
+            exportedWearables.push("elytra");
+        }
+
+        // Pack Carved Pumpkin into a 64x32 Box-UV sheet (`u=0,v=0,uw=16,uh=16,ud=16`)
+        const blocksTexDir = path.join(bedrockDir, "textures", "blocks");
+        const pumpkinFacePath = path.join(blocksTexDir, "pumpkin_face_off.png");
+        const pumpkinSidePath = path.join(blocksTexDir, "pumpkin_side.png");
+        const pumpkinTopPath = path.join(blocksTexDir, "pumpkin_top.png");
+        if (fs.existsSync(pumpkinFacePath) && fs.existsSync(pumpkinSidePath) && fs.existsSync(pumpkinTopPath)) {
+            const faceImg = decodePng(fs.readFileSync(pumpkinFacePath));
+            const sideImg = decodePng(fs.readFileSync(pumpkinSidePath));
+            const topImg = decodePng(fs.readFileSync(pumpkinTopPath));
+            const s = Math.min(faceImg.width, faceImg.height);
+            const sheetW = s * 4;
+            const sheetH = s * 2;
+            const sheet = new Uint8Array(sheetW * sheetH * 4);
+            const blit = (srcImg: RgbaImage, dx: number, dy: number) => {
+                const sw = Math.min(s, srcImg.width);
+                const sh = Math.min(s, srcImg.height);
+                for (let y = 0; y < sh; y++) {
+                    for (let x = 0; x < sw; x++) {
+                        const si = (y * srcImg.width + x) * 4;
+                        const di = ((dy + y) * sheetW + (dx + x)) * 4;
+                        sheet[di] = srcImg.data[si];
+                        sheet[di + 1] = srcImg.data[si + 1];
+                        sheet[di + 2] = srcImg.data[si + 2];
+                        sheet[di + 3] = srcImg.data[si + 3];
+                    }
+                }
+            };
+            blit(topImg, s, 0);        // top
+            blit(topImg, s * 2, 0);    // bottom
+            blit(sideImg, 0, s);       // right
+            blit(faceImg, s, s);       // front
+            blit(sideImg, s * 2, s);   // left
+            blit(sideImg, s * 3, s);   // back
+            fs.writeFileSync(
+                path.join(armorOut, "carved_pumpkin.png"),
+                encodePng({ width: sheetW, height: sheetH, data: sheet })
+            );
+            exportedWearables.push("carved_pumpkin");
+        }
+
+        const skullCopies: Array<{ id: string; rel: string }> = [
+            { id: "skeleton_skull", rel: path.join("textures", "entity", "skeleton", "skeleton.png") },
+            { id: "wither_skeleton_skull", rel: path.join("textures", "entity", "skeleton", "wither_skeleton.png") },
+            { id: "zombie_head", rel: path.join("textures", "entity", "zombie", "zombie.png") },
+            { id: "creeper_head", rel: path.join("textures", "entity", "creeper", "creeper.png") },
+            { id: "piglin_head", rel: path.join("textures", "entity", "piglin", "piglin.png") },
+        ];
+        for (const sk of skullCopies) {
+            const src = path.join(bedrockDir, sk.rel);
+            if (fs.existsSync(src)) {
+                fs.copyFileSync(src, path.join(armorOut, `${sk.id}.png`));
+                exportedWearables.push(sk.id);
+            }
+        }
+        if (fs.existsSync(path.join(armorOut, "steve.png"))) {
+            exportedWearables.push("player_head");
+        }
+        const dragonTgaPath = path.join(bedrockDir, "textures", "entity", "dragon", "dragon.tga");
+        if (fs.existsSync(dragonTgaPath)) {
+            const tga = decodeTga(fs.readFileSync(dragonTgaPath));
+            // All Ender Dragon head UVs reside in the top 86 rows (v=0..85); crop height to keep PNG tiny
+            const cropH = Math.min(tga.height, 86);
+            const cropped = tga.rgba.subarray(0, tga.width * cropH * 4);
+            fs.writeFileSync(
+                path.join(armorOut, "dragon_head.png"),
+                encodePng({ width: tga.width, height: cropH, data: cropped })
+            );
+            exportedWearables.push("dragon_head");
+        }
     }
 
     // 3. Banner fabric base + all pattern 20x40 CSS masks
@@ -458,6 +537,7 @@ export function exportCssOverlays(params: {
             patternsDir: "overlays/trims/patterns",
             armorDir: "overlays/trims/armor",
             armorMaterials: exportedArmorMaterials,
+            wearables: exportedWearables,
             palettesJson: palettesJsonRel,
         },
         banner: {
