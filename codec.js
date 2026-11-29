@@ -210,6 +210,29 @@ export const TRIM_ORES = [
     "resin",      // 10
 ];
 
+export const TRIM_OFFHANDS = [
+    "none",          // 0
+    "shield",        // 1
+    "totem",         // 2
+    "banner_shield", // 3
+];
+
+export const TRIM_POSES = [
+    "default",    // 0
+    "no_pose",    // 1
+    "solemn",     // 2
+    "athena",     // 3
+    "brandish",   // 4
+    "honor",      // 5
+    "entertain",  // 6
+    "salute",     // 7
+    "riposte",    // 8
+    "zombie",     // 9
+    "cancan_a",   // 10
+    "cancan_b",   // 11
+    "hero",       // 12
+];
+
 // ---------------------------------------------------------------------------
 // Base64URL JSON helpers (works in browsers & Node.js without Buffer)
 // ---------------------------------------------------------------------------
@@ -377,14 +400,23 @@ export function buildTrimsPayload(config) {
         if (pIdx === 0) return [aIdx];
         return [aIdx, pIdx, oIdx];
     });
-    const bodyMode = config?.bodyMode === "steve" ? "steve" : "stand";
+    const bodyMode = config?.bodyMode === "steve" ? "steve" : config?.bodyMode === "alex" ? "alex" : "stand";
     const enchanted = Boolean(config?.enchanted);
-    if (bodyMode === "stand" && !enchanted) {
+    const offhand = resolveFromTable(TRIM_OFFHANDS, config?.offhand || "none", "none");
+    const offhandIdx = TRIM_OFFHANDS.indexOf(offhand);
+    const pose = resolveFromTable(TRIM_POSES, config?.pose || "default", "default");
+    const poseIdx = TRIM_POSES.indexOf(pose);
+    const hasOffhandBanner = offhand === "banner_shield" && config?.offhandBanner;
+    if (bodyMode === "stand" && !enchanted && offhandIdx === 0 && poseIdx === 0) {
         return piecesArr;
     }
     const payload = { p: piecesArr };
     if (bodyMode === "steve") payload.m = 1;
+    else if (bodyMode === "alex") payload.m = 2;
     if (enchanted) payload.e = 1;
+    if (offhandIdx > 0) payload.o = offhandIdx;
+    if (hasOffhandBanner) payload.ob = buildBannerPayload(config.offhandBanner);
+    if (poseIdx > 0) payload.a = poseIdx;
     return payload;
 }
 
@@ -394,13 +426,16 @@ export function encodeTrims(config) {
 
 /**
  * Decodes a Base64URL string (or parsed JSON) into normalized armor trim state:
- * `{ bodyMode: "stand"|"steve", enchanted: boolean, pieces: { helmet, chestplate, leggings, boots } }`
+ * `{ bodyMode: "stand"|"steve"|"alex", pose: string, enchanted: boolean, offhand: string, offhandBanner: object|null, pieces: { helmet, chestplate, leggings, boots } }`
  */
 export function decodeTrims(input) {
     const parsed = typeof input === "string" ? decodeBase64Url(input) : input;
     const result = {
         bodyMode: "stand",
+        pose: "default",
         enchanted: false,
+        offhand: "none",
+        offhandBanner: null,
         pieces: {
             helmet: { armor: "none", pattern: "none", ore: "gold", dye: DEFAULT_LEATHER_DYE },
             chestplate: { armor: "none", pattern: "none", ore: "gold", dye: DEFAULT_LEATHER_DYE },
@@ -412,9 +447,23 @@ export function decodeTrims(input) {
     const rawPieces = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.p) ? parsed.p : null);
     if (!Array.isArray(parsed) && parsed && typeof parsed === "object") {
         if (parsed.m === 1 || parsed.body === "steve") result.bodyMode = "steve";
+        else if (parsed.m === 2 || parsed.body === "alex") result.bodyMode = "alex";
         else if (parsed.m === 0 || parsed.body === "stand") result.bodyMode = "stand";
+        if (parsed.a !== undefined || parsed.pose !== undefined) {
+            result.pose = resolveFromTable(TRIM_POSES, parsed.a ?? parsed.pose, "default");
+        }
         if (parsed.e !== undefined || parsed.enchanted !== undefined) {
             result.enchanted = Boolean(parsed.e ?? parsed.enchanted);
+        }
+        if (parsed.o !== undefined || parsed.offhand !== undefined) {
+            result.offhand = resolveFromTable(TRIM_OFFHANDS, parsed.o ?? parsed.offhand, "none");
+        }
+        if (parsed.ob !== undefined || parsed.offhandBanner !== undefined) {
+            try {
+                result.offhandBanner = decodeBanner(parsed.ob ?? parsed.offhandBanner);
+            } catch {
+                result.offhandBanner = null;
+            }
         }
     }
 
