@@ -2370,7 +2370,7 @@
     },
     {
       "namespace": "normal_stone_slab",
-      "name": "Normal Stone Slab",
+      "name": "Stone Slab",
       "ID": "-899",
       "Hex": "-383"
     },
@@ -2550,19 +2550,19 @@
     },
     {
       "namespace": "infested_chiseled_stone_bricks",
-      "name": "Infested Chiseled Stone Bricks",
+      "name": "Infested Chiseled Stone Brick",
       "ID": "-862",
       "Hex": "-35E"
     },
     {
       "namespace": "infested_cracked_stone_bricks",
-      "name": "Infested Cracked Stone Bricks",
+      "name": "Infested Cracked Stone Brick",
       "ID": "-861",
       "Hex": "-35D"
     },
     {
       "namespace": "infested_mossy_stone_bricks",
-      "name": "Infested Mossy Stone Bricks",
+      "name": "Infested Mossy Stone Brick",
       "ID": "-860",
       "Hex": "-35C"
     },
@@ -7008,7 +7008,7 @@
     },
     {
       "namespace": "undyed_shulker_box",
-      "name": "Undyed Shulker Box",
+      "name": "Shulker Box",
       "ID": "205",
       "Hex": "CD"
     },
@@ -7260,7 +7260,7 @@
     },
     {
       "namespace": "cod",
-      "name": "Cod",
+      "name": "Raw Cod",
       "ID": "264",
       "Hex": "108"
     },
@@ -7878,25 +7878,25 @@
     },
     {
       "namespace": "cod_bucket",
-      "name": "Cod Bucket",
+      "name": "Bucket of Cod",
       "ID": "367",
       "Hex": "16F"
     },
     {
       "namespace": "salmon_bucket",
-      "name": "Salmon Bucket",
+      "name": "Bucket of Salmon",
       "ID": "368",
       "Hex": "170"
     },
     {
       "namespace": "tropical_fish_bucket",
-      "name": "Tropical Fish Bucket",
+      "name": "Bucket of Tropical Fish",
       "ID": "369",
       "Hex": "171"
     },
     {
       "namespace": "pufferfish_bucket",
-      "name": "Pufferfish Bucket",
+      "name": "Bucket of Pufferfish",
       "ID": "370",
       "Hex": "172"
     },
@@ -7908,7 +7908,7 @@
     },
     {
       "namespace": "axolotl_bucket",
-      "name": "Axolotl Bucket",
+      "name": "Bucket of Axolotl",
       "ID": "372",
       "Hex": "174"
     },
@@ -8064,7 +8064,7 @@
     },
     {
       "namespace": "black_dye",
-      "name": "Ink Sac",
+      "name": "Black Dye",
       "ID": "398",
       "Hex": "18E"
     },
@@ -8082,13 +8082,13 @@
     },
     {
       "namespace": "brown_dye",
-      "name": "Cocoa Beans",
+      "name": "Brown Dye",
       "ID": "401",
       "Hex": "191"
     },
     {
       "namespace": "blue_dye",
-      "name": "Lapis Lazuli",
+      "name": "Blue Dye",
       "ID": "402",
       "Hex": "192"
     },
@@ -8154,7 +8154,7 @@
     },
     {
       "namespace": "white_dye",
-      "name": "Bone Meal",
+      "name": "White Dye",
       "ID": "413",
       "Hex": "19D"
     },
@@ -8214,7 +8214,7 @@
     },
     {
       "namespace": "filled_map",
-      "name": "Filled Map",
+      "name": "Map",
       "ID": "423",
       "Hex": "1A7"
     },
@@ -8814,7 +8814,7 @@
     },
     {
       "namespace": "carrot_on_a_stick",
-      "name": "Carrot On A Stick",
+      "name": "Carrot on a Stick",
       "ID": "527",
       "Hex": "20F"
     },
@@ -8916,73 +8916,73 @@
     },
     {
       "namespace": "music_disc_13",
-      "name": "Music Disc 13",
+      "name": "Music Disc (C418 - 13)",
       "ID": "544",
       "Hex": "220"
     },
     {
       "namespace": "music_disc_cat",
-      "name": "Music Disc Cat",
+      "name": "Music Disc (C418 - cat)",
       "ID": "545",
       "Hex": "221"
     },
     {
       "namespace": "music_disc_blocks",
-      "name": "Music Disc Blocks",
+      "name": "Music Disc (C418 - blocks)",
       "ID": "546",
       "Hex": "222"
     },
     {
       "namespace": "music_disc_chirp",
-      "name": "Music Disc Chirp",
+      "name": "Music Disc (C418 - chirp)",
       "ID": "547",
       "Hex": "223"
     },
     {
       "namespace": "music_disc_far",
-      "name": "Music Disc Far",
+      "name": "Music Disc (C418 - far)",
       "ID": "548",
       "Hex": "224"
     },
     {
       "namespace": "music_disc_mall",
-      "name": "Music Disc Mall",
+      "name": "Music Disc (C418 - mall)",
       "ID": "549",
       "Hex": "225"
     },
     {
       "namespace": "music_disc_mellohi",
-      "name": "Music Disc Mellohi",
+      "name": "Music Disc (C418 - mellohi)",
       "ID": "550",
       "Hex": "226"
     },
     {
       "namespace": "music_disc_stal",
-      "name": "Music Disc Stal",
+      "name": "Music Disc (C418 - stal)",
       "ID": "551",
       "Hex": "227"
     },
     {
       "namespace": "music_disc_strad",
-      "name": "Music Disc Strad",
+      "name": "Music Disc (C418 - strad)",
       "ID": "552",
       "Hex": "228"
     },
     {
       "namespace": "music_disc_ward",
-      "name": "Music Disc Ward",
+      "name": "Music Disc (C418 - ward)",
       "ID": "553",
       "Hex": "229"
     },
     {
       "namespace": "music_disc_11",
-      "name": "Music Disc 11",
+      "name": "Music Disc (C418 - 11)",
       "ID": "554",
       "Hex": "22A"
     },
     {
       "namespace": "music_disc_wait",
-      "name": "Music Disc Wait",
+      "name": "Music Disc (C418 - wait)",
       "ID": "555",
       "Hex": "22B"
     },
@@ -9012,7 +9012,7 @@
     },
     {
       "namespace": "mutton",
-      "name": "Mutton",
+      "name": "Raw Mutton",
       "ID": "560",
       "Hex": "230"
     },
@@ -9120,7 +9120,7 @@
     },
     {
       "namespace": "totem_of_undying",
-      "name": "Totem Of Undying",
+      "name": "Totem of Undying",
       "ID": "578",
       "Hex": "242"
     },
@@ -9390,7 +9390,7 @@
     },
     {
       "namespace": "music_disc_pigstep",
-      "name": "Music Disc Pigstep",
+      "name": "Music Disc (Lena Raine - Pigstep)",
       "ID": "635",
       "Hex": "27B"
     },
@@ -9426,7 +9426,7 @@
     },
     {
       "namespace": "music_disc_otherside",
-      "name": "Music Disc Otherside",
+      "name": "Music Disc (Lena Raine - otherside)",
       "ID": "641",
       "Hex": "281"
     },
@@ -9450,7 +9450,7 @@
     },
     {
       "namespace": "tadpole_bucket",
-      "name": "Tadpole Bucket",
+      "name": "Bucket of Tadpole",
       "ID": "645",
       "Hex": "285"
     },
@@ -9486,13 +9486,13 @@
     },
     {
       "namespace": "music_disc_5",
-      "name": "Music Disc 5",
+      "name": "Music Disc (Samuel Åberg - 5)",
       "ID": "651",
       "Hex": "28B"
     },
     {
       "namespace": "disc_fragment_5",
-      "name": "Disc Fragment 5",
+      "name": "Disc Fragment (Music Disc - 5)",
       "ID": "652",
       "Hex": "28C"
     },
@@ -9588,7 +9588,7 @@
     },
     {
       "namespace": "bamboo_chest_raft",
-      "name": "Bamboo Chest Raft",
+      "name": "Bamboo Raft with Chest",
       "ID": "669",
       "Hex": "29D"
     },
@@ -9864,7 +9864,7 @@
     },
     {
       "namespace": "music_disc_relic",
-      "name": "Music Disc Relic",
+      "name": "Music Disc (Aaron Cherof - Relic)",
       "ID": "715",
       "Hex": "2CB"
     },
@@ -10164,7 +10164,7 @@
     },
     {
       "namespace": "sulfur_cube_bucket",
-      "name": "Sulfur Cube Bucket",
+      "name": "Bucket of Sulfur Cube",
       "ID": "770",
       "Hex": "302"
     },
@@ -10296,37 +10296,37 @@
     },
     {
       "namespace": "music_disc_creator",
-      "name": "Music Disc Creator",
+      "name": "Music Disc (Lena Raine - Creator)",
       "ID": "833",
       "Hex": "341"
     },
     {
       "namespace": "music_disc_creator_music_box",
-      "name": "Music Disc Creator Music Box",
+      "name": "Music Disc (Lena Raine - Creator (Music Box))",
       "ID": "834",
       "Hex": "342"
     },
     {
       "namespace": "music_disc_precipice",
-      "name": "Music Disc Precipice",
+      "name": "Music Disc (Aaron Cherof - Precipice)",
       "ID": "835",
       "Hex": "343"
     },
     {
       "namespace": "music_disc_tears",
-      "name": "Music Disc Tears",
+      "name": "Music Disc (Amos Roddy - Tears)",
       "ID": "836",
       "Hex": "344"
     },
     {
       "namespace": "music_disc_lava_chicken",
-      "name": "Music Disc Lava Chicken",
+      "name": "Music Disc (Hyper Potions - Lava Chicken)",
       "ID": "837",
       "Hex": "345"
     },
     {
       "namespace": "music_disc_bounce",
-      "name": "Music Disc Bounce",
+      "name": "Music Disc (fingerspit - Bounce)",
       "ID": "838",
       "Hex": "346"
     },
@@ -10766,7 +10766,7 @@
     },
     {
       "namespace": "element_0",
-      "name": "Element 0",
+      "name": "Unknown Element (???)",
       "ID": "36",
       "Hex": "24"
     },
@@ -10808,7 +10808,7 @@
     },
     {
       "namespace": "smooth_stone_double_slab",
-      "name": "Smooth Stone Double Slab",
+      "name": "Stone Slab",
       "ID": "43",
       "Hex": "2B"
     },
@@ -11336,7 +11336,7 @@
     },
     {
       "namespace": "trip_wire",
-      "name": "Trip Wire",
+      "name": "Tripwire",
       "ID": "132",
       "Hex": "84"
     },
@@ -11678,19 +11678,19 @@
     },
     {
       "namespace": "hard_glass_pane",
-      "name": "Hard Glass Pane",
+      "name": "Hardened Glass Pane",
       "ID": "190",
       "Hex": "BE"
     },
     {
       "namespace": "hard_white_stained_glass_pane",
-      "name": "Hard White Stained Glass Pane",
+      "name": "Hardened White Stained Glass Pane",
       "ID": "191",
       "Hex": "BF"
     },
     {
       "namespace": "chemical_heat",
-      "name": "Chemical Heat",
+      "name": "Heat Block",
       "ID": "192",
       "Hex": "C0"
     },
@@ -11750,7 +11750,7 @@
     },
     {
       "namespace": "colored_torch_red",
-      "name": "Colored Torch Red",
+      "name": "Red Torch",
       "ID": "202",
       "Hex": "CA"
     },
@@ -11762,13 +11762,13 @@
     },
     {
       "namespace": "colored_torch_blue",
-      "name": "Colored Torch Blue",
+      "name": "Blue Torch",
       "ID": "204",
       "Hex": "CC"
     },
     {
       "namespace": "undyed_shulker_box",
-      "name": "Undyed Shulker Box",
+      "name": "Shulker Box",
       "ID": "205",
       "Hex": "CD"
     },
@@ -12008,13 +12008,13 @@
     },
     {
       "namespace": "hard_glass",
-      "name": "Hard Glass",
+      "name": "Hardened Glass",
       "ID": "253",
       "Hex": "FD"
     },
     {
       "namespace": "hard_white_stained_glass",
-      "name": "Hard White Stained Glass",
+      "name": "Hardened White Stained Glass",
       "ID": "254",
       "Hex": "FE"
     },
@@ -12080,709 +12080,709 @@
     },
     {
       "namespace": "element_1",
-      "name": "Element 1",
+      "name": "Hydrogen (H)",
       "ID": "267",
       "Hex": "10B"
     },
     {
       "namespace": "element_2",
-      "name": "Element 2",
+      "name": "Helium (He)",
       "ID": "268",
       "Hex": "10C"
     },
     {
       "namespace": "element_3",
-      "name": "Element 3",
+      "name": "Lithium (Li)",
       "ID": "269",
       "Hex": "10D"
     },
     {
       "namespace": "element_4",
-      "name": "Element 4",
+      "name": "Beryllium (Be)",
       "ID": "270",
       "Hex": "10E"
     },
     {
       "namespace": "element_5",
-      "name": "Element 5",
+      "name": "Boron (B)",
       "ID": "271",
       "Hex": "10F"
     },
     {
       "namespace": "element_6",
-      "name": "Element 6",
+      "name": "Carbon (C)",
       "ID": "272",
       "Hex": "110"
     },
     {
       "namespace": "element_7",
-      "name": "Element 7",
+      "name": "Nitrogen (N)",
       "ID": "273",
       "Hex": "111"
     },
     {
       "namespace": "element_8",
-      "name": "Element 8",
+      "name": "Oxygen (O)",
       "ID": "274",
       "Hex": "112"
     },
     {
       "namespace": "element_9",
-      "name": "Element 9",
+      "name": "Fluorine (F)",
       "ID": "275",
       "Hex": "113"
     },
     {
       "namespace": "element_10",
-      "name": "Element 10",
+      "name": "Neon (Ne)",
       "ID": "276",
       "Hex": "114"
     },
     {
       "namespace": "element_11",
-      "name": "Element 11",
+      "name": "Sodium (Na)",
       "ID": "277",
       "Hex": "115"
     },
     {
       "namespace": "element_12",
-      "name": "Element 12",
+      "name": "Magnesium (Mg)",
       "ID": "278",
       "Hex": "116"
     },
     {
       "namespace": "element_13",
-      "name": "Element 13",
+      "name": "Aluminum (Al)",
       "ID": "279",
       "Hex": "117"
     },
     {
       "namespace": "element_14",
-      "name": "Element 14",
+      "name": "Silicon (Si)",
       "ID": "280",
       "Hex": "118"
     },
     {
       "namespace": "element_15",
-      "name": "Element 15",
+      "name": "Phosphorus (P)",
       "ID": "281",
       "Hex": "119"
     },
     {
       "namespace": "element_16",
-      "name": "Element 16",
+      "name": "Sulfur (S)",
       "ID": "282",
       "Hex": "11A"
     },
     {
       "namespace": "element_17",
-      "name": "Element 17",
+      "name": "Chlorine (Cl)",
       "ID": "283",
       "Hex": "11B"
     },
     {
       "namespace": "element_18",
-      "name": "Element 18",
+      "name": "Argon (Ar)",
       "ID": "284",
       "Hex": "11C"
     },
     {
       "namespace": "element_19",
-      "name": "Element 19",
+      "name": "Potassium (K)",
       "ID": "285",
       "Hex": "11D"
     },
     {
       "namespace": "element_20",
-      "name": "Element 20",
+      "name": "Calcium (Ca)",
       "ID": "286",
       "Hex": "11E"
     },
     {
       "namespace": "element_21",
-      "name": "Element 21",
+      "name": "Scandium (Sc)",
       "ID": "287",
       "Hex": "11F"
     },
     {
       "namespace": "element_22",
-      "name": "Element 22",
+      "name": "Titanium (Ti)",
       "ID": "288",
       "Hex": "120"
     },
     {
       "namespace": "element_23",
-      "name": "Element 23",
+      "name": "Vanadium (V)",
       "ID": "289",
       "Hex": "121"
     },
     {
       "namespace": "element_24",
-      "name": "Element 24",
+      "name": "Chromium (Cr)",
       "ID": "290",
       "Hex": "122"
     },
     {
       "namespace": "element_25",
-      "name": "Element 25",
+      "name": "Manganese (Mn)",
       "ID": "291",
       "Hex": "123"
     },
     {
       "namespace": "element_26",
-      "name": "Element 26",
+      "name": "Iron (Fe)",
       "ID": "292",
       "Hex": "124"
     },
     {
       "namespace": "element_27",
-      "name": "Element 27",
+      "name": "Cobalt (Co)",
       "ID": "293",
       "Hex": "125"
     },
     {
       "namespace": "element_28",
-      "name": "Element 28",
+      "name": "Nickel (Ni)",
       "ID": "294",
       "Hex": "126"
     },
     {
       "namespace": "element_29",
-      "name": "Element 29",
+      "name": "Copper (Cu)",
       "ID": "295",
       "Hex": "127"
     },
     {
       "namespace": "element_30",
-      "name": "Element 30",
+      "name": "Zinc (Zn)",
       "ID": "296",
       "Hex": "128"
     },
     {
       "namespace": "element_31",
-      "name": "Element 31",
+      "name": "Gallium (Ga)",
       "ID": "297",
       "Hex": "129"
     },
     {
       "namespace": "element_32",
-      "name": "Element 32",
+      "name": "Germanium (Ge)",
       "ID": "298",
       "Hex": "12A"
     },
     {
       "namespace": "element_33",
-      "name": "Element 33",
+      "name": "Arsenic (As)",
       "ID": "299",
       "Hex": "12B"
     },
     {
       "namespace": "element_34",
-      "name": "Element 34",
+      "name": "Selenium (Se)",
       "ID": "300",
       "Hex": "12C"
     },
     {
       "namespace": "element_35",
-      "name": "Element 35",
+      "name": "Bromine (Br)",
       "ID": "301",
       "Hex": "12D"
     },
     {
       "namespace": "element_36",
-      "name": "Element 36",
+      "name": "Krypton (Kr)",
       "ID": "302",
       "Hex": "12E"
     },
     {
       "namespace": "element_37",
-      "name": "Element 37",
+      "name": "Rubidium (Rb)",
       "ID": "303",
       "Hex": "12F"
     },
     {
       "namespace": "element_38",
-      "name": "Element 38",
+      "name": "Strontium (Sr)",
       "ID": "304",
       "Hex": "130"
     },
     {
       "namespace": "element_39",
-      "name": "Element 39",
+      "name": "Yttrium (Y)",
       "ID": "305",
       "Hex": "131"
     },
     {
       "namespace": "element_40",
-      "name": "Element 40",
+      "name": "Zirconium (Zr)",
       "ID": "306",
       "Hex": "132"
     },
     {
       "namespace": "element_41",
-      "name": "Element 41",
+      "name": "Niobium (Nb)",
       "ID": "307",
       "Hex": "133"
     },
     {
       "namespace": "element_42",
-      "name": "Element 42",
+      "name": "Molybdenum (Mo)",
       "ID": "308",
       "Hex": "134"
     },
     {
       "namespace": "element_43",
-      "name": "Element 43",
+      "name": "Technetium (Tc)",
       "ID": "309",
       "Hex": "135"
     },
     {
       "namespace": "element_44",
-      "name": "Element 44",
+      "name": "Ruthenium (Ru)",
       "ID": "310",
       "Hex": "136"
     },
     {
       "namespace": "element_45",
-      "name": "Element 45",
+      "name": "Rhodium (Rh)",
       "ID": "311",
       "Hex": "137"
     },
     {
       "namespace": "element_46",
-      "name": "Element 46",
+      "name": "Palladium (Pd)",
       "ID": "312",
       "Hex": "138"
     },
     {
       "namespace": "element_47",
-      "name": "Element 47",
+      "name": "Silver (Ag)",
       "ID": "313",
       "Hex": "139"
     },
     {
       "namespace": "element_48",
-      "name": "Element 48",
+      "name": "Cadmium (Cd)",
       "ID": "314",
       "Hex": "13A"
     },
     {
       "namespace": "element_49",
-      "name": "Element 49",
+      "name": "Indium (In)",
       "ID": "315",
       "Hex": "13B"
     },
     {
       "namespace": "element_50",
-      "name": "Element 50",
+      "name": "Tin (Sn)",
       "ID": "316",
       "Hex": "13C"
     },
     {
       "namespace": "element_51",
-      "name": "Element 51",
+      "name": "Antimony (Sb)",
       "ID": "317",
       "Hex": "13D"
     },
     {
       "namespace": "element_52",
-      "name": "Element 52",
+      "name": "Tellurium (Te)",
       "ID": "318",
       "Hex": "13E"
     },
     {
       "namespace": "element_53",
-      "name": "Element 53",
+      "name": "Iodine (I)",
       "ID": "319",
       "Hex": "13F"
     },
     {
       "namespace": "element_54",
-      "name": "Element 54",
+      "name": "Xenon (Xe)",
       "ID": "320",
       "Hex": "140"
     },
     {
       "namespace": "element_55",
-      "name": "Element 55",
+      "name": "Cesium (Cs)",
       "ID": "321",
       "Hex": "141"
     },
     {
       "namespace": "element_56",
-      "name": "Element 56",
+      "name": "Barium (Ba)",
       "ID": "322",
       "Hex": "142"
     },
     {
       "namespace": "element_57",
-      "name": "Element 57",
+      "name": "Lanthanum (La)",
       "ID": "323",
       "Hex": "143"
     },
     {
       "namespace": "element_58",
-      "name": "Element 58",
+      "name": "Cerium (Ce)",
       "ID": "324",
       "Hex": "144"
     },
     {
       "namespace": "element_59",
-      "name": "Element 59",
+      "name": "Praseodymium (Pr)",
       "ID": "325",
       "Hex": "145"
     },
     {
       "namespace": "element_60",
-      "name": "Element 60",
+      "name": "Neodymium (Nd)",
       "ID": "326",
       "Hex": "146"
     },
     {
       "namespace": "element_61",
-      "name": "Element 61",
+      "name": "Promethium (Pm)",
       "ID": "327",
       "Hex": "147"
     },
     {
       "namespace": "element_62",
-      "name": "Element 62",
+      "name": "Samarium (Sm)",
       "ID": "328",
       "Hex": "148"
     },
     {
       "namespace": "element_63",
-      "name": "Element 63",
+      "name": "Europium (Eu)",
       "ID": "329",
       "Hex": "149"
     },
     {
       "namespace": "element_64",
-      "name": "Element 64",
+      "name": "Gadolinium (Gd)",
       "ID": "330",
       "Hex": "14A"
     },
     {
       "namespace": "element_65",
-      "name": "Element 65",
+      "name": "Terbium (Tb)",
       "ID": "331",
       "Hex": "14B"
     },
     {
       "namespace": "element_66",
-      "name": "Element 66",
+      "name": "Dysprosium (Dy)",
       "ID": "332",
       "Hex": "14C"
     },
     {
       "namespace": "element_67",
-      "name": "Element 67",
+      "name": "Holmium (Ho)",
       "ID": "333",
       "Hex": "14D"
     },
     {
       "namespace": "element_68",
-      "name": "Element 68",
+      "name": "Erbium (Er)",
       "ID": "334",
       "Hex": "14E"
     },
     {
       "namespace": "element_69",
-      "name": "Element 69",
+      "name": "Thulium (Tm)",
       "ID": "335",
       "Hex": "14F"
     },
     {
       "namespace": "element_70",
-      "name": "Element 70",
+      "name": "Ytterbium (Yb)",
       "ID": "336",
       "Hex": "150"
     },
     {
       "namespace": "element_71",
-      "name": "Element 71",
+      "name": "Lutetium (Lu)",
       "ID": "337",
       "Hex": "151"
     },
     {
       "namespace": "element_72",
-      "name": "Element 72",
+      "name": "Hafnium (Hf)",
       "ID": "338",
       "Hex": "152"
     },
     {
       "namespace": "element_73",
-      "name": "Element 73",
+      "name": "Tantalum (Ta)",
       "ID": "339",
       "Hex": "153"
     },
     {
       "namespace": "element_74",
-      "name": "Element 74",
+      "name": "Tungsten (W)",
       "ID": "340",
       "Hex": "154"
     },
     {
       "namespace": "element_75",
-      "name": "Element 75",
+      "name": "Rhenium (Re)",
       "ID": "341",
       "Hex": "155"
     },
     {
       "namespace": "element_76",
-      "name": "Element 76",
+      "name": "Osmium (Os)",
       "ID": "342",
       "Hex": "156"
     },
     {
       "namespace": "element_77",
-      "name": "Element 77",
+      "name": "Iridium (Ir)",
       "ID": "343",
       "Hex": "157"
     },
     {
       "namespace": "element_78",
-      "name": "Element 78",
+      "name": "Platinum (Pt)",
       "ID": "344",
       "Hex": "158"
     },
     {
       "namespace": "element_79",
-      "name": "Element 79",
+      "name": "Gold (Au)",
       "ID": "345",
       "Hex": "159"
     },
     {
       "namespace": "element_80",
-      "name": "Element 80",
+      "name": "Mercury (Hg)",
       "ID": "346",
       "Hex": "15A"
     },
     {
       "namespace": "element_81",
-      "name": "Element 81",
+      "name": "Thallium (Tl)",
       "ID": "347",
       "Hex": "15B"
     },
     {
       "namespace": "element_82",
-      "name": "Element 82",
+      "name": "Lead (Pb)",
       "ID": "348",
       "Hex": "15C"
     },
     {
       "namespace": "element_83",
-      "name": "Element 83",
+      "name": "Bismuth (Bi)",
       "ID": "349",
       "Hex": "15D"
     },
     {
       "namespace": "element_84",
-      "name": "Element 84",
+      "name": "Polonium (Po)",
       "ID": "350",
       "Hex": "15E"
     },
     {
       "namespace": "element_85",
-      "name": "Element 85",
+      "name": "Astatine (At)",
       "ID": "351",
       "Hex": "15F"
     },
     {
       "namespace": "element_86",
-      "name": "Element 86",
+      "name": "Radon (Rn)",
       "ID": "352",
       "Hex": "160"
     },
     {
       "namespace": "element_87",
-      "name": "Element 87",
+      "name": "Francium (Fr)",
       "ID": "353",
       "Hex": "161"
     },
     {
       "namespace": "element_88",
-      "name": "Element 88",
+      "name": "Radium (Ra)",
       "ID": "354",
       "Hex": "162"
     },
     {
       "namespace": "element_89",
-      "name": "Element 89",
+      "name": "Actinium (Ac)",
       "ID": "355",
       "Hex": "163"
     },
     {
       "namespace": "element_90",
-      "name": "Element 90",
+      "name": "Thorium (Th)",
       "ID": "356",
       "Hex": "164"
     },
     {
       "namespace": "element_91",
-      "name": "Element 91",
+      "name": "Protactinium (Pa)",
       "ID": "357",
       "Hex": "165"
     },
     {
       "namespace": "element_92",
-      "name": "Element 92",
+      "name": "Uranium (U)",
       "ID": "358",
       "Hex": "166"
     },
     {
       "namespace": "element_93",
-      "name": "Element 93",
+      "name": "Neptunium (Np)",
       "ID": "359",
       "Hex": "167"
     },
     {
       "namespace": "element_94",
-      "name": "Element 94",
+      "name": "Plutonium (Pu)",
       "ID": "360",
       "Hex": "168"
     },
     {
       "namespace": "element_95",
-      "name": "Element 95",
+      "name": "Americium (Am)",
       "ID": "361",
       "Hex": "169"
     },
     {
       "namespace": "element_96",
-      "name": "Element 96",
+      "name": "Curium (Cm)",
       "ID": "362",
       "Hex": "16A"
     },
     {
       "namespace": "element_97",
-      "name": "Element 97",
+      "name": "Berkelium (Bk)",
       "ID": "363",
       "Hex": "16B"
     },
     {
       "namespace": "element_98",
-      "name": "Element 98",
+      "name": "Californium (Cf)",
       "ID": "364",
       "Hex": "16C"
     },
     {
       "namespace": "element_99",
-      "name": "Element 99",
+      "name": "Einsteinium (Es)",
       "ID": "365",
       "Hex": "16D"
     },
     {
       "namespace": "element_100",
-      "name": "Element 100",
+      "name": "Fermium (Fm)",
       "ID": "366",
       "Hex": "16E"
     },
     {
       "namespace": "element_101",
-      "name": "Element 101",
+      "name": "Mendelevium (Md)",
       "ID": "367",
       "Hex": "16F"
     },
     {
       "namespace": "element_102",
-      "name": "Element 102",
+      "name": "Nobelium (No)",
       "ID": "368",
       "Hex": "170"
     },
     {
       "namespace": "element_103",
-      "name": "Element 103",
+      "name": "Lawrencium (Lr)",
       "ID": "369",
       "Hex": "171"
     },
     {
       "namespace": "element_104",
-      "name": "Element 104",
+      "name": "Rutherfordium (Rf)",
       "ID": "370",
       "Hex": "172"
     },
     {
       "namespace": "element_105",
-      "name": "Element 105",
+      "name": "Dubnium (Db)",
       "ID": "371",
       "Hex": "173"
     },
     {
       "namespace": "element_106",
-      "name": "Element 106",
+      "name": "Seaborgium (Sg)",
       "ID": "372",
       "Hex": "174"
     },
     {
       "namespace": "element_107",
-      "name": "Element 107",
+      "name": "Bohrium (Bh)",
       "ID": "373",
       "Hex": "175"
     },
     {
       "namespace": "element_108",
-      "name": "Element 108",
+      "name": "Hassium (Hs)",
       "ID": "374",
       "Hex": "176"
     },
     {
       "namespace": "element_109",
-      "name": "Element 109",
+      "name": "Meitnerium (Mt)",
       "ID": "375",
       "Hex": "177"
     },
     {
       "namespace": "element_110",
-      "name": "Element 110",
+      "name": "Darmstadtium (Ds)",
       "ID": "376",
       "Hex": "178"
     },
     {
       "namespace": "element_111",
-      "name": "Element 111",
+      "name": "Roentgenium (Rg)",
       "ID": "377",
       "Hex": "179"
     },
     {
       "namespace": "element_112",
-      "name": "Element 112",
+      "name": "Copernicium (Cn)",
       "ID": "378",
       "Hex": "17A"
     },
     {
       "namespace": "element_113",
-      "name": "Element 113",
+      "name": "Nihonium (Nh)",
       "ID": "379",
       "Hex": "17B"
     },
     {
       "namespace": "element_114",
-      "name": "Element 114",
+      "name": "Flerovium (Fl)",
       "ID": "380",
       "Hex": "17C"
     },
     {
       "namespace": "element_115",
-      "name": "Element 115",
+      "name": "Moscovium (Mc)",
       "ID": "381",
       "Hex": "17D"
     },
     {
       "namespace": "element_116",
-      "name": "Element 116",
+      "name": "Livermorium (Lv)",
       "ID": "382",
       "Hex": "17E"
     },
     {
       "namespace": "element_117",
-      "name": "Element 117",
+      "name": "Tennessine (Ts)",
       "ID": "383",
       "Hex": "17F"
     },
     {
       "namespace": "element_118",
-      "name": "Element 118",
+      "name": "Oganesson (Og)",
       "ID": "384",
       "Hex": "180"
     },
@@ -13010,7 +13010,7 @@
     },
     {
       "namespace": "mossy_stone_brick_double_slab",
-      "name": "Mossy Stone Brick Slab",
+      "name": "Mossy Stone Brick Double Slab",
       "ID": "423",
       "Hex": "1A7"
     },
@@ -15854,91 +15854,91 @@
     },
     {
       "namespace": "hard_orange_stained_glass_pane",
-      "name": "Hard Orange Stained Glass Pane",
+      "name": "Hardened Orange Stained Glass Pane",
       "ID": "913",
       "Hex": "391"
     },
     {
       "namespace": "hard_magenta_stained_glass_pane",
-      "name": "Hard Magenta Stained Glass Pane",
+      "name": "Hardened Magenta Stained Glass Pane",
       "ID": "914",
       "Hex": "392"
     },
     {
       "namespace": "hard_light_blue_stained_glass_pane",
-      "name": "Hard Light Blue Stained Glass Pane",
+      "name": "Hardened Light Blue Stained Glass Pane",
       "ID": "915",
       "Hex": "393"
     },
     {
       "namespace": "hard_yellow_stained_glass_pane",
-      "name": "Hard Yellow Stained Glass Pane",
+      "name": "Hardened Yellow Stained Glass Pane",
       "ID": "916",
       "Hex": "394"
     },
     {
       "namespace": "hard_lime_stained_glass_pane",
-      "name": "Hard Lime Stained Glass Pane",
+      "name": "Hardened Lime Stained Glass Pane",
       "ID": "917",
       "Hex": "395"
     },
     {
       "namespace": "hard_pink_stained_glass_pane",
-      "name": "Hard Pink Stained Glass Pane",
+      "name": "Hardened Pink Stained Glass Pane",
       "ID": "918",
       "Hex": "396"
     },
     {
       "namespace": "hard_gray_stained_glass_pane",
-      "name": "Hard Gray Stained Glass Pane",
+      "name": "Hardened Gray Stained Glass Pane",
       "ID": "919",
       "Hex": "397"
     },
     {
       "namespace": "hard_light_gray_stained_glass_pane",
-      "name": "Hard Light Gray Stained Glass Pane",
+      "name": "Hardened Light Gray Stained Glass Pane",
       "ID": "920",
       "Hex": "398"
     },
     {
       "namespace": "hard_cyan_stained_glass_pane",
-      "name": "Hard Cyan Stained Glass Pane",
+      "name": "Hardened Cyan Stained Glass Pane",
       "ID": "921",
       "Hex": "399"
     },
     {
       "namespace": "hard_purple_stained_glass_pane",
-      "name": "Hard Purple Stained Glass Pane",
+      "name": "Hardened Purple Stained Glass Pane",
       "ID": "922",
       "Hex": "39A"
     },
     {
       "namespace": "hard_blue_stained_glass_pane",
-      "name": "Hard Blue Stained Glass Pane",
+      "name": "Hardened Blue Stained Glass Pane",
       "ID": "923",
       "Hex": "39B"
     },
     {
       "namespace": "hard_brown_stained_glass_pane",
-      "name": "Hard Brown Stained Glass Pane",
+      "name": "Hardened Brown Stained Glass Pane",
       "ID": "924",
       "Hex": "39C"
     },
     {
       "namespace": "hard_green_stained_glass_pane",
-      "name": "Hard Green Stained Glass Pane",
+      "name": "Hardened Green Stained Glass Pane",
       "ID": "925",
       "Hex": "39D"
     },
     {
       "namespace": "hard_red_stained_glass_pane",
-      "name": "Hard Red Stained Glass Pane",
+      "name": "Hardened Red Stained Glass Pane",
       "ID": "926",
       "Hex": "39E"
     },
     {
       "namespace": "hard_black_stained_glass_pane",
-      "name": "Hard Black Stained Glass Pane",
+      "name": "Hardened Black Stained Glass Pane",
       "ID": "927",
       "Hex": "39F"
     },
@@ -16034,91 +16034,91 @@
     },
     {
       "namespace": "hard_orange_stained_glass",
-      "name": "Hard Orange Stained Glass",
+      "name": "Hardened Orange Stained Glass",
       "ID": "943",
       "Hex": "3AF"
     },
     {
       "namespace": "hard_magenta_stained_glass",
-      "name": "Hard Magenta Stained Glass",
+      "name": "Hardened Magenta Stained Glass",
       "ID": "944",
       "Hex": "3B0"
     },
     {
       "namespace": "hard_light_blue_stained_glass",
-      "name": "Hard Light Blue Stained Glass",
+      "name": "Hardened Light Blue Stained Glass",
       "ID": "945",
       "Hex": "3B1"
     },
     {
       "namespace": "hard_yellow_stained_glass",
-      "name": "Hard Yellow Stained Glass",
+      "name": "Hardened Yellow Stained Glass",
       "ID": "946",
       "Hex": "3B2"
     },
     {
       "namespace": "hard_lime_stained_glass",
-      "name": "Hard Lime Stained Glass",
+      "name": "Hardened Lime Stained Glass",
       "ID": "947",
       "Hex": "3B3"
     },
     {
       "namespace": "hard_pink_stained_glass",
-      "name": "Hard Pink Stained Glass",
+      "name": "Hardened Pink Stained Glass",
       "ID": "948",
       "Hex": "3B4"
     },
     {
       "namespace": "hard_gray_stained_glass",
-      "name": "Hard Gray Stained Glass",
+      "name": "Hardened Gray Stained Glass",
       "ID": "949",
       "Hex": "3B5"
     },
     {
       "namespace": "hard_light_gray_stained_glass",
-      "name": "Hard Light Gray Stained Glass",
+      "name": "Hardened Light Gray Stained Glass",
       "ID": "950",
       "Hex": "3B6"
     },
     {
       "namespace": "hard_cyan_stained_glass",
-      "name": "Hard Cyan Stained Glass",
+      "name": "Hardened Cyan Stained Glass",
       "ID": "951",
       "Hex": "3B7"
     },
     {
       "namespace": "hard_purple_stained_glass",
-      "name": "Hard Purple Stained Glass",
+      "name": "Hardened Purple Stained Glass",
       "ID": "952",
       "Hex": "3B8"
     },
     {
       "namespace": "hard_blue_stained_glass",
-      "name": "Hard Blue Stained Glass",
+      "name": "Hardened Blue Stained Glass",
       "ID": "953",
       "Hex": "3B9"
     },
     {
       "namespace": "hard_brown_stained_glass",
-      "name": "Hard Brown Stained Glass",
+      "name": "Hardened Brown Stained Glass",
       "ID": "954",
       "Hex": "3BA"
     },
     {
       "namespace": "hard_green_stained_glass",
-      "name": "Hard Green Stained Glass",
+      "name": "Hardened Green Stained Glass",
       "ID": "955",
       "Hex": "3BB"
     },
     {
       "namespace": "hard_red_stained_glass",
-      "name": "Hard Red Stained Glass",
+      "name": "Hardened Red Stained Glass",
       "ID": "956",
       "Hex": "3BC"
     },
     {
       "namespace": "hard_black_stained_glass",
-      "name": "Hard Black Stained Glass",
+      "name": "Hardened Black Stained Glass",
       "ID": "957",
       "Hex": "3BD"
     },
@@ -17030,19 +17030,19 @@
     },
     {
       "namespace": "infested_mossy_stone_bricks",
-      "name": "Infested Mossy Stone Bricks",
+      "name": "Infested Mossy Stone Brick",
       "ID": "1115",
       "Hex": "45B"
     },
     {
       "namespace": "infested_cracked_stone_bricks",
-      "name": "Infested Cracked Stone Bricks",
+      "name": "Infested Cracked Stone Brick",
       "ID": "1116",
       "Hex": "45C"
     },
     {
       "namespace": "infested_chiseled_stone_bricks",
-      "name": "Infested Chiseled Stone Bricks",
+      "name": "Infested Chiseled Stone Brick",
       "ID": "1117",
       "Hex": "45D"
     },
@@ -17132,7 +17132,7 @@
     },
     {
       "namespace": "sandstone_double_slab",
-      "name": "Sandstone Double Slab",
+      "name": "Sandstone Slab",
       "ID": "1133",
       "Hex": "46D"
     },
@@ -17258,7 +17258,7 @@
     },
     {
       "namespace": "normal_stone_slab",
-      "name": "Normal Stone Slab",
+      "name": "Stone Slab",
       "ID": "1154",
       "Hex": "482"
     },
@@ -17330,13 +17330,13 @@
     },
     {
       "namespace": "purpur_double_slab",
-      "name": "Purpur Slab",
+      "name": "Purpur Double Slab",
       "ID": "1166",
       "Hex": "48E"
     },
     {
       "namespace": "prismarine_double_slab",
-      "name": "Prismarine Double Slab",
+      "name": "Prismarine DoubleSlab",
       "ID": "1167",
       "Hex": "48F"
     },
@@ -17354,7 +17354,7 @@
     },
     {
       "namespace": "mossy_cobblestone_double_slab",
-      "name": "Mossy Cobblestone Slab",
+      "name": "Mossy Cobblestone Double Slab",
       "ID": "1170",
       "Hex": "492"
     },
@@ -17366,7 +17366,7 @@
     },
     {
       "namespace": "red_nether_brick_double_slab",
-      "name": "Red Nether Brick Slab",
+      "name": "Red Nether Brick Double Slab",
       "ID": "1172",
       "Hex": "494"
     },
@@ -17384,13 +17384,13 @@
     },
     {
       "namespace": "andesite_double_slab",
-      "name": "Andesite Slab",
+      "name": "Andesite Double Slab",
       "ID": "1175",
       "Hex": "497"
     },
     {
       "namespace": "diorite_double_slab",
-      "name": "Diorite Slab",
+      "name": "Diorite Double Slab",
       "ID": "1176",
       "Hex": "498"
     },
@@ -17402,7 +17402,7 @@
     },
     {
       "namespace": "granite_double_slab",
-      "name": "Granite Slab",
+      "name": "Granite Double Slab",
       "ID": "1178",
       "Hex": "49A"
     },
@@ -17414,25 +17414,25 @@
     },
     {
       "namespace": "smooth_quartz_double_slab",
-      "name": "Smooth Quartz Slab",
+      "name": "Smooth Quartz Double Slab",
       "ID": "1180",
       "Hex": "49C"
     },
     {
       "namespace": "normal_stone_double_slab",
-      "name": "Normal Stone Double Slab",
+      "name": "Stone Double Slab",
       "ID": "1181",
       "Hex": "49D"
     },
     {
       "namespace": "cut_sandstone_double_slab",
-      "name": "Cut Sandstone Slab",
+      "name": "Cut Sandstone Double Slab",
       "ID": "1182",
       "Hex": "49E"
     },
     {
       "namespace": "cut_red_sandstone_double_slab",
-      "name": "Cut Red Sandstone Slab",
+      "name": "Cut Red Sandstone Double Slab",
       "ID": "1183",
       "Hex": "49F"
     },
@@ -17624,13 +17624,13 @@
     },
     {
       "namespace": "colored_torch_green",
-      "name": "Colored Torch Green",
+      "name": "Green Torch",
       "ID": "1218",
       "Hex": "4C2"
     },
     {
       "namespace": "colored_torch_purple",
-      "name": "Colored Torch Purple",
+      "name": "Purple Torch",
       "ID": "1219",
       "Hex": "4C3"
     },
@@ -17756,7 +17756,7 @@
     },
     {
       "namespace": "underwater_tnt",
-      "name": "Underwater Tnt",
+      "name": "Underwater TNT",
       "ID": "1240",
       "Hex": "4D8"
     },

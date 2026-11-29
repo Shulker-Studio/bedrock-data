@@ -201,7 +201,7 @@
   box-sizing: border-box;
   width: var(--mc-slot-size, 54px);
   height: var(--mc-slot-size, 54px);
-  padding: 4px;
+  padding: 0;
   border: 3px solid transparent;
   border-image-source: var(--mc-slot-bg, url("./overlays/ui/cell_image.png"));
   border-image-slice: 2 fill;
@@ -210,8 +210,9 @@
   vertical-align: middle;
 }
 
+/* Default 54px slot -> 48px icon (exact 3x multiple of 16x16px, zero mixels) */
 .mc-slot > .mc-icon {
-  --mc-size: calc(var(--mc-slot-size, 54px) - 14px);
+  --mc-size: calc(var(--mc-slot-size, 54px) - 6px);
 }
 
 .mc-slot.selected::after {
@@ -434,12 +435,13 @@
 }
 
 .mc-gui .mc-slot {
-  padding: 2px;
+  padding: 0;
   border-width: 2px;
 }
 
+/* Lock container icons to exact 2x integer pixel scale (16x16 -> 32x32px) so pixel art never distorts */
 .mc-gui .mc-slot > .mc-icon {
-  --mc-size: calc(var(--mc-slot-size, 38px) - 8px);
+  --mc-size: var(--mc-gui-icon-size, 32px);
 }
 
 .mc-gui .mc-slot.mc-slot-lg {
@@ -448,7 +450,7 @@
 }
 
 .mc-gui .mc-slot.mc-slot-lg > .mc-icon {
-  --mc-size: calc(var(--mc-slot-size, 38px) - 2px);
+  --mc-size: var(--mc-gui-icon-size, 32px);
 }
 
 .mc-inv-hotbar {
@@ -1330,4 +1332,243 @@
   color: #464646;
   box-shadow: inset 2px 2px 0 #8E8E8E, inset -2px -2px 0 #565656;
   cursor: not-allowed;
+}
+
+/* ============================================================================
+ * Web Components (`mc-ui.js`) Light DOM Integration & Interactive Enhancements
+ * ========================================================================== */
+mc-inventory,
+mc-chest,
+mc-workstation,
+mc-book,
+mc-hud,
+mc-hotbar-nav {
+  display: inline-block;
+  vertical-align: top;
+}
+
+mc-slot.mc-slot-interactive,
+.mc-slot.mc-slot-interactive {
+  cursor: pointer;
+}
+
+mc-slot.mc-slot-interactive:hover,
+.mc-slot.mc-slot-interactive:hover {
+  filter: brightness(1.12);
+  box-shadow: inset 0 0 0 999px rgba(255, 255, 255, 0.22);
+}
+
+mc-tooltip.mc-tooltip-floating,
+.mc-tooltip.mc-tooltip-floating {
+  position: fixed;
+  z-index: 1200;
+  pointer-events: none;
+  max-width: 320px;
+  white-space: normal;
+}
+
+.mc-tooltip[hidden] {
+  display: none !important;
+}
+
+.mc-catalog-viewport.scrollable {
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+}
+
+.mc-catalog-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+.mc-catalog-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.mc-scrollbar.interactive {
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mc-scrollbar.interactive::after {
+  cursor: grab;
+}
+
+.mc-scrollbar.interactive.dragging::after {
+  cursor: grabbing;
+}
+
+.mc-hotbar-nav-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mc-hotbar-nav-wrap .mc-slot.mc-slot-active::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  background: var(--mc-slot-selected-bg, url("./overlays/ui/selected_hotbar_slot.png")) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  z-index: 6;
+}
+
+.mc-hotbar-nav-wrap .mc-slot.mc-slot-active {
+  box-shadow: inset 0 0 0 2px #58D854;
+  background: rgba(88, 216, 84, 0.25);
+}
+
+.mc-hotbar-nav-wrap .mc-slot > a.mc-slot-link {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: inherit;
+}
+
+/* ============================================================================
+ * Interactive Inventory Manipulation & Bundle Preview (`mc-ui.js`)
+ * ========================================================================== */
+.mc-slot[data-mc-slot-key] {
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+}
+
+.mc-slot[data-mc-slot-key]:hover {
+  box-shadow: inset 0 0 0 999px rgba(255, 255, 255, 0.28);
+}
+
+.mc-slot.mc-drag-target {
+  box-shadow: inset 0 0 0 999px rgba(255, 255, 255, 0.42);
+}
+
+.mc-slot.mc-longpress-active::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 4px;
+  height: 4px;
+  background: #58D854;
+  border: 1px solid #000000;
+  z-index: 8;
+  pointer-events: none;
+  animation: mc-longpress-fill 0.42s linear forwards;
+  transform-origin: left center;
+}
+
+@keyframes mc-longpress-fill {
+  from { transform: scaleX(0.05); }
+  to   { transform: scaleX(1); }
+}
+
+/* Floating cursor-held item */
+.mc-cursor-item {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1600;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(2px 3px 3px rgba(0, 0, 0, 0.6));
+}
+
+.mc-cursor-item[hidden] {
+  display: none !important;
+}
+
+/* Bundle Capacity Bar (1.21.2+ cornflower blue partial / coral red full) */
+.mc-icon > .mc-durability.mc-bundle-bar::after {
+  height: 60%;
+}
+
+/* Rich Bundle Preview Tooltip Grid */
+.mc-bundle-preview {
+  margin-top: 6px;
+  min-width: 156px;
+}
+
+.mc-bundle-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 36px);
+  gap: 3px;
+  padding: 4px;
+  background: rgba(12, 8, 22, 0.72);
+  border: 1px solid #44316b;
+  margin-bottom: 6px;
+}
+
+.mc-bundle-cell {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-sizing: border-box;
+}
+
+.mc-bundle-cell.selected {
+  background: rgba(108, 140, 255, 0.34);
+  border-color: #93B4FF;
+  box-shadow: inset 0 0 0 1px #FFFFFF;
+}
+
+.mc-bundle-cell > .mc-icon {
+  --mc-size: 32px;
+}
+
+.mc-bundle-cell-more {
+  font-size: 11px;
+  font-weight: 700;
+  color: #D4C8FF;
+}
+
+.mc-bundle-cap-wrap {
+  position: relative;
+  height: 14px;
+  background: #1B1B1B;
+  border: 1px solid #5B5B5B;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mc-bundle-cap-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: #6C8CFF;
+}
+
+.mc-bundle-cap-fill.full {
+  background: #F66A5A;
+}
+
+.mc-bundle-cap-text {
+  position: relative;
+  z-index: 1;
+  font-size: 10px;
+  font-weight: 700;
+  color: #FFFFFF;
+  text-shadow: 1px 1px 0 #1A1A1A;
+  line-height: 1;
+}
+
+.mc-bundle-sel-name {
+  font-size: 11px;
+  color: #FFF2A8;
+  margin-bottom: 4px;
 }

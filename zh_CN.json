@@ -776,11 +776,11 @@
     },
     {
       "namespace": "frostbite",
-      "name": "Frostbite"
+      "name": "霜咬怪"
     },
     {
       "namespace": "ice_ball",
-      "name": "Ice Ball"
+      "name": "冰球"
     }
   ],
   "item": [
@@ -1944,7 +1944,7 @@
     },
     {
       "namespace": "mushroom_stem",
-      "name": "Mushroom Stem",
+      "name": "蘑菇柄",
       "ID": "-1008",
       "Hex": "-3F0"
     },
@@ -2046,7 +2046,7 @@
     },
     {
       "namespace": "wet_sponge",
-      "name": "Wet Sponge",
+      "name": "湿海绵",
       "ID": "-984",
       "Hex": "-3D8"
     },
@@ -2070,7 +2070,7 @@
     },
     {
       "namespace": "end_stone_brick_wall",
-      "name": "End Stone Brick Wall",
+      "name": "末地石砖墙",
       "ID": "-980",
       "Hex": "-3D4"
     },
@@ -2220,7 +2220,7 @@
     },
     {
       "namespace": "purpur_pillar",
-      "name": "Purpur Pillar",
+      "name": "紫珀柱子",
       "ID": "-951",
       "Hex": "-3B7"
     },
@@ -2232,13 +2232,13 @@
     },
     {
       "namespace": "prismarine_bricks",
-      "name": "Prismarine Bricks",
+      "name": "海晶石砖",
       "ID": "-948",
       "Hex": "-3B4"
     },
     {
       "namespace": "dark_prismarine",
-      "name": "Dark Prismarine",
+      "name": "暗海晶石",
       "ID": "-947",
       "Hex": "-3B3"
     },
@@ -2262,97 +2262,97 @@
     },
     {
       "namespace": "light_block_15",
-      "name": "Light Block 15",
+      "name": "光源方块 15",
       "ID": "-943",
       "Hex": "-3AF"
     },
     {
       "namespace": "light_block_14",
-      "name": "Light Block 14",
+      "name": "光源方块 14",
       "ID": "-942",
       "Hex": "-3AE"
     },
     {
       "namespace": "light_block_13",
-      "name": "Light Block 13",
+      "name": "光源方块 13",
       "ID": "-941",
       "Hex": "-3AD"
     },
     {
       "namespace": "light_block_12",
-      "name": "Light Block 12",
+      "name": "光源方块 12",
       "ID": "-940",
       "Hex": "-3AC"
     },
     {
       "namespace": "light_block_11",
-      "name": "Light Block 11",
+      "name": "光源方块 11",
       "ID": "-939",
       "Hex": "-3AB"
     },
     {
       "namespace": "light_block_10",
-      "name": "Light Block 10",
+      "name": "光源方块 10",
       "ID": "-938",
       "Hex": "-3AA"
     },
     {
       "namespace": "light_block_9",
-      "name": "Light Block 9",
+      "name": "光源方块 9",
       "ID": "-937",
       "Hex": "-3A9"
     },
     {
       "namespace": "light_block_8",
-      "name": "Light Block 8",
+      "name": "光源方块 8",
       "ID": "-936",
       "Hex": "-3A8"
     },
     {
       "namespace": "light_block_7",
-      "name": "Light Block 7",
+      "name": "光源方块 7",
       "ID": "-935",
       "Hex": "-3A7"
     },
     {
       "namespace": "light_block_6",
-      "name": "Light Block 6",
+      "name": "光源方块 6",
       "ID": "-934",
       "Hex": "-3A6"
     },
     {
       "namespace": "light_block_5",
-      "name": "Light Block 5",
+      "name": "光源方块 5",
       "ID": "-933",
       "Hex": "-3A5"
     },
     {
       "namespace": "light_block_4",
-      "name": "Light Block 4",
+      "name": "光源方块 4",
       "ID": "-932",
       "Hex": "-3A4"
     },
     {
       "namespace": "light_block_3",
-      "name": "Light Block 3",
+      "name": "光源方块 3",
       "ID": "-931",
       "Hex": "-3A3"
     },
     {
       "namespace": "light_block_2",
-      "name": "Light Block 2",
+      "name": "光源方块 2",
       "ID": "-930",
       "Hex": "-3A2"
     },
     {
       "namespace": "light_block_1",
-      "name": "Light Block 1",
+      "name": "光源方块 1",
       "ID": "-929",
       "Hex": "-3A1"
     },
     {
       "namespace": "petrified_oak_slab",
-      "name": "Petrified Oak Slab",
+      "name": "石化橡木台阶",
       "ID": "-902",
       "Hex": "-386"
     },
@@ -2370,7 +2370,7 @@
     },
     {
       "namespace": "normal_stone_slab",
-      "name": "Normal Stone Slab",
+      "name": "石台阶",
       "ID": "-899",
       "Hex": "-383"
     },
@@ -2382,7 +2382,7 @@
     },
     {
       "namespace": "polished_granite_slab",
-      "name": "Polished Granite Slab",
+      "name": "磨制花岗岩台阶",
       "ID": "-897",
       "Hex": "-381"
     },
@@ -2394,7 +2394,7 @@
     },
     {
       "namespace": "polished_diorite_slab",
-      "name": "Polished Diorite Slab",
+      "name": "磨制闪长岩台阶",
       "ID": "-895",
       "Hex": "-37F"
     },
@@ -2412,13 +2412,13 @@
     },
     {
       "namespace": "polished_andesite_slab",
-      "name": "Polished Andesite Slab",
+      "name": "磨制安山岩台阶",
       "ID": "-892",
       "Hex": "-37C"
     },
     {
       "namespace": "smooth_red_sandstone_slab",
-      "name": "Smooth Red Sandstone Slab",
+      "name": "平滑红砂岩台阶",
       "ID": "-891",
       "Hex": "-37B"
     },
@@ -2430,7 +2430,7 @@
     },
     {
       "namespace": "smooth_sandstone_slab",
-      "name": "Smooth Sandstone Slab",
+      "name": "平滑砂岩台阶",
       "ID": "-889",
       "Hex": "-379"
     },
@@ -2442,19 +2442,19 @@
     },
     {
       "namespace": "prismarine_brick_slab",
-      "name": "Prismarine Brick Slab",
+      "name": "海晶石砖台阶",
       "ID": "-887",
       "Hex": "-377"
     },
     {
       "namespace": "dark_prismarine_slab",
-      "name": "Dark Prismarine Slab",
+      "name": "暗海晶石台阶",
       "ID": "-886",
       "Hex": "-376"
     },
     {
       "namespace": "prismarine_slab",
-      "name": "Prismarine Slab",
+      "name": "海晶石台阶",
       "ID": "-885",
       "Hex": "-375"
     },
@@ -2496,7 +2496,7 @@
     },
     {
       "namespace": "sandstone_slab",
-      "name": "Sandstone Slab",
+      "name": "砂岩台阶",
       "ID": "-872",
       "Hex": "-368"
     },
@@ -2520,61 +2520,61 @@
     },
     {
       "namespace": "peony",
-      "name": "Peony",
+      "name": "牡丹",
       "ID": "-867",
       "Hex": "-363"
     },
     {
       "namespace": "rose_bush",
-      "name": "Rose Bush",
+      "name": "玫瑰丛",
       "ID": "-866",
       "Hex": "-362"
     },
     {
       "namespace": "large_fern",
-      "name": "Large Fern",
+      "name": "大型蕨",
       "ID": "-865",
       "Hex": "-361"
     },
     {
       "namespace": "tall_grass",
-      "name": "Tall Grass",
+      "name": "高草丛",
       "ID": "-864",
       "Hex": "-360"
     },
     {
       "namespace": "lilac",
-      "name": "Lilac",
+      "name": "丁香",
       "ID": "-863",
       "Hex": "-35F"
     },
     {
       "namespace": "infested_chiseled_stone_bricks",
-      "name": "Infested Chiseled Stone Bricks",
+      "name": "被虫蚀的錾制石砖",
       "ID": "-862",
       "Hex": "-35E"
     },
     {
       "namespace": "infested_cracked_stone_bricks",
-      "name": "Infested Cracked Stone Bricks",
+      "name": "被虫蚀的裂纹石砖",
       "ID": "-861",
       "Hex": "-35D"
     },
     {
       "namespace": "infested_mossy_stone_bricks",
-      "name": "Infested Mossy Stone Bricks",
+      "name": "被虫蚀的苔石砖",
       "ID": "-860",
       "Hex": "-35C"
     },
     {
       "namespace": "infested_stone_bricks",
-      "name": "Infested Stone Bricks",
+      "name": "虫蚀石砖",
       "ID": "-859",
       "Hex": "-35B"
     },
     {
       "namespace": "infested_cobblestone",
-      "name": "Infested Cobblestone",
+      "name": "被虫蚀的圆石",
       "ID": "-858",
       "Hex": "-35A"
     },
@@ -2634,7 +2634,7 @@
     },
     {
       "namespace": "fern",
-      "name": "Fern",
+      "name": "蕨",
       "ID": "-848",
       "Hex": "-350"
     },
@@ -2778,37 +2778,37 @@
     },
     {
       "namespace": "stripped_dark_oak_wood",
-      "name": "Stripped Dark Oak Wood",
+      "name": "去皮深色橡木块",
       "ID": "-824",
       "Hex": "-338"
     },
     {
       "namespace": "stripped_acacia_wood",
-      "name": "Stripped Acacia Wood",
+      "name": "去皮金合欢木块",
       "ID": "-823",
       "Hex": "-337"
     },
     {
       "namespace": "stripped_jungle_wood",
-      "name": "Stripped Jungle Wood",
+      "name": "去皮丛林木块",
       "ID": "-822",
       "Hex": "-336"
     },
     {
       "namespace": "stripped_birch_wood",
-      "name": "Stripped Birch Wood",
+      "name": "去皮白桦木块",
       "ID": "-821",
       "Hex": "-335"
     },
     {
       "namespace": "stripped_spruce_wood",
-      "name": "Stripped Spruce Wood",
+      "name": "去皮云杉木块",
       "ID": "-820",
       "Hex": "-334"
     },
     {
       "namespace": "stripped_oak_wood",
-      "name": "Stripped Oak Wood",
+      "name": "去皮橡木块",
       "ID": "-819",
       "Hex": "-333"
     },
@@ -5646,13 +5646,13 @@
     },
     {
       "namespace": "warped_roots",
-      "name": "Warped Roots",
+      "name": "诡异菌根",
       "ID": "-224",
       "Hex": "-E0"
     },
     {
       "namespace": "crimson_roots",
-      "name": "Crimson Roots",
+      "name": "绯红菌索",
       "ID": "-223",
       "Hex": "-DF"
     },
@@ -5694,7 +5694,7 @@
     },
     {
       "namespace": "light_block_0",
-      "name": "Light Block 0",
+      "name": "光源方块 0",
       "ID": "-215",
       "Hex": "-D7"
     },
@@ -5898,7 +5898,7 @@
     },
     {
       "namespace": "end_stone_brick_slab",
-      "name": "End Stone Brick Slab",
+      "name": "末地石砖台阶",
       "ID": "-162",
       "Hex": "-A2"
     },
@@ -6054,7 +6054,7 @@
     },
     {
       "namespace": "seagrass",
-      "name": "Seagrass",
+      "name": "海草",
       "ID": "-130",
       "Hex": "-82"
     },
@@ -6120,7 +6120,7 @@
     },
     {
       "namespace": "stone",
-      "name": "Stone",
+      "name": "石头",
       "ID": "1",
       "Hex": "1"
     },
@@ -6204,7 +6204,7 @@
     },
     {
       "namespace": "sponge",
-      "name": "Sponge",
+      "name": "海绵",
       "ID": "19",
       "Hex": "13"
     },
@@ -6270,7 +6270,7 @@
     },
     {
       "namespace": "short_grass",
-      "name": "Short Grass",
+      "name": "矮草丛",
       "ID": "31",
       "Hex": "1F"
     },
@@ -6330,7 +6330,7 @@
     },
     {
       "namespace": "smooth_stone_slab",
-      "name": "Smooth Stone Slab",
+      "name": "平滑石台阶",
       "ID": "44",
       "Hex": "2C"
     },
@@ -6552,7 +6552,7 @@
     },
     {
       "namespace": "infested_stone",
-      "name": "Infested Stone",
+      "name": "被虫蚀的石头",
       "ID": "97",
       "Hex": "61"
     },
@@ -6564,7 +6564,7 @@
     },
     {
       "namespace": "brown_mushroom_block",
-      "name": "Brown Mushroom Block",
+      "name": "棕色蘑菇方块",
       "ID": "99",
       "Hex": "63"
     },
@@ -6876,13 +6876,13 @@
     },
     {
       "namespace": "prismarine",
-      "name": "Prismarine",
+      "name": "海晶石",
       "ID": "168",
       "Hex": "A8"
     },
     {
       "namespace": "sea_lantern",
-      "name": "Sea Lantern",
+      "name": "海晶灯",
       "ID": "169",
       "Hex": "A9"
     },
@@ -6918,7 +6918,7 @@
     },
     {
       "namespace": "sunflower",
-      "name": "Sunflower",
+      "name": "向日葵",
       "ID": "175",
       "Hex": "AF"
     },
@@ -6996,7 +6996,7 @@
     },
     {
       "namespace": "purpur_block",
-      "name": "Purpur Block",
+      "name": "紫珀方块",
       "ID": "201",
       "Hex": "C9"
     },
@@ -7008,7 +7008,7 @@
     },
     {
       "namespace": "undyed_shulker_box",
-      "name": "Undyed Shulker Box",
+      "name": "潜影盒",
       "ID": "205",
       "Hex": "CD"
     },
@@ -7110,7 +7110,7 @@
     },
     {
       "namespace": "light_blue_glazed_terracotta",
-      "name": "Light Blue Glazed Terracotta",
+      "name": "淡蓝色带釉陶瓦",
       "ID": "223",
       "Hex": "DF"
     },
@@ -7230,7 +7230,7 @@
     },
     {
       "namespace": "enchanted_golden_apple",
-      "name": "Enchanted Golden Apple",
+      "name": "附魔金苹果",
       "ID": "259",
       "Hex": "103"
     },
@@ -7260,7 +7260,7 @@
     },
     {
       "namespace": "cod",
-      "name": "Cod",
+      "name": "生鳕鱼",
       "ID": "264",
       "Hex": "108"
     },
@@ -7272,7 +7272,7 @@
     },
     {
       "namespace": "tropical_fish",
-      "name": "Tropical Fish",
+      "name": "热带鱼",
       "ID": "266",
       "Hex": "10A"
     },
@@ -7284,7 +7284,7 @@
     },
     {
       "namespace": "cooked_cod",
-      "name": "Cooked Cod",
+      "name": "熟鳕鱼",
       "ID": "268",
       "Hex": "10C"
     },
@@ -7308,7 +7308,7 @@
     },
     {
       "namespace": "melon_slice",
-      "name": "Melon Slice",
+      "name": "西瓜片",
       "ID": "272",
       "Hex": "110"
     },
@@ -7842,7 +7842,7 @@
     },
     {
       "namespace": "oak_sign",
-      "name": "Oak Sign",
+      "name": "橡木告示牌",
       "ID": "361",
       "Hex": "169"
     },
@@ -7860,55 +7860,55 @@
     },
     {
       "namespace": "milk_bucket",
-      "name": "Milk Bucket",
+      "name": "牛奶桶",
       "ID": "364",
       "Hex": "16C"
     },
     {
       "namespace": "water_bucket",
-      "name": "Water Bucket",
+      "name": "水桶",
       "ID": "365",
       "Hex": "16D"
     },
     {
       "namespace": "lava_bucket",
-      "name": "Lava Bucket",
+      "name": "熔岩桶",
       "ID": "366",
       "Hex": "16E"
     },
     {
       "namespace": "cod_bucket",
-      "name": "Cod Bucket",
+      "name": "鳕鱼桶",
       "ID": "367",
       "Hex": "16F"
     },
     {
       "namespace": "salmon_bucket",
-      "name": "Salmon Bucket",
+      "name": "鲑鱼桶",
       "ID": "368",
       "Hex": "170"
     },
     {
       "namespace": "tropical_fish_bucket",
-      "name": "Tropical Fish Bucket",
+      "name": "热带鱼桶",
       "ID": "369",
       "Hex": "171"
     },
     {
       "namespace": "pufferfish_bucket",
-      "name": "Pufferfish Bucket",
+      "name": "河豚桶",
       "ID": "370",
       "Hex": "172"
     },
     {
       "namespace": "powder_snow_bucket",
-      "name": "Powder Snow Bucket",
+      "name": "细雪桶",
       "ID": "371",
       "Hex": "173"
     },
     {
       "namespace": "axolotl_bucket",
-      "name": "Axolotl Bucket",
+      "name": "美西螈桶",
       "ID": "372",
       "Hex": "174"
     },
@@ -8004,7 +8004,7 @@
     },
     {
       "namespace": "sugar_cane",
-      "name": "Sugar Cane",
+      "name": "甘蔗",
       "ID": "388",
       "Hex": "184"
     },
@@ -8064,7 +8064,7 @@
     },
     {
       "namespace": "black_dye",
-      "name": "墨囊",
+      "name": "黑色染料",
       "ID": "398",
       "Hex": "18E"
     },
@@ -8082,13 +8082,13 @@
     },
     {
       "namespace": "brown_dye",
-      "name": "可可豆",
+      "name": "棕色染料",
       "ID": "401",
       "Hex": "191"
     },
     {
       "namespace": "blue_dye",
-      "name": "青金石",
+      "name": "蓝色染料",
       "ID": "402",
       "Hex": "192"
     },
@@ -8154,31 +8154,31 @@
     },
     {
       "namespace": "white_dye",
-      "name": "骨粉",
+      "name": "白色染料",
       "ID": "413",
       "Hex": "19D"
     },
     {
       "namespace": "bone_meal",
-      "name": "Bone Meal",
+      "name": "骨粉",
       "ID": "414",
       "Hex": "19E"
     },
     {
       "namespace": "cocoa_beans",
-      "name": "Cocoa Beans",
+      "name": "可可豆",
       "ID": "415",
       "Hex": "19F"
     },
     {
       "namespace": "ink_sac",
-      "name": "Ink Sac",
+      "name": "墨囊",
       "ID": "416",
       "Hex": "1A0"
     },
     {
       "namespace": "lapis_lazuli",
-      "name": "Lapis Lazuli",
+      "name": "青金石",
       "ID": "417",
       "Hex": "1A1"
     },
@@ -8214,7 +8214,7 @@
     },
     {
       "namespace": "filled_map",
-      "name": "Filled Map",
+      "name": "地图",
       "ID": "423",
       "Hex": "1A7"
     },
@@ -8250,7 +8250,7 @@
     },
     {
       "namespace": "potion",
-      "name": "Potion",
+      "name": "药水",
       "ID": "430",
       "Hex": "1AE"
     },
@@ -8298,7 +8298,7 @@
     },
     {
       "namespace": "glistering_melon_slice",
-      "name": "Glistering Melon Slice",
+      "name": "闪烁的西瓜片",
       "ID": "438",
       "Hex": "1B6"
     },
@@ -8544,7 +8544,7 @@
     },
     {
       "namespace": "evoker_spawn_egg",
-      "name": "Evoker Spawn Egg",
+      "name": "唤魔者生成蛋",
       "ID": "480",
       "Hex": "1E0"
     },
@@ -8568,7 +8568,7 @@
     },
     {
       "namespace": "tropical_fish_spawn_egg",
-      "name": "Tropical Fish Spawn Egg",
+      "name": "热带鱼生成蛋",
       "ID": "484",
       "Hex": "1E4"
     },
@@ -8778,7 +8778,7 @@
     },
     {
       "namespace": "fire_charge",
-      "name": "Fire Charge",
+      "name": "火焰弹",
       "ID": "520",
       "Hex": "208"
     },
@@ -8808,31 +8808,31 @@
     },
     {
       "namespace": "empty_map",
-      "name": "Empty Map",
+      "name": "空地图",
       "ID": "526",
       "Hex": "20E"
     },
     {
       "namespace": "carrot_on_a_stick",
-      "name": "Carrot On A Stick",
+      "name": "胡萝卜钓竿",
       "ID": "527",
       "Hex": "20F"
     },
     {
       "namespace": "nether_star",
-      "name": "Nether Star",
+      "name": "下界之星",
       "ID": "528",
       "Hex": "210"
     },
     {
       "namespace": "firework_rocket",
-      "name": "Firework Rocket",
+      "name": "焰火火箭",
       "ID": "529",
       "Hex": "211"
     },
     {
       "namespace": "firework_star",
-      "name": "Firework Star",
+      "name": "焰火之星",
       "ID": "530",
       "Hex": "212"
     },
@@ -8892,97 +8892,97 @@
     },
     {
       "namespace": "leather_horse_armor",
-      "name": "Leather Horse Armor",
+      "name": "皮革马铠",
       "ID": "540",
       "Hex": "21C"
     },
     {
       "namespace": "iron_horse_armor",
-      "name": "Iron Horse Armor",
+      "name": "铁马铠",
       "ID": "541",
       "Hex": "21D"
     },
     {
       "namespace": "golden_horse_armor",
-      "name": "Golden Horse Armor",
+      "name": "金马铠",
       "ID": "542",
       "Hex": "21E"
     },
     {
       "namespace": "diamond_horse_armor",
-      "name": "Diamond Horse Armor",
+      "name": "钻石马铠",
       "ID": "543",
       "Hex": "21F"
     },
     {
       "namespace": "music_disc_13",
-      "name": "Music Disc 13",
+      "name": "音乐唱片（C418 - 13）",
       "ID": "544",
       "Hex": "220"
     },
     {
       "namespace": "music_disc_cat",
-      "name": "Music Disc Cat",
+      "name": "音乐唱片（C418 - cat）",
       "ID": "545",
       "Hex": "221"
     },
     {
       "namespace": "music_disc_blocks",
-      "name": "Music Disc Blocks",
+      "name": "音乐唱片（C418 - blocks）",
       "ID": "546",
       "Hex": "222"
     },
     {
       "namespace": "music_disc_chirp",
-      "name": "Music Disc Chirp",
+      "name": "音乐唱片（C418 - chirp）",
       "ID": "547",
       "Hex": "223"
     },
     {
       "namespace": "music_disc_far",
-      "name": "Music Disc Far",
+      "name": "音乐唱片（C418 - far）",
       "ID": "548",
       "Hex": "224"
     },
     {
       "namespace": "music_disc_mall",
-      "name": "Music Disc Mall",
+      "name": "音乐唱片（C418 - mall）",
       "ID": "549",
       "Hex": "225"
     },
     {
       "namespace": "music_disc_mellohi",
-      "name": "Music Disc Mellohi",
+      "name": "音乐唱片（C418 - mellohi）",
       "ID": "550",
       "Hex": "226"
     },
     {
       "namespace": "music_disc_stal",
-      "name": "Music Disc Stal",
+      "name": "音乐唱片（C418 - stal）",
       "ID": "551",
       "Hex": "227"
     },
     {
       "namespace": "music_disc_strad",
-      "name": "Music Disc Strad",
+      "name": "音乐唱片（C418 - strad）",
       "ID": "552",
       "Hex": "228"
     },
     {
       "namespace": "music_disc_ward",
-      "name": "Music Disc Ward",
+      "name": "音乐唱片（C418 - ward）",
       "ID": "553",
       "Hex": "229"
     },
     {
       "namespace": "music_disc_11",
-      "name": "Music Disc 11",
+      "name": "音乐唱片（C418 - 11）",
       "ID": "554",
       "Hex": "22A"
     },
     {
       "namespace": "music_disc_wait",
-      "name": "Music Disc Wait",
+      "name": "音乐唱片（C418 - wait）",
       "ID": "555",
       "Hex": "22B"
     },
@@ -9012,13 +9012,13 @@
     },
     {
       "namespace": "mutton",
-      "name": "Mutton",
+      "name": "生羊肉",
       "ID": "560",
       "Hex": "230"
     },
     {
       "namespace": "cooked_mutton",
-      "name": "Cooked Mutton",
+      "name": "熟羊肉",
       "ID": "561",
       "Hex": "231"
     },
@@ -9066,7 +9066,7 @@
     },
     {
       "namespace": "popped_chorus_fruit",
-      "name": "Popped Chorus Fruit",
+      "name": "爆裂紫颂果",
       "ID": "569",
       "Hex": "239"
     },
@@ -9078,13 +9078,13 @@
     },
     {
       "namespace": "splash_potion",
-      "name": "Splash Potion",
+      "name": "喷溅药水",
       "ID": "571",
       "Hex": "23B"
     },
     {
       "namespace": "lingering_potion",
-      "name": "Lingering Potion",
+      "name": "滞留药水",
       "ID": "572",
       "Hex": "23C"
     },
@@ -9114,13 +9114,13 @@
     },
     {
       "namespace": "banner",
-      "name": "Banner",
+      "name": "旗帜",
       "ID": "577",
       "Hex": "241"
     },
     {
       "namespace": "totem_of_undying",
-      "name": "Totem Of Undying",
+      "name": "不死图腾",
       "ID": "578",
       "Hex": "242"
     },
@@ -9144,7 +9144,7 @@
     },
     {
       "namespace": "turtle_scute",
-      "name": "Turtle Scute",
+      "name": "海龟鳞甲",
       "ID": "582",
       "Hex": "246"
     },
@@ -9192,7 +9192,7 @@
     },
     {
       "namespace": "dark_oak_sign",
-      "name": "Dark Oak Sign",
+      "name": "深色橡木告示牌",
       "ID": "590",
       "Hex": "24E"
     },
@@ -9288,7 +9288,7 @@
     },
     {
       "namespace": "lodestone_compass",
-      "name": "Lodestone Compass",
+      "name": "磁石指南针",
       "ID": "618",
       "Hex": "26A"
     },
@@ -9390,7 +9390,7 @@
     },
     {
       "namespace": "music_disc_pigstep",
-      "name": "Music Disc Pigstep",
+      "name": "音乐唱片（莉娜·雷恩 - Pigstep）",
       "ID": "635",
       "Hex": "27B"
     },
@@ -9426,7 +9426,7 @@
     },
     {
       "namespace": "music_disc_otherside",
-      "name": "Music Disc Otherside",
+      "name": "音乐唱片（莉娜·雷恩 - otherside）",
       "ID": "641",
       "Hex": "281"
     },
@@ -9450,7 +9450,7 @@
     },
     {
       "namespace": "tadpole_bucket",
-      "name": "Tadpole Bucket",
+      "name": "蝌蚪桶",
       "ID": "645",
       "Hex": "285"
     },
@@ -9486,13 +9486,13 @@
     },
     {
       "namespace": "music_disc_5",
-      "name": "Music Disc 5",
+      "name": "音乐唱片（塞缪尔·阿伯格 - 5）",
       "ID": "651",
       "Hex": "28B"
     },
     {
       "namespace": "disc_fragment_5",
-      "name": "Disc Fragment 5",
+      "name": "唱片残片（唱片 - 5）",
       "ID": "652",
       "Hex": "28C"
     },
@@ -9582,13 +9582,13 @@
     },
     {
       "namespace": "bamboo_raft",
-      "name": "Bamboo Raft",
+      "name": "竹筏",
       "ID": "668",
       "Hex": "29C"
     },
     {
       "namespace": "bamboo_chest_raft",
-      "name": "Bamboo Chest Raft",
+      "name": "带箱子的竹筏",
       "ID": "669",
       "Hex": "29D"
     },
@@ -9864,7 +9864,7 @@
     },
     {
       "namespace": "music_disc_relic",
-      "name": "Music Disc Relic",
+      "name": "音乐唱片（亚伦·切罗夫 - Relic）",
       "ID": "715",
       "Hex": "2CB"
     },
@@ -10164,7 +10164,7 @@
     },
     {
       "namespace": "sulfur_cube_bucket",
-      "name": "Sulfur Cube Bucket",
+      "name": "硫方怪桶",
       "ID": "770",
       "Hex": "302"
     },
@@ -10290,43 +10290,43 @@
     },
     {
       "namespace": "frostbite_spawn_egg",
-      "name": "Frostbite Spawn Egg",
+      "name": "霜咬怪生成蛋",
       "ID": "791",
       "Hex": "317"
     },
     {
       "namespace": "music_disc_creator",
-      "name": "Music Disc Creator",
+      "name": "音乐唱片（莉娜·雷恩 - 创作者）",
       "ID": "833",
       "Hex": "341"
     },
     {
       "namespace": "music_disc_creator_music_box",
-      "name": "Music Disc Creator Music Box",
+      "name": "音乐唱片（莉娜·雷恩 - 创作者（音乐盒））",
       "ID": "834",
       "Hex": "342"
     },
     {
       "namespace": "music_disc_precipice",
-      "name": "Music Disc Precipice",
+      "name": "音乐唱片（亚伦·切罗夫 - 峭壁）",
       "ID": "835",
       "Hex": "343"
     },
     {
       "namespace": "music_disc_tears",
-      "name": "Music Disc Tears",
+      "name": "音乐唱片（Amos Roddy - 泪水）",
       "ID": "836",
       "Hex": "344"
     },
     {
       "namespace": "music_disc_lava_chicken",
-      "name": "Music Disc Lava Chicken",
+      "name": "音乐唱片（Hyper Potions - 熔岩鸡）",
       "ID": "837",
       "Hex": "345"
     },
     {
       "namespace": "music_disc_bounce",
-      "name": "Music Disc Bounce",
+      "name": "音乐唱片（fingerspit - Bounce）",
       "ID": "838",
       "Hex": "346"
     },
@@ -10338,19 +10338,19 @@
     },
     {
       "namespace": "ice_ball",
-      "name": "Ice Ball",
+      "name": "冰球",
       "ID": "853",
       "Hex": "355"
     },
     {
       "namespace": "ice_crystal",
-      "name": "Ice Crystal",
+      "name": "冰晶",
       "ID": "854",
       "Hex": "356"
     },
     {
       "namespace": "icicle",
-      "name": "Icicle",
+      "name": "冰柱",
       "ID": "855",
       "Hex": "357"
     },
@@ -10410,103 +10410,103 @@
     },
     {
       "namespace": "black_bundle",
-      "name": "Black Bundle",
+      "name": "黑色收纳袋",
       "ID": "865",
       "Hex": "361"
     },
     {
       "namespace": "blue_bundle",
-      "name": "Blue Bundle",
+      "name": "蓝色收纳袋",
       "ID": "866",
       "Hex": "362"
     },
     {
       "namespace": "brown_bundle",
-      "name": "Brown Bundle",
+      "name": "棕色收纳袋",
       "ID": "867",
       "Hex": "363"
     },
     {
       "namespace": "bundle",
-      "name": "Bundle",
+      "name": "收纳袋",
       "ID": "868",
       "Hex": "364"
     },
     {
       "namespace": "cyan_bundle",
-      "name": "Cyan Bundle",
+      "name": "青色收纳袋",
       "ID": "869",
       "Hex": "365"
     },
     {
       "namespace": "gray_bundle",
-      "name": "Gray Bundle",
+      "name": "灰色收纳袋",
       "ID": "870",
       "Hex": "366"
     },
     {
       "namespace": "green_bundle",
-      "name": "Green Bundle",
+      "name": "绿色收纳袋",
       "ID": "871",
       "Hex": "367"
     },
     {
       "namespace": "light_blue_bundle",
-      "name": "Light Blue Bundle",
+      "name": "淡蓝色收纳袋",
       "ID": "872",
       "Hex": "368"
     },
     {
       "namespace": "light_gray_bundle",
-      "name": "Light Gray Bundle",
+      "name": "淡灰色收纳袋",
       "ID": "873",
       "Hex": "369"
     },
     {
       "namespace": "lime_bundle",
-      "name": "Lime Bundle",
+      "name": "黄绿色收纳袋",
       "ID": "874",
       "Hex": "36A"
     },
     {
       "namespace": "magenta_bundle",
-      "name": "Magenta Bundle",
+      "name": "品红色收纳袋",
       "ID": "875",
       "Hex": "36B"
     },
     {
       "namespace": "orange_bundle",
-      "name": "Orange Bundle",
+      "name": "橙色收纳袋",
       "ID": "876",
       "Hex": "36C"
     },
     {
       "namespace": "pink_bundle",
-      "name": "Pink Bundle",
+      "name": "粉红色收纳袋",
       "ID": "877",
       "Hex": "36D"
     },
     {
       "namespace": "purple_bundle",
-      "name": "Purple Bundle",
+      "name": "紫色收纳袋",
       "ID": "878",
       "Hex": "36E"
     },
     {
       "namespace": "red_bundle",
-      "name": "Red Bundle",
+      "name": "红色收纳袋",
       "ID": "879",
       "Hex": "36F"
     },
     {
       "namespace": "white_bundle",
-      "name": "White Bundle",
+      "name": "白色收纳袋",
       "ID": "880",
       "Hex": "370"
     },
     {
       "namespace": "yellow_bundle",
-      "name": "Yellow Bundle",
+      "name": "黄色收纳袋",
       "ID": "881",
       "Hex": "371"
     },
@@ -10556,7 +10556,7 @@
     },
     {
       "namespace": "stone",
-      "name": "Stone",
+      "name": "石头",
       "ID": "1",
       "Hex": "1"
     },
@@ -10664,7 +10664,7 @@
     },
     {
       "namespace": "sponge",
-      "name": "Sponge",
+      "name": "海绵",
       "ID": "19",
       "Hex": "13"
     },
@@ -10736,7 +10736,7 @@
     },
     {
       "namespace": "short_grass",
-      "name": "Short Grass",
+      "name": "矮草丛",
       "ID": "31",
       "Hex": "1F"
     },
@@ -10766,7 +10766,7 @@
     },
     {
       "namespace": "element_0",
-      "name": "Element 0",
+      "name": "未知元素 (???)",
       "ID": "36",
       "Hex": "24"
     },
@@ -10808,13 +10808,13 @@
     },
     {
       "namespace": "smooth_stone_double_slab",
-      "name": "Smooth Stone Double Slab",
+      "name": "石台阶",
       "ID": "43",
       "Hex": "2B"
     },
     {
       "namespace": "smooth_stone_slab",
-      "name": "Smooth Stone Slab",
+      "name": "平滑石台阶",
       "ID": "44",
       "Hex": "2C"
     },
@@ -11126,7 +11126,7 @@
     },
     {
       "namespace": "infested_stone",
-      "name": "Infested Stone",
+      "name": "被虫蚀的石头",
       "ID": "97",
       "Hex": "61"
     },
@@ -11138,7 +11138,7 @@
     },
     {
       "namespace": "brown_mushroom_block",
-      "name": "Brown Mushroom Block",
+      "name": "棕色蘑菇方块",
       "ID": "99",
       "Hex": "63"
     },
@@ -11336,7 +11336,7 @@
     },
     {
       "namespace": "trip_wire",
-      "name": "Trip Wire",
+      "name": "绊线",
       "ID": "132",
       "Hex": "84"
     },
@@ -11546,13 +11546,13 @@
     },
     {
       "namespace": "prismarine",
-      "name": "Prismarine",
+      "name": "海晶石",
       "ID": "168",
       "Hex": "A8"
     },
     {
       "namespace": "sea_lantern",
-      "name": "Sea Lantern",
+      "name": "海晶灯",
       "ID": "169",
       "Hex": "A9"
     },
@@ -11588,7 +11588,7 @@
     },
     {
       "namespace": "sunflower",
-      "name": "Sunflower",
+      "name": "向日葵",
       "ID": "175",
       "Hex": "AF"
     },
@@ -11678,19 +11678,19 @@
     },
     {
       "namespace": "hard_glass_pane",
-      "name": "Hard Glass Pane",
+      "name": "强化玻璃板",
       "ID": "190",
       "Hex": "BE"
     },
     {
       "namespace": "hard_white_stained_glass_pane",
-      "name": "Hard White Stained Glass Pane",
+      "name": "强化白色染色玻璃板",
       "ID": "191",
       "Hex": "BF"
     },
     {
       "namespace": "chemical_heat",
-      "name": "Chemical Heat",
+      "name": "热块",
       "ID": "192",
       "Hex": "C0"
     },
@@ -11744,13 +11744,13 @@
     },
     {
       "namespace": "purpur_block",
-      "name": "Purpur Block",
+      "name": "紫珀方块",
       "ID": "201",
       "Hex": "C9"
     },
     {
       "namespace": "colored_torch_red",
-      "name": "Colored Torch Red",
+      "name": "红色火把",
       "ID": "202",
       "Hex": "CA"
     },
@@ -11762,13 +11762,13 @@
     },
     {
       "namespace": "colored_torch_blue",
-      "name": "Colored Torch Blue",
+      "name": "蓝色火把",
       "ID": "204",
       "Hex": "CC"
     },
     {
       "namespace": "undyed_shulker_box",
-      "name": "Undyed Shulker Box",
+      "name": "潜影盒",
       "ID": "205",
       "Hex": "CD"
     },
@@ -11870,7 +11870,7 @@
     },
     {
       "namespace": "light_blue_glazed_terracotta",
-      "name": "Light Blue Glazed Terracotta",
+      "name": "淡蓝色带釉陶瓦",
       "ID": "223",
       "Hex": "DF"
     },
@@ -11954,13 +11954,13 @@
     },
     {
       "namespace": "compound_creator",
-      "name": "Compound Creator",
+      "name": "化合物创建器",
       "ID": "238",
       "Hex": "EE"
     },
     {
       "namespace": "underwater_torch",
-      "name": "Underwater Torch",
+      "name": "水下火把",
       "ID": "239",
       "Hex": "EF"
     },
@@ -12008,13 +12008,13 @@
     },
     {
       "namespace": "hard_glass",
-      "name": "Hard Glass",
+      "name": "强化玻璃",
       "ID": "253",
       "Hex": "FD"
     },
     {
       "namespace": "hard_white_stained_glass",
-      "name": "Hard White Stained Glass",
+      "name": "强化白色染色玻璃",
       "ID": "254",
       "Hex": "FE"
     },
@@ -12080,715 +12080,715 @@
     },
     {
       "namespace": "element_1",
-      "name": "Element 1",
+      "name": "元素 1：氢",
       "ID": "267",
       "Hex": "10B"
     },
     {
       "namespace": "element_2",
-      "name": "Element 2",
+      "name": "元素 2：氦",
       "ID": "268",
       "Hex": "10C"
     },
     {
       "namespace": "element_3",
-      "name": "Element 3",
+      "name": "元素 3：锂",
       "ID": "269",
       "Hex": "10D"
     },
     {
       "namespace": "element_4",
-      "name": "Element 4",
+      "name": "元素 4：铍",
       "ID": "270",
       "Hex": "10E"
     },
     {
       "namespace": "element_5",
-      "name": "Element 5",
+      "name": "元素 5：硼",
       "ID": "271",
       "Hex": "10F"
     },
     {
       "namespace": "element_6",
-      "name": "Element 6",
+      "name": "元素 6：碳",
       "ID": "272",
       "Hex": "110"
     },
     {
       "namespace": "element_7",
-      "name": "Element 7",
+      "name": "元素 7：氮",
       "ID": "273",
       "Hex": "111"
     },
     {
       "namespace": "element_8",
-      "name": "Element 8",
+      "name": "元素 8：氧",
       "ID": "274",
       "Hex": "112"
     },
     {
       "namespace": "element_9",
-      "name": "Element 9",
+      "name": "元素 9：氟",
       "ID": "275",
       "Hex": "113"
     },
     {
       "namespace": "element_10",
-      "name": "Element 10",
+      "name": "元素 10：氖",
       "ID": "276",
       "Hex": "114"
     },
     {
       "namespace": "element_11",
-      "name": "Element 11",
+      "name": "元素 11：钠",
       "ID": "277",
       "Hex": "115"
     },
     {
       "namespace": "element_12",
-      "name": "Element 12",
+      "name": "元素 12：镁",
       "ID": "278",
       "Hex": "116"
     },
     {
       "namespace": "element_13",
-      "name": "Element 13",
+      "name": "元素 13：铝",
       "ID": "279",
       "Hex": "117"
     },
     {
       "namespace": "element_14",
-      "name": "Element 14",
+      "name": "元素 14：硅",
       "ID": "280",
       "Hex": "118"
     },
     {
       "namespace": "element_15",
-      "name": "Element 15",
+      "name": "元素 15：磷",
       "ID": "281",
       "Hex": "119"
     },
     {
       "namespace": "element_16",
-      "name": "Element 16",
+      "name": "元素 16：硫",
       "ID": "282",
       "Hex": "11A"
     },
     {
       "namespace": "element_17",
-      "name": "Element 17",
+      "name": "元素 17：氯",
       "ID": "283",
       "Hex": "11B"
     },
     {
       "namespace": "element_18",
-      "name": "Element 18",
+      "name": "元素 18：氩",
       "ID": "284",
       "Hex": "11C"
     },
     {
       "namespace": "element_19",
-      "name": "Element 19",
+      "name": "元素 19：钾",
       "ID": "285",
       "Hex": "11D"
     },
     {
       "namespace": "element_20",
-      "name": "Element 20",
+      "name": "元素 20：钙",
       "ID": "286",
       "Hex": "11E"
     },
     {
       "namespace": "element_21",
-      "name": "Element 21",
+      "name": "元素 21：钪",
       "ID": "287",
       "Hex": "11F"
     },
     {
       "namespace": "element_22",
-      "name": "Element 22",
+      "name": "元素 22：钛",
       "ID": "288",
       "Hex": "120"
     },
     {
       "namespace": "element_23",
-      "name": "Element 23",
+      "name": "元素 23：钒",
       "ID": "289",
       "Hex": "121"
     },
     {
       "namespace": "element_24",
-      "name": "Element 24",
+      "name": "元素 24：铬",
       "ID": "290",
       "Hex": "122"
     },
     {
       "namespace": "element_25",
-      "name": "Element 25",
+      "name": "元素 25：锰",
       "ID": "291",
       "Hex": "123"
     },
     {
       "namespace": "element_26",
-      "name": "Element 26",
+      "name": "元素 26：铁",
       "ID": "292",
       "Hex": "124"
     },
     {
       "namespace": "element_27",
-      "name": "Element 27",
+      "name": "元素 27：钴",
       "ID": "293",
       "Hex": "125"
     },
     {
       "namespace": "element_28",
-      "name": "Element 28",
+      "name": "元素 28：镍",
       "ID": "294",
       "Hex": "126"
     },
     {
       "namespace": "element_29",
-      "name": "Element 29",
+      "name": "元素 29：铜",
       "ID": "295",
       "Hex": "127"
     },
     {
       "namespace": "element_30",
-      "name": "Element 30",
+      "name": "元素 30：锌",
       "ID": "296",
       "Hex": "128"
     },
     {
       "namespace": "element_31",
-      "name": "Element 31",
+      "name": "元素 31：镓",
       "ID": "297",
       "Hex": "129"
     },
     {
       "namespace": "element_32",
-      "name": "Element 32",
+      "name": "元素 32：锗",
       "ID": "298",
       "Hex": "12A"
     },
     {
       "namespace": "element_33",
-      "name": "Element 33",
+      "name": "元素 33：砷",
       "ID": "299",
       "Hex": "12B"
     },
     {
       "namespace": "element_34",
-      "name": "Element 34",
+      "name": "元素 34：硒",
       "ID": "300",
       "Hex": "12C"
     },
     {
       "namespace": "element_35",
-      "name": "Element 35",
+      "name": "元素 35：溴",
       "ID": "301",
       "Hex": "12D"
     },
     {
       "namespace": "element_36",
-      "name": "Element 36",
+      "name": "元素 36：氪",
       "ID": "302",
       "Hex": "12E"
     },
     {
       "namespace": "element_37",
-      "name": "Element 37",
+      "name": "元素 37：铷",
       "ID": "303",
       "Hex": "12F"
     },
     {
       "namespace": "element_38",
-      "name": "Element 38",
+      "name": "元素 38：锶",
       "ID": "304",
       "Hex": "130"
     },
     {
       "namespace": "element_39",
-      "name": "Element 39",
+      "name": "元素 39：钇",
       "ID": "305",
       "Hex": "131"
     },
     {
       "namespace": "element_40",
-      "name": "Element 40",
+      "name": "元素 40：锆",
       "ID": "306",
       "Hex": "132"
     },
     {
       "namespace": "element_41",
-      "name": "Element 41",
+      "name": "元素 41：铌",
       "ID": "307",
       "Hex": "133"
     },
     {
       "namespace": "element_42",
-      "name": "Element 42",
+      "name": "元素 42：钼",
       "ID": "308",
       "Hex": "134"
     },
     {
       "namespace": "element_43",
-      "name": "Element 43",
+      "name": "元素 43：锝",
       "ID": "309",
       "Hex": "135"
     },
     {
       "namespace": "element_44",
-      "name": "Element 44",
+      "name": "元素 44：钌",
       "ID": "310",
       "Hex": "136"
     },
     {
       "namespace": "element_45",
-      "name": "Element 45",
+      "name": "元素 45：铑",
       "ID": "311",
       "Hex": "137"
     },
     {
       "namespace": "element_46",
-      "name": "Element 46",
+      "name": "元素 46：钯",
       "ID": "312",
       "Hex": "138"
     },
     {
       "namespace": "element_47",
-      "name": "Element 47",
+      "name": "元素 47：银",
       "ID": "313",
       "Hex": "139"
     },
     {
       "namespace": "element_48",
-      "name": "Element 48",
+      "name": "元素 48：镉",
       "ID": "314",
       "Hex": "13A"
     },
     {
       "namespace": "element_49",
-      "name": "Element 49",
+      "name": "元素 49：铟",
       "ID": "315",
       "Hex": "13B"
     },
     {
       "namespace": "element_50",
-      "name": "Element 50",
+      "name": "元素 50：锡",
       "ID": "316",
       "Hex": "13C"
     },
     {
       "namespace": "element_51",
-      "name": "Element 51",
+      "name": "元素 51：锑",
       "ID": "317",
       "Hex": "13D"
     },
     {
       "namespace": "element_52",
-      "name": "Element 52",
+      "name": "元素 52：碲",
       "ID": "318",
       "Hex": "13E"
     },
     {
       "namespace": "element_53",
-      "name": "Element 53",
+      "name": "元素 53：碘",
       "ID": "319",
       "Hex": "13F"
     },
     {
       "namespace": "element_54",
-      "name": "Element 54",
+      "name": "元素 54：氙",
       "ID": "320",
       "Hex": "140"
     },
     {
       "namespace": "element_55",
-      "name": "Element 55",
+      "name": "元素 55：铯",
       "ID": "321",
       "Hex": "141"
     },
     {
       "namespace": "element_56",
-      "name": "Element 56",
+      "name": "元素 56：钡",
       "ID": "322",
       "Hex": "142"
     },
     {
       "namespace": "element_57",
-      "name": "Element 57",
+      "name": "元素 57：镧",
       "ID": "323",
       "Hex": "143"
     },
     {
       "namespace": "element_58",
-      "name": "Element 58",
+      "name": "元素 58：铈",
       "ID": "324",
       "Hex": "144"
     },
     {
       "namespace": "element_59",
-      "name": "Element 59",
+      "name": "元素 59：镨",
       "ID": "325",
       "Hex": "145"
     },
     {
       "namespace": "element_60",
-      "name": "Element 60",
+      "name": "元素 60：钕",
       "ID": "326",
       "Hex": "146"
     },
     {
       "namespace": "element_61",
-      "name": "Element 61",
+      "name": "元素 61：钷",
       "ID": "327",
       "Hex": "147"
     },
     {
       "namespace": "element_62",
-      "name": "Element 62",
+      "name": "元素 62：钐",
       "ID": "328",
       "Hex": "148"
     },
     {
       "namespace": "element_63",
-      "name": "Element 63",
+      "name": "元素 63：铕",
       "ID": "329",
       "Hex": "149"
     },
     {
       "namespace": "element_64",
-      "name": "Element 64",
+      "name": "元素 64：钆",
       "ID": "330",
       "Hex": "14A"
     },
     {
       "namespace": "element_65",
-      "name": "Element 65",
+      "name": "元素 65：铽",
       "ID": "331",
       "Hex": "14B"
     },
     {
       "namespace": "element_66",
-      "name": "Element 66",
+      "name": "元素 66：镝",
       "ID": "332",
       "Hex": "14C"
     },
     {
       "namespace": "element_67",
-      "name": "Element 67",
+      "name": "元素 67：钬",
       "ID": "333",
       "Hex": "14D"
     },
     {
       "namespace": "element_68",
-      "name": "Element 68",
+      "name": "元素 68：铒",
       "ID": "334",
       "Hex": "14E"
     },
     {
       "namespace": "element_69",
-      "name": "Element 69",
+      "name": "元素 69：铥",
       "ID": "335",
       "Hex": "14F"
     },
     {
       "namespace": "element_70",
-      "name": "Element 70",
+      "name": "元素 70：镱",
       "ID": "336",
       "Hex": "150"
     },
     {
       "namespace": "element_71",
-      "name": "Element 71",
+      "name": "元素 71：镥",
       "ID": "337",
       "Hex": "151"
     },
     {
       "namespace": "element_72",
-      "name": "Element 72",
+      "name": "元素 72：铪",
       "ID": "338",
       "Hex": "152"
     },
     {
       "namespace": "element_73",
-      "name": "Element 73",
+      "name": "元素 73：钽",
       "ID": "339",
       "Hex": "153"
     },
     {
       "namespace": "element_74",
-      "name": "Element 74",
+      "name": "元素 74：钨",
       "ID": "340",
       "Hex": "154"
     },
     {
       "namespace": "element_75",
-      "name": "Element 75",
+      "name": "元素 75：铼",
       "ID": "341",
       "Hex": "155"
     },
     {
       "namespace": "element_76",
-      "name": "Element 76",
+      "name": "元素 76：锇",
       "ID": "342",
       "Hex": "156"
     },
     {
       "namespace": "element_77",
-      "name": "Element 77",
+      "name": "元素 77：铱",
       "ID": "343",
       "Hex": "157"
     },
     {
       "namespace": "element_78",
-      "name": "Element 78",
+      "name": "元素 78：铂",
       "ID": "344",
       "Hex": "158"
     },
     {
       "namespace": "element_79",
-      "name": "Element 79",
+      "name": "元素 79：金",
       "ID": "345",
       "Hex": "159"
     },
     {
       "namespace": "element_80",
-      "name": "Element 80",
+      "name": "元素 80：汞",
       "ID": "346",
       "Hex": "15A"
     },
     {
       "namespace": "element_81",
-      "name": "Element 81",
+      "name": "元素 81：铊",
       "ID": "347",
       "Hex": "15B"
     },
     {
       "namespace": "element_82",
-      "name": "Element 82",
+      "name": "元素 82：铅",
       "ID": "348",
       "Hex": "15C"
     },
     {
       "namespace": "element_83",
-      "name": "Element 83",
+      "name": "元素 83：铋",
       "ID": "349",
       "Hex": "15D"
     },
     {
       "namespace": "element_84",
-      "name": "Element 84",
+      "name": "元素 84：钋",
       "ID": "350",
       "Hex": "15E"
     },
     {
       "namespace": "element_85",
-      "name": "Element 85",
+      "name": "元素 85：砹",
       "ID": "351",
       "Hex": "15F"
     },
     {
       "namespace": "element_86",
-      "name": "Element 86",
+      "name": "元素 86：氡",
       "ID": "352",
       "Hex": "160"
     },
     {
       "namespace": "element_87",
-      "name": "Element 87",
+      "name": "元素 87：钫",
       "ID": "353",
       "Hex": "161"
     },
     {
       "namespace": "element_88",
-      "name": "Element 88",
+      "name": "元素 88：镭",
       "ID": "354",
       "Hex": "162"
     },
     {
       "namespace": "element_89",
-      "name": "Element 89",
+      "name": "元素 89：锕",
       "ID": "355",
       "Hex": "163"
     },
     {
       "namespace": "element_90",
-      "name": "Element 90",
+      "name": "元素 90：钍",
       "ID": "356",
       "Hex": "164"
     },
     {
       "namespace": "element_91",
-      "name": "Element 91",
+      "name": "元素 91：镤",
       "ID": "357",
       "Hex": "165"
     },
     {
       "namespace": "element_92",
-      "name": "Element 92",
+      "name": "元素 92：铀",
       "ID": "358",
       "Hex": "166"
     },
     {
       "namespace": "element_93",
-      "name": "Element 93",
+      "name": "元素 93：镎",
       "ID": "359",
       "Hex": "167"
     },
     {
       "namespace": "element_94",
-      "name": "Element 94",
+      "name": "元素 94：钚",
       "ID": "360",
       "Hex": "168"
     },
     {
       "namespace": "element_95",
-      "name": "Element 95",
+      "name": "元素 95：镅",
       "ID": "361",
       "Hex": "169"
     },
     {
       "namespace": "element_96",
-      "name": "Element 96",
+      "name": "元素 96：锔",
       "ID": "362",
       "Hex": "16A"
     },
     {
       "namespace": "element_97",
-      "name": "Element 97",
+      "name": "元素 97：锫",
       "ID": "363",
       "Hex": "16B"
     },
     {
       "namespace": "element_98",
-      "name": "Element 98",
+      "name": "元素 98：锎",
       "ID": "364",
       "Hex": "16C"
     },
     {
       "namespace": "element_99",
-      "name": "Element 99",
+      "name": "元素 99：锿",
       "ID": "365",
       "Hex": "16D"
     },
     {
       "namespace": "element_100",
-      "name": "Element 100",
+      "name": "元素 100：镄",
       "ID": "366",
       "Hex": "16E"
     },
     {
       "namespace": "element_101",
-      "name": "Element 101",
+      "name": "元素 101：钔",
       "ID": "367",
       "Hex": "16F"
     },
     {
       "namespace": "element_102",
-      "name": "Element 102",
+      "name": "元素 102：锘",
       "ID": "368",
       "Hex": "170"
     },
     {
       "namespace": "element_103",
-      "name": "Element 103",
+      "name": "元素 103：铹",
       "ID": "369",
       "Hex": "171"
     },
     {
       "namespace": "element_104",
-      "name": "Element 104",
+      "name": "元素 104：𬬻",
       "ID": "370",
       "Hex": "172"
     },
     {
       "namespace": "element_105",
-      "name": "Element 105",
+      "name": "元素 105：𬭊",
       "ID": "371",
       "Hex": "173"
     },
     {
       "namespace": "element_106",
-      "name": "Element 106",
+      "name": "元素 106：𬭳",
       "ID": "372",
       "Hex": "174"
     },
     {
       "namespace": "element_107",
-      "name": "Element 107",
+      "name": "元素 107：𬭛",
       "ID": "373",
       "Hex": "175"
     },
     {
       "namespace": "element_108",
-      "name": "Element 108",
+      "name": "元素 108：𬭶",
       "ID": "374",
       "Hex": "176"
     },
     {
       "namespace": "element_109",
-      "name": "Element 109",
+      "name": "元素 109：鿏",
       "ID": "375",
       "Hex": "177"
     },
     {
       "namespace": "element_110",
-      "name": "Element 110",
+      "name": "元素 110：𫟼",
       "ID": "376",
       "Hex": "178"
     },
     {
       "namespace": "element_111",
-      "name": "Element 111",
+      "name": "元素 111：𬬭",
       "ID": "377",
       "Hex": "179"
     },
     {
       "namespace": "element_112",
-      "name": "Element 112",
+      "name": "元素 112：鿔",
       "ID": "378",
       "Hex": "17A"
     },
     {
       "namespace": "element_113",
-      "name": "Element 113",
+      "name": "元素 113：鿭",
       "ID": "379",
       "Hex": "17B"
     },
     {
       "namespace": "element_114",
-      "name": "Element 114",
+      "name": "元素 114：𫓧",
       "ID": "380",
       "Hex": "17C"
     },
     {
       "namespace": "element_115",
-      "name": "Element 115",
+      "name": "元素 115：镆",
       "ID": "381",
       "Hex": "17D"
     },
     {
       "namespace": "element_116",
-      "name": "Element 116",
+      "name": "元素 116：𫟷",
       "ID": "382",
       "Hex": "17E"
     },
     {
       "namespace": "element_117",
-      "name": "Element 117",
+      "name": "元素 117：鿬",
       "ID": "383",
       "Hex": "17F"
     },
     {
       "namespace": "element_118",
-      "name": "Element 118",
+      "name": "元素 118：鿫",
       "ID": "384",
       "Hex": "180"
     },
     {
       "namespace": "seagrass",
-      "name": "Seagrass",
+      "name": "海草",
       "ID": "385",
       "Hex": "181"
     },
@@ -12974,7 +12974,7 @@
     },
     {
       "namespace": "end_stone_brick_slab",
-      "name": "End Stone Brick Slab",
+      "name": "末地石砖台阶",
       "ID": "417",
       "Hex": "1A1"
     },
@@ -13004,13 +13004,13 @@
     },
     {
       "namespace": "end_stone_brick_double_slab",
-      "name": "End Stone Brick Double Slab",
+      "name": "末地石砖双层台阶",
       "ID": "422",
       "Hex": "1A6"
     },
     {
       "namespace": "mossy_stone_brick_double_slab",
-      "name": "苔石砖台阶",
+      "name": "苔石砖双层台阶",
       "ID": "423",
       "Hex": "1A7"
     },
@@ -13280,7 +13280,7 @@
     },
     {
       "namespace": "light_block_0",
-      "name": "Light Block 0",
+      "name": "光源方块 0",
       "ID": "470",
       "Hex": "1D6"
     },
@@ -13328,13 +13328,13 @@
     },
     {
       "namespace": "crimson_roots",
-      "name": "Crimson Roots",
+      "name": "绯红菌索",
       "ID": "478",
       "Hex": "1DE"
     },
     {
       "namespace": "warped_roots",
-      "name": "Warped Roots",
+      "name": "诡异菌根",
       "ID": "479",
       "Hex": "1DF"
     },
@@ -15854,91 +15854,91 @@
     },
     {
       "namespace": "hard_orange_stained_glass_pane",
-      "name": "Hard Orange Stained Glass Pane",
+      "name": "强化橙色染色玻璃板",
       "ID": "913",
       "Hex": "391"
     },
     {
       "namespace": "hard_magenta_stained_glass_pane",
-      "name": "Hard Magenta Stained Glass Pane",
+      "name": "强化品红色染色玻璃板",
       "ID": "914",
       "Hex": "392"
     },
     {
       "namespace": "hard_light_blue_stained_glass_pane",
-      "name": "Hard Light Blue Stained Glass Pane",
+      "name": "强化淡蓝色染色玻璃板",
       "ID": "915",
       "Hex": "393"
     },
     {
       "namespace": "hard_yellow_stained_glass_pane",
-      "name": "Hard Yellow Stained Glass Pane",
+      "name": "强化黄色染色玻璃板",
       "ID": "916",
       "Hex": "394"
     },
     {
       "namespace": "hard_lime_stained_glass_pane",
-      "name": "Hard Lime Stained Glass Pane",
+      "name": "强化黄绿色染色玻璃板",
       "ID": "917",
       "Hex": "395"
     },
     {
       "namespace": "hard_pink_stained_glass_pane",
-      "name": "Hard Pink Stained Glass Pane",
+      "name": "强化粉红色染色玻璃板",
       "ID": "918",
       "Hex": "396"
     },
     {
       "namespace": "hard_gray_stained_glass_pane",
-      "name": "Hard Gray Stained Glass Pane",
+      "name": "强化灰色染色玻璃板",
       "ID": "919",
       "Hex": "397"
     },
     {
       "namespace": "hard_light_gray_stained_glass_pane",
-      "name": "Hard Light Gray Stained Glass Pane",
+      "name": "强化淡灰色染色玻璃板",
       "ID": "920",
       "Hex": "398"
     },
     {
       "namespace": "hard_cyan_stained_glass_pane",
-      "name": "Hard Cyan Stained Glass Pane",
+      "name": "强化青色染色玻璃板",
       "ID": "921",
       "Hex": "399"
     },
     {
       "namespace": "hard_purple_stained_glass_pane",
-      "name": "Hard Purple Stained Glass Pane",
+      "name": "强化紫色染色玻璃板",
       "ID": "922",
       "Hex": "39A"
     },
     {
       "namespace": "hard_blue_stained_glass_pane",
-      "name": "Hard Blue Stained Glass Pane",
+      "name": "强化蓝色染色玻璃板",
       "ID": "923",
       "Hex": "39B"
     },
     {
       "namespace": "hard_brown_stained_glass_pane",
-      "name": "Hard Brown Stained Glass Pane",
+      "name": "强化棕色染色玻璃板",
       "ID": "924",
       "Hex": "39C"
     },
     {
       "namespace": "hard_green_stained_glass_pane",
-      "name": "Hard Green Stained Glass Pane",
+      "name": "强化绿色染色玻璃板",
       "ID": "925",
       "Hex": "39D"
     },
     {
       "namespace": "hard_red_stained_glass_pane",
-      "name": "Hard Red Stained Glass Pane",
+      "name": "强化红色染色玻璃板",
       "ID": "926",
       "Hex": "39E"
     },
     {
       "namespace": "hard_black_stained_glass_pane",
-      "name": "Hard Black Stained Glass Pane",
+      "name": "强化黑色染色玻璃板",
       "ID": "927",
       "Hex": "39F"
     },
@@ -16034,91 +16034,91 @@
     },
     {
       "namespace": "hard_orange_stained_glass",
-      "name": "Hard Orange Stained Glass",
+      "name": "强化橙色染色玻璃",
       "ID": "943",
       "Hex": "3AF"
     },
     {
       "namespace": "hard_magenta_stained_glass",
-      "name": "Hard Magenta Stained Glass",
+      "name": "强化品红色染色玻璃",
       "ID": "944",
       "Hex": "3B0"
     },
     {
       "namespace": "hard_light_blue_stained_glass",
-      "name": "Hard Light Blue Stained Glass",
+      "name": "强化淡蓝色染色玻璃",
       "ID": "945",
       "Hex": "3B1"
     },
     {
       "namespace": "hard_yellow_stained_glass",
-      "name": "Hard Yellow Stained Glass",
+      "name": "强化黄色染色玻璃",
       "ID": "946",
       "Hex": "3B2"
     },
     {
       "namespace": "hard_lime_stained_glass",
-      "name": "Hard Lime Stained Glass",
+      "name": "强化黄绿色染色玻璃",
       "ID": "947",
       "Hex": "3B3"
     },
     {
       "namespace": "hard_pink_stained_glass",
-      "name": "Hard Pink Stained Glass",
+      "name": "强化粉红色染色玻璃",
       "ID": "948",
       "Hex": "3B4"
     },
     {
       "namespace": "hard_gray_stained_glass",
-      "name": "Hard Gray Stained Glass",
+      "name": "强化灰色染色玻璃",
       "ID": "949",
       "Hex": "3B5"
     },
     {
       "namespace": "hard_light_gray_stained_glass",
-      "name": "Hard Light Gray Stained Glass",
+      "name": "强化淡灰色染色玻璃",
       "ID": "950",
       "Hex": "3B6"
     },
     {
       "namespace": "hard_cyan_stained_glass",
-      "name": "Hard Cyan Stained Glass",
+      "name": "强化青色染色玻璃",
       "ID": "951",
       "Hex": "3B7"
     },
     {
       "namespace": "hard_purple_stained_glass",
-      "name": "Hard Purple Stained Glass",
+      "name": "强化紫色染色玻璃",
       "ID": "952",
       "Hex": "3B8"
     },
     {
       "namespace": "hard_blue_stained_glass",
-      "name": "Hard Blue Stained Glass",
+      "name": "强化蓝色染色玻璃",
       "ID": "953",
       "Hex": "3B9"
     },
     {
       "namespace": "hard_brown_stained_glass",
-      "name": "Hard Brown Stained Glass",
+      "name": "强化棕色染色玻璃",
       "ID": "954",
       "Hex": "3BA"
     },
     {
       "namespace": "hard_green_stained_glass",
-      "name": "Hard Green Stained Glass",
+      "name": "强化绿色染色玻璃",
       "ID": "955",
       "Hex": "3BB"
     },
     {
       "namespace": "hard_red_stained_glass",
-      "name": "Hard Red Stained Glass",
+      "name": "强化红色染色玻璃",
       "ID": "956",
       "Hex": "3BC"
     },
     {
       "namespace": "hard_black_stained_glass",
-      "name": "Hard Black Stained Glass",
+      "name": "强化黑色染色玻璃",
       "ID": "957",
       "Hex": "3BD"
     },
@@ -16784,37 +16784,37 @@
     },
     {
       "namespace": "stripped_oak_wood",
-      "name": "Stripped Oak Wood",
+      "name": "去皮橡木块",
       "ID": "1074",
       "Hex": "432"
     },
     {
       "namespace": "stripped_spruce_wood",
-      "name": "Stripped Spruce Wood",
+      "name": "去皮云杉木块",
       "ID": "1075",
       "Hex": "433"
     },
     {
       "namespace": "stripped_birch_wood",
-      "name": "Stripped Birch Wood",
+      "name": "去皮白桦木块",
       "ID": "1076",
       "Hex": "434"
     },
     {
       "namespace": "stripped_jungle_wood",
-      "name": "Stripped Jungle Wood",
+      "name": "去皮丛林木块",
       "ID": "1077",
       "Hex": "435"
     },
     {
       "namespace": "stripped_acacia_wood",
-      "name": "Stripped Acacia Wood",
+      "name": "去皮金合欢木块",
       "ID": "1078",
       "Hex": "436"
     },
     {
       "namespace": "stripped_dark_oak_wood",
-      "name": "Stripped Dark Oak Wood",
+      "name": "去皮深色橡木块",
       "ID": "1079",
       "Hex": "437"
     },
@@ -16958,7 +16958,7 @@
     },
     {
       "namespace": "fern",
-      "name": "Fern",
+      "name": "蕨",
       "ID": "1103",
       "Hex": "44F"
     },
@@ -17018,61 +17018,61 @@
     },
     {
       "namespace": "infested_cobblestone",
-      "name": "Infested Cobblestone",
+      "name": "被虫蚀的圆石",
       "ID": "1113",
       "Hex": "459"
     },
     {
       "namespace": "infested_stone_bricks",
-      "name": "Infested Stone Bricks",
+      "name": "虫蚀石砖",
       "ID": "1114",
       "Hex": "45A"
     },
     {
       "namespace": "infested_mossy_stone_bricks",
-      "name": "Infested Mossy Stone Bricks",
+      "name": "被虫蚀的苔石砖",
       "ID": "1115",
       "Hex": "45B"
     },
     {
       "namespace": "infested_cracked_stone_bricks",
-      "name": "Infested Cracked Stone Bricks",
+      "name": "被虫蚀的裂纹石砖",
       "ID": "1116",
       "Hex": "45C"
     },
     {
       "namespace": "infested_chiseled_stone_bricks",
-      "name": "Infested Chiseled Stone Bricks",
+      "name": "被虫蚀的錾制石砖",
       "ID": "1117",
       "Hex": "45D"
     },
     {
       "namespace": "lilac",
-      "name": "Lilac",
+      "name": "丁香",
       "ID": "1118",
       "Hex": "45E"
     },
     {
       "namespace": "tall_grass",
-      "name": "Tall Grass",
+      "name": "高草丛",
       "ID": "1119",
       "Hex": "45F"
     },
     {
       "namespace": "large_fern",
-      "name": "Large Fern",
+      "name": "大型蕨",
       "ID": "1120",
       "Hex": "460"
     },
     {
       "namespace": "rose_bush",
-      "name": "Rose Bush",
+      "name": "玫瑰丛",
       "ID": "1121",
       "Hex": "461"
     },
     {
       "namespace": "peony",
-      "name": "Peony",
+      "name": "牡丹",
       "ID": "1122",
       "Hex": "462"
     },
@@ -17096,7 +17096,7 @@
     },
     {
       "namespace": "sandstone_slab",
-      "name": "Sandstone Slab",
+      "name": "砂岩台阶",
       "ID": "1127",
       "Hex": "467"
     },
@@ -17132,7 +17132,7 @@
     },
     {
       "namespace": "sandstone_double_slab",
-      "name": "Sandstone Double Slab",
+      "name": "砂岩台阶",
       "ID": "1133",
       "Hex": "46D"
     },
@@ -17174,19 +17174,19 @@
     },
     {
       "namespace": "prismarine_slab",
-      "name": "Prismarine Slab",
+      "name": "海晶石台阶",
       "ID": "1140",
       "Hex": "474"
     },
     {
       "namespace": "dark_prismarine_slab",
-      "name": "Dark Prismarine Slab",
+      "name": "暗海晶石台阶",
       "ID": "1141",
       "Hex": "475"
     },
     {
       "namespace": "prismarine_brick_slab",
-      "name": "Prismarine Brick Slab",
+      "name": "海晶石砖台阶",
       "ID": "1142",
       "Hex": "476"
     },
@@ -17198,7 +17198,7 @@
     },
     {
       "namespace": "smooth_sandstone_slab",
-      "name": "Smooth Sandstone Slab",
+      "name": "平滑砂岩台阶",
       "ID": "1144",
       "Hex": "478"
     },
@@ -17210,13 +17210,13 @@
     },
     {
       "namespace": "smooth_red_sandstone_slab",
-      "name": "Smooth Red Sandstone Slab",
+      "name": "平滑红砂岩台阶",
       "ID": "1146",
       "Hex": "47A"
     },
     {
       "namespace": "polished_andesite_slab",
-      "name": "Polished Andesite Slab",
+      "name": "磨制安山岩台阶",
       "ID": "1147",
       "Hex": "47B"
     },
@@ -17234,7 +17234,7 @@
     },
     {
       "namespace": "polished_diorite_slab",
-      "name": "Polished Diorite Slab",
+      "name": "磨制闪长岩台阶",
       "ID": "1150",
       "Hex": "47E"
     },
@@ -17246,7 +17246,7 @@
     },
     {
       "namespace": "polished_granite_slab",
-      "name": "Polished Granite Slab",
+      "name": "磨制花岗岩台阶",
       "ID": "1152",
       "Hex": "480"
     },
@@ -17258,7 +17258,7 @@
     },
     {
       "namespace": "normal_stone_slab",
-      "name": "Normal Stone Slab",
+      "name": "石台阶",
       "ID": "1154",
       "Hex": "482"
     },
@@ -17276,13 +17276,13 @@
     },
     {
       "namespace": "petrified_oak_slab",
-      "name": "Petrified Oak Slab",
+      "name": "石化橡木台阶",
       "ID": "1157",
       "Hex": "485"
     },
     {
       "namespace": "petrified_oak_double_slab",
-      "name": "Petrified Oak Double Slab",
+      "name": "石化橡木双层台阶",
       "ID": "1158",
       "Hex": "486"
     },
@@ -17330,199 +17330,199 @@
     },
     {
       "namespace": "purpur_double_slab",
-      "name": "紫珀台阶",
+      "name": "紫珀双层台阶",
       "ID": "1166",
       "Hex": "48E"
     },
     {
       "namespace": "prismarine_double_slab",
-      "name": "Prismarine Double Slab",
+      "name": "海晶石双台阶",
       "ID": "1167",
       "Hex": "48F"
     },
     {
       "namespace": "dark_prismarine_double_slab",
-      "name": "Dark Prismarine Double Slab",
+      "name": "暗海晶石双层台阶",
       "ID": "1168",
       "Hex": "490"
     },
     {
       "namespace": "prismarine_brick_double_slab",
-      "name": "Prismarine Brick Double Slab",
+      "name": "海晶石砖双层台阶",
       "ID": "1169",
       "Hex": "491"
     },
     {
       "namespace": "mossy_cobblestone_double_slab",
-      "name": "青苔圆石台阶",
+      "name": "青苔圆石双层台阶",
       "ID": "1170",
       "Hex": "492"
     },
     {
       "namespace": "smooth_sandstone_double_slab",
-      "name": "Smooth Sandstone Double Slab",
+      "name": "平滑砂岩双层台阶",
       "ID": "1171",
       "Hex": "493"
     },
     {
       "namespace": "red_nether_brick_double_slab",
-      "name": "红色下界砖台阶",
+      "name": "红色下界砖双层台阶",
       "ID": "1172",
       "Hex": "494"
     },
     {
       "namespace": "smooth_red_sandstone_double_slab",
-      "name": "Smooth Red Sandstone Double Slab",
+      "name": "平滑红砂岩双层台阶",
       "ID": "1173",
       "Hex": "495"
     },
     {
       "namespace": "polished_andesite_double_slab",
-      "name": "Polished Andesite Double Slab",
+      "name": "磨制安山岩双层台阶",
       "ID": "1174",
       "Hex": "496"
     },
     {
       "namespace": "andesite_double_slab",
-      "name": "安山岩台阶",
+      "name": "安山岩双层台阶",
       "ID": "1175",
       "Hex": "497"
     },
     {
       "namespace": "diorite_double_slab",
-      "name": "闪长岩台阶",
+      "name": "闪长岩双层台阶",
       "ID": "1176",
       "Hex": "498"
     },
     {
       "namespace": "polished_diorite_double_slab",
-      "name": "Polished Diorite Double Slab",
+      "name": "磨制闪长岩双层台阶",
       "ID": "1177",
       "Hex": "499"
     },
     {
       "namespace": "granite_double_slab",
-      "name": "花岗岩台阶",
+      "name": "花岗岩双层台阶",
       "ID": "1178",
       "Hex": "49A"
     },
     {
       "namespace": "polished_granite_double_slab",
-      "name": "Polished Granite Double Slab",
+      "name": "磨制花岗岩双层台阶",
       "ID": "1179",
       "Hex": "49B"
     },
     {
       "namespace": "smooth_quartz_double_slab",
-      "name": "平滑石英台阶",
+      "name": "平滑石英双层台阶",
       "ID": "1180",
       "Hex": "49C"
     },
     {
       "namespace": "normal_stone_double_slab",
-      "name": "Normal Stone Double Slab",
+      "name": "石质双层台阶",
       "ID": "1181",
       "Hex": "49D"
     },
     {
       "namespace": "cut_sandstone_double_slab",
-      "name": "切制砂岩台阶",
+      "name": "切制砂岩双层台阶",
       "ID": "1182",
       "Hex": "49E"
     },
     {
       "namespace": "cut_red_sandstone_double_slab",
-      "name": "切制红砂岩台阶",
+      "name": "切制红砂岩双层台阶",
       "ID": "1183",
       "Hex": "49F"
     },
     {
       "namespace": "light_block_1",
-      "name": "Light Block 1",
+      "name": "光源方块 1",
       "ID": "1184",
       "Hex": "4A0"
     },
     {
       "namespace": "light_block_2",
-      "name": "Light Block 2",
+      "name": "光源方块 2",
       "ID": "1185",
       "Hex": "4A1"
     },
     {
       "namespace": "light_block_3",
-      "name": "Light Block 3",
+      "name": "光源方块 3",
       "ID": "1186",
       "Hex": "4A2"
     },
     {
       "namespace": "light_block_4",
-      "name": "Light Block 4",
+      "name": "光源方块 4",
       "ID": "1187",
       "Hex": "4A3"
     },
     {
       "namespace": "light_block_5",
-      "name": "Light Block 5",
+      "name": "光源方块 5",
       "ID": "1188",
       "Hex": "4A4"
     },
     {
       "namespace": "light_block_6",
-      "name": "Light Block 6",
+      "name": "光源方块 6",
       "ID": "1189",
       "Hex": "4A5"
     },
     {
       "namespace": "light_block_7",
-      "name": "Light Block 7",
+      "name": "光源方块 7",
       "ID": "1190",
       "Hex": "4A6"
     },
     {
       "namespace": "light_block_8",
-      "name": "Light Block 8",
+      "name": "光源方块 8",
       "ID": "1191",
       "Hex": "4A7"
     },
     {
       "namespace": "light_block_9",
-      "name": "Light Block 9",
+      "name": "光源方块 9",
       "ID": "1192",
       "Hex": "4A8"
     },
     {
       "namespace": "light_block_10",
-      "name": "Light Block 10",
+      "name": "光源方块 10",
       "ID": "1193",
       "Hex": "4A9"
     },
     {
       "namespace": "light_block_11",
-      "name": "Light Block 11",
+      "name": "光源方块 11",
       "ID": "1194",
       "Hex": "4AA"
     },
     {
       "namespace": "light_block_12",
-      "name": "Light Block 12",
+      "name": "光源方块 12",
       "ID": "1195",
       "Hex": "4AB"
     },
     {
       "namespace": "light_block_13",
-      "name": "Light Block 13",
+      "name": "光源方块 13",
       "ID": "1196",
       "Hex": "4AC"
     },
     {
       "namespace": "light_block_14",
-      "name": "Light Block 14",
+      "name": "光源方块 14",
       "ID": "1197",
       "Hex": "4AD"
     },
     {
       "namespace": "light_block_15",
-      "name": "Light Block 15",
+      "name": "光源方块 15",
       "ID": "1198",
       "Hex": "4AE"
     },
@@ -17546,13 +17546,13 @@
     },
     {
       "namespace": "dark_prismarine",
-      "name": "Dark Prismarine",
+      "name": "暗海晶石",
       "ID": "1202",
       "Hex": "4B2"
     },
     {
       "namespace": "prismarine_bricks",
-      "name": "Prismarine Bricks",
+      "name": "海晶石砖",
       "ID": "1203",
       "Hex": "4B3"
     },
@@ -17564,7 +17564,7 @@
     },
     {
       "namespace": "purpur_pillar",
-      "name": "Purpur Pillar",
+      "name": "紫珀柱子",
       "ID": "1206",
       "Hex": "4B6"
     },
@@ -17624,13 +17624,13 @@
     },
     {
       "namespace": "colored_torch_green",
-      "name": "Colored Torch Green",
+      "name": "绿色火把",
       "ID": "1218",
       "Hex": "4C2"
     },
     {
       "namespace": "colored_torch_purple",
-      "name": "Colored Torch Purple",
+      "name": "紫色火把",
       "ID": "1219",
       "Hex": "4C3"
     },
@@ -17726,7 +17726,7 @@
     },
     {
       "namespace": "end_stone_brick_wall",
-      "name": "End Stone Brick Wall",
+      "name": "末地石砖墙",
       "ID": "1235",
       "Hex": "4D3"
     },
@@ -17750,31 +17750,31 @@
     },
     {
       "namespace": "wet_sponge",
-      "name": "Wet Sponge",
+      "name": "湿海绵",
       "ID": "1239",
       "Hex": "4D7"
     },
     {
       "namespace": "underwater_tnt",
-      "name": "Underwater Tnt",
+      "name": "水下 TNT",
       "ID": "1240",
       "Hex": "4D8"
     },
     {
       "namespace": "material_reducer",
-      "name": "Material Reducer",
+      "name": "材料分解器",
       "ID": "1241",
       "Hex": "4D9"
     },
     {
       "namespace": "element_constructor",
-      "name": "Element Constructor",
+      "name": "元素构造器",
       "ID": "1242",
       "Hex": "4DA"
     },
     {
       "namespace": "lab_table",
-      "name": "Lab Table",
+      "name": "实验台",
       "ID": "1243",
       "Hex": "4DB"
     },
@@ -17894,7 +17894,7 @@
     },
     {
       "namespace": "mushroom_stem",
-      "name": "Mushroom Stem",
+      "name": "蘑菇柄",
       "ID": "1263",
       "Hex": "4EF"
     },
@@ -19328,19 +19328,19 @@
     },
     {
       "namespace": "icicle",
-      "name": "Icicle",
+      "name": "冰柱",
       "ID": "1502",
       "Hex": "5DE"
     },
     {
       "namespace": "ice_crystal",
-      "name": "Ice Crystal",
+      "name": "冰晶",
       "ID": "1503",
       "Hex": "5DF"
     },
     {
       "namespace": "disc_press",
-      "name": "Disc Press",
+      "name": "唱片压制机",
       "ID": "1506",
       "Hex": "5E2"
     }

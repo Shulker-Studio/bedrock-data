@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T14:28:56.017Z",
+  "generatedAt": "2026-11-29T17:53:06.898Z",
   "bedrockVersion": "1.26.60.5",
   "javaGeometryVersion": "26.3",
   "rendererVersion": "v2",
@@ -22,9 +22,11 @@
     "en_US"
   ],
   "resolveMap": "resolve-map.json",
+  "recipesFile": "recipes.json",
   "resolverScript": "resolver.js",
   "durabilityScript": "durability.js",
   "overlaysCss": "mc-overlays.css",
+  "uiScript": "mc-ui.js",
   "counts": {
     "block": 1466,
     "item": 1627,
@@ -33,15 +35,16 @@
     "effect": 38,
     "enchant": 42,
     "potionAux": 47,
-    "itemVariants": 97
+    "itemVariants": 113,
+    "recipes": 1769
   },
   "renderedIcons": {
-    "root": 1951,
-    "distinctBlock": 220,
-    "blockSharedInRoot": 881,
+    "root": 1967,
+    "distinctBlock": 221,
+    "blockSharedInRoot": 880,
     "entity": 126,
-    "reused": 2297,
-    "rendered": 0,
+    "reused": 2272,
+    "rendered": 42,
     "deduped": 0,
     "bedrockFaceHitRate": "100.00%"
   }
