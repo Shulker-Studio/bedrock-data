@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T09:54:42.165Z",
+  "generatedAt": "2026-11-29T14:28:56.017Z",
   "bedrockVersion": "1.26.60.5",
   "javaGeometryVersion": "26.3",
   "rendererVersion": "v2",
@@ -23,6 +23,7 @@
   ],
   "resolveMap": "resolve-map.json",
   "resolverScript": "resolver.js",
+  "durabilityScript": "durability.js",
   "overlaysCss": "mc-overlays.css",
   "counts": {
     "block": 1466,
@@ -39,8 +40,8 @@
     "distinctBlock": 220,
     "blockSharedInRoot": 881,
     "entity": 126,
-    "reused": 2296,
-    "rendered": 1,
+    "reused": 2297,
+    "rendered": 0,
     "deduped": 0,
     "bedrockFaceHitRate": "100.00%"
   }

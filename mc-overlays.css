@@ -1,14 +1,19 @@
 /*
- * Pure-CSS Minecraft Bedrock overlays (Enchantment Glint, Armor Trims, Banner Patterns)
+ * Pure-CSS Minecraft Bedrock overlays & vanilla UI components
+ * (Enchantment Glint, Armor Trims, Durability Bar, Stack Count, Banner Patterns, Vanilla Slots/Panels/HUD/Tooltips)
  * Published alongside `overlays/` on the `data` branch — zero JS rendering required.
  *
  * Usage:
  *   <link rel="stylesheet" href="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/mc-overlays.css" />
  *
- * 1. Enchanted item / armor with trim:
- *    <span class="mc-icon enchanted" style="--mc-icon:url('.../images_128/diamond_chestplate.png')">
- *      <img src=".../images_128/diamond_chestplate.png" alt="diamond_chestplate" />
- *      <img class="mc-trim" src=".../overlays/trims/chestplate_gold.png" alt="" />
+ * 1. Enchanted item / armor with trim + durability bar + stack count:
+ *    <span class="mc-slot">
+ *      <span class="mc-icon enchanted" style="--mc-icon:url('.../images_128/diamond_chestplate.png')">
+ *        <img src=".../images_128/diamond_chestplate.png" alt="diamond_chestplate" />
+ *        <img class="mc-trim" src=".../overlays/trims/chestplate_gold.png" alt="" />
+ *        <span class="mc-durability" style="--mc-durability-pct:61.54%;--mc-durability-color:#9EFF00"></span>
+ *        <span class="mc-count">64</span>
+ *      </span>
  *    </span>
  *
  * 2. Multi-layer Banner (optional `.enchanted` supported too):
@@ -16,6 +21,13 @@
  *      <i style="--mc-layer-color:#FED83D;--mc-layer-mask:url('.../overlays/banner/creeper.png')"></i>
  *      <i style="--mc-layer-color:#1D1D21;--mc-layer-mask:url('.../overlays/banner/border.png')"></i>
  *    </span>
+ *
+ * 3. Vanilla Panel & Tooltip:
+ *    <div class="mc-panel">...</div>
+ *    <div class="mc-tooltip">
+ *      <div class="mc-tooltip-title">钻石剑</div>
+ *      <div class="mc-tooltip-line">锋利 V</div>
+ *    </div>
  */
 
 .mc-icon {
@@ -81,6 +93,51 @@
   to   { background-position: 0% 125%; }
 }
 
+/* Pure-CSS Vanilla Durability Bar (exact 13x2 px track on 16x16 slot grid, green -> yellow -> red) */
+.mc-icon > .mc-durability {
+  position: absolute;
+  left: 12.5%;
+  bottom: 6.25%;
+  width: 81.25%;
+  height: 12.5%;
+  min-height: 2px;
+  background: #000000;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.mc-icon > .mc-durability::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 50%;
+  min-height: 1px;
+  width: var(--mc-durability-pct, 100%);
+  background: var(--mc-durability-color, #00FF00);
+}
+
+.mc-icon > .mc-durability[hidden] {
+  display: none;
+}
+
+/* Pure-CSS Vanilla Stack Count Badge (bottom-right with classic Minecraft 1px drop shadow) */
+.mc-icon > .mc-count {
+  position: absolute;
+  right: 4%;
+  bottom: 2%;
+  z-index: 5;
+  pointer-events: none;
+  font-family: "Minecraftia", "Minecraft", ui-monospace, "Cascadia Mono", "Consolas", monospace;
+  font-size: calc(var(--mc-size, 64px) * 0.28);
+  font-weight: 700;
+  line-height: 1;
+  color: #FFFFFF;
+  text-shadow: 0.08em 0.08em 0 #3F3F3F;
+  user-select: none;
+}
+
 /* Pure-CSS multi-layer Banner (authentic 1:2 aspect ratio, 20x40 pixel masks + woven cloth shading) */
 .mc-banner {
   position: relative;
@@ -129,4 +186,1148 @@
   mix-blend-mode: screen;
   opacity: 0.65;
   animation: mc-glint-a 5.5s linear infinite;
+}
+
+/* ============================================================================
+ * Vanilla Bedrock UI Components (9-slice Panels, Inventory Slots, Tooltips, HUD)
+ * ============================================================================ */
+
+/* Classic Bedrock 9-slice inventory cell (`overlays/ui/cell_image.png`, 10x10, slice 2) */
+.mc-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--mc-slot-size, 54px);
+  height: var(--mc-slot-size, 54px);
+  padding: 4px;
+  border: 3px solid transparent;
+  border-image-source: var(--mc-slot-bg, url("./overlays/ui/cell_image.png"));
+  border-image-slice: 2 fill;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+  vertical-align: middle;
+}
+
+.mc-slot > .mc-icon {
+  --mc-size: calc(var(--mc-slot-size, 54px) - 14px);
+}
+
+.mc-slot.selected::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  background: var(--mc-slot-selected-bg, url("./overlays/ui/selected_hotbar_slot.png")) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.mc-slot.empty-helmet,
+.mc-slot.empty-chestplate,
+.mc-slot.empty-leggings,
+.mc-slot.empty-boots,
+.mc-slot.empty-shield {
+  background-position: center;
+  background-size: 72% 72%;
+  background-repeat: no-repeat;
+}
+
+.mc-slot.empty-helmet::before,
+.mc-slot.empty-chestplate::before,
+.mc-slot.empty-leggings::before,
+.mc-slot.empty-boots::before,
+.mc-slot.empty-shield::before,
+.mc-slot.empty-trash::before,
+.mc-slot.empty-template::before,
+.mc-slot.empty-armor-tool::before,
+.mc-slot.empty-ingot::before,
+.mc-slot.empty-lapis::before,
+.mc-slot.empty-blaze-powder::before,
+.mc-slot.empty-bottle::before,
+.mc-slot.empty-banner::before,
+.mc-slot.empty-dye::before,
+.mc-slot.empty-pattern::before,
+.mc-slot.empty-beacon-ingot::before {
+  content: "";
+  position: absolute;
+  inset: 14%;
+  pointer-events: none;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  opacity: 0.78;
+}
+
+.mc-slot.empty-helmet::before { background-image: var(--mc-empty-helmet, url("./overlays/ui/empty_armor_slot_helmet.png")); }
+.mc-slot.empty-chestplate::before { background-image: var(--mc-empty-chestplate, url("./overlays/ui/empty_armor_slot_chestplate.png")); }
+.mc-slot.empty-leggings::before { background-image: var(--mc-empty-leggings, url("./overlays/ui/empty_armor_slot_leggings.png")); }
+.mc-slot.empty-boots::before { background-image: var(--mc-empty-boots, url("./overlays/ui/empty_armor_slot_boots.png")); }
+.mc-slot.empty-shield::before { background-image: var(--mc-empty-shield, url("./overlays/ui/empty_armor_slot_shield.png")); }
+.mc-slot.empty-trash::before { background-image: var(--mc-empty-trash, url("./overlays/ui/trash.png")); opacity: 0.92; }
+.mc-slot.empty-template::before { background-image: var(--mc-empty-template, url("./overlays/ui/empty_slot_template.png")); }
+.mc-slot.empty-armor-tool::before { background-image: var(--mc-empty-armor-tool, url("./overlays/ui/empty_slot_armor_tool.png")); }
+.mc-slot.empty-ingot::before { background-image: var(--mc-empty-ingot, url("./overlays/ui/empty_slot_ingot.png")); }
+.mc-slot.empty-lapis::before { background-image: var(--mc-empty-lapis, url("./overlays/ui/empty_slot_lapis.png")); }
+.mc-slot.empty-blaze-powder::before { background-image: var(--mc-empty-blaze, url("./overlays/ui/empty_slot_blaze_powder.png")); }
+.mc-slot.empty-bottle::before { background-image: var(--mc-empty-bottle, url("./overlays/ui/empty_slot_bottle.png")); }
+.mc-slot.empty-banner::before { background-image: var(--mc-empty-banner, url("./overlays/ui/empty_slot_banner.png")); }
+.mc-slot.empty-dye::before { background-image: var(--mc-empty-dye, url("./overlays/ui/empty_slot_dye.png")); }
+.mc-slot.empty-pattern::before { background-image: var(--mc-empty-pattern, url("./overlays/ui/empty_slot_pattern.png")); }
+.mc-slot.empty-beacon-ingot::before { background-image: var(--mc-empty-beacon-ingot, url("./overlays/ui/empty_slot_beacon_ingot.png")); }
+
+/* Classic Bedrock 9-slice dialog/container panel (`overlays/ui/dialog_background_opaque.png`, 16x16, slice 4) */
+.mc-panel {
+  box-sizing: border-box;
+  border: 12px solid transparent;
+  border-image-source: var(--mc-panel-bg, url("./overlays/ui/dialog_background_opaque.png"));
+  border-image-slice: 4 fill;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+  color: #3F3F3F;
+}
+
+/* Authentic Minecraft Tooltip (dark translucent purple-black box with classic purple gradient inner border) */
+.mc-tooltip {
+  display: inline-block;
+  padding: 6px 10px;
+  background: rgba(16, 0, 16, 0.94);
+  border: 2px solid #28007F;
+  border-image: linear-gradient(180deg, #5000FF 0%, #28007F 100%) 1;
+  box-shadow: 0 0 0 2px rgba(16, 0, 16, 0.94), 0 4px 12px rgba(0, 0, 0, 0.55);
+  color: #FFFFFF;
+  font-size: 13px;
+  line-height: 1.45;
+  text-shadow: 2px 2px 0 #3F3F3F;
+}
+
+.mc-tooltip-title { font-weight: 700; color: #FFFFFF; }
+.mc-tooltip-rare { color: #55FFFF; }
+.mc-tooltip-epic { color: #FF55FF; }
+.mc-tooltip-uncommon { color: #FFFF55; }
+.mc-tooltip-muted { color: #AAAAAA; text-shadow: 2px 2px 0 #2A2A2A; }
+
+/* Vanilla HUD Bars (Hearts, Hunger, Armor, Bubbles, Experience Bar, Status Effects) */
+.mc-hud-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  image-rendering: pixelated;
+}
+
+.mc-hud-pip {
+  position: relative;
+  display: inline-block;
+  width: var(--mc-hud-size, 18px);
+  height: var(--mc-hud-size, 18px);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.mc-hud-pip > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  display: block;
+}
+
+.mc-xp-bar {
+  position: relative;
+  display: inline-block;
+  width: var(--mc-xp-width, 260px);
+  height: var(--mc-xp-height, 10px);
+  background: var(--mc-xp-empty, url("./overlays/ui/experience_bar_empty.png")) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.mc-xp-bar > i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--mc-xp-pct, 50%);
+  background: var(--mc-xp-full, url("./overlays/ui/experience_bar_full.png")) 0 0 / var(--mc-xp-width, 260px) 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.mc-effect-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--mc-effect-size, 36px);
+  height: var(--mc-effect-size, 36px);
+  background: var(--mc-effect-bg, url("./overlays/ui/effect_background.png")) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.mc-effect-badge.ambient {
+  background-image: var(--mc-effect-ambient-bg, url("./overlays/ui/effect_background_ambient.png"));
+}
+
+.mc-effect-badge > img {
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+}
+
+/* ============================================================================
+ * Vanilla Container & Workstation Screen Layouts
+ * (Survival / Creative Inventory, Chest / Double Chest / Ender Chest,
+ *  Crafting Table, Furnace, Anvil, Brewing Stand, Enchanting, Smithing,
+ *  Stonecutter, Grindstone, Loom, Cartography Table, Beacon)
+ * ============================================================================ */
+
+.mc-gui {
+  --mc-slot-size: 38px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  user-select: none;
+  image-rendering: pixelated;
+}
+
+.mc-gui .mc-panel {
+  border-width: 10px;
+  padding: 6px 8px 8px;
+}
+
+.mc-gui-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #3F3F3F;
+  margin-bottom: 6px;
+  line-height: 1.2;
+}
+
+.mc-gui-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #4A4A4A;
+  margin: 8px 0 4px;
+}
+
+.mc-gui-close {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  background: var(--mc-close-btn, url("./overlays/ui/close_button.png")) center / contain no-repeat;
+  image-rendering: pixelated;
+  opacity: 0.85;
+}
+
+.mc-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--mc-cols, 9), var(--mc-slot-size, 38px));
+  gap: 0;
+  width: fit-content;
+}
+
+.mc-gui .mc-slot {
+  padding: 2px;
+  border-width: 2px;
+}
+
+.mc-gui .mc-slot > .mc-icon {
+  --mc-size: calc(var(--mc-slot-size, 38px) - 8px);
+}
+
+.mc-gui .mc-slot.mc-slot-lg {
+  width: calc(var(--mc-slot-size, 38px) + 10px);
+  height: calc(var(--mc-slot-size, 38px) + 10px);
+}
+
+.mc-gui .mc-slot.mc-slot-lg > .mc-icon {
+  --mc-size: calc(var(--mc-slot-size, 38px) - 2px);
+}
+
+.mc-inv-hotbar {
+  margin-top: 7px;
+}
+
+/* Exact 9-column Bedrock survival inventory top section (1 armor + 3 player + 1 offhand + 2 craft + 1 arrow + 1 output = 9 cols) */
+.mc-inv-top-grid {
+  display: grid;
+  grid-template-columns: repeat(9, var(--mc-slot-size, 38px));
+  grid-template-rows: repeat(4, var(--mc-slot-size, 38px));
+  gap: 0;
+  margin-bottom: 10px;
+}
+
+.mc-inv-top-grid > .mc-inv-armor {
+  grid-column: 1;
+  grid-row: 1 / 5;
+  display: flex;
+  flex-direction: column;
+}
+
+.mc-inv-top-grid > .mc-inv-player {
+  grid-column: 2 / 5;
+  grid-row: 1 / 5;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.mc-inv-top-grid > .mc-inv-offhand {
+  grid-column: 5;
+  grid-row: 4;
+}
+
+.mc-inv-top-grid > .mc-inv-craft-label {
+  grid-column: 6 / 8;
+  grid-row: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4A4A4A;
+  line-height: 1;
+}
+
+.mc-inv-top-grid > .mc-inv-craft-grid {
+  grid-column: 6 / 8;
+  grid-row: 2 / 4;
+  align-self: start;
+  transform: translateY(-16px);
+}
+
+.mc-inv-top-grid > .mc-inv-craft-arrow {
+  grid-column: 8;
+  grid-row: 2 / 4;
+  align-self: center;
+  justify-self: center;
+  transform: translateY(-16px);
+}
+
+.mc-inv-top-grid > .mc-inv-craft-out {
+  grid-column: 9;
+  grid-row: 2 / 4;
+  align-self: center;
+  justify-self: center;
+  transform: translateY(-16px);
+}
+
+/* Creative mode top tabs & scrollbar */
+.mc-creative-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 0 2px;
+  margin-bottom: -6px;
+  position: relative;
+  z-index: 3;
+}
+
+.mc-tab {
+  width: 46px;
+  height: 38px;
+  padding: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 6px solid transparent;
+  border-image-source: var(--mc-tab-back, url("./overlays/ui/tab_top_back.png"));
+  border-image-slice: 4 fill;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+
+.mc-tab.active {
+  height: 44px;
+  border-image-source: var(--mc-tab-front, url("./overlays/ui/tab_top_front.png"));
+}
+
+.mc-tab > img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+/* Bedrock PC dual-pane split wrapper (Left Creative/Recipe Book + Right Inventory with dark top mode bar) */
+.mc-bedrock-split {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.mc-bedrock-split > .mc-gui {
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.mc-bedrock-split > .mc-gui > .mc-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.mc-catalog-viewport {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-bottom: 1px solid #373737;
+}
+
+.mc-catalog-viewport > .mc-grid {
+  align-content: start;
+}
+
+.mc-mode-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-end;
+  background: #585858;
+  border: 2px solid #1E1E1E;
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  padding: 4px 8px 6px 10px;
+  margin-bottom: -4px;
+  position: relative;
+  z-index: 2;
+  color: #FFFFFF;
+}
+
+.mc-mode-btn {
+  width: 44px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #D6D6D6;
+  border: 2px solid #FFFFFF;
+  border-right-color: #555555;
+  border-bottom-color: #555555;
+  box-shadow: 0 0 0 1px #1E1E1E;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+
+.mc-mode-btn.active {
+  background: #8B8B8B;
+  border-color: #4A4A4A;
+  border-right-color: #C6C6C6;
+  border-bottom-color: #C6C6C6;
+}
+
+.mc-mode-btn > img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.mc-mode-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 700;
+  text-shadow: 1px 1px 0 #1E1E1E;
+}
+
+.mc-slot-group-plus {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+  background: var(--mc-group-plus, url("./overlays/ui/group_plus.png")) center / contain no-repeat;
+  image-rendering: pixelated;
+  z-index: 4;
+}
+
+/* Bedrock full-width Creative top row (tabs left + mode bar right) & protruding bottom hotbar dock */
+.mc-creative-toprow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mc-creative-toprow .mc-creative-tabs {
+  margin-bottom: -6px;
+}
+
+.mc-creative-toprow .mc-mode-bar {
+  margin-bottom: -4px;
+}
+
+.mc-hotbar-dock {
+  align-self: center;
+  margin-top: -8px;
+  position: relative;
+  z-index: 2;
+}
+
+.mc-hotbar-dock .mc-panel {
+  border-top-width: 4px;
+  padding: 4px 6px 6px;
+}
+
+.mc-slot.mc-slot-highlight {
+  box-shadow: inset 0 0 0 2px #58D854, 0 0 0 1px #FFFFFF;
+  background: rgba(88, 216, 84, 0.35);
+}
+
+.mc-scrollbar {
+  position: relative;
+  width: 14px;
+  align-self: stretch;
+  margin-left: 4px;
+  background: var(--mc-scroll-rail, url("./overlays/ui/scroll_rail.png")) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.mc-scrollbar::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: var(--mc-scroll-top, 12%);
+  height: var(--mc-scroll-thumb, 28%);
+  background: var(--mc-scroll-handle, url("./overlays/ui/scroll_handle.png")) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+/* Character / Armor preview dark recessed box */
+.mc-player-box {
+  width: 96px;
+  height: 152px;
+  background: #000000;
+  border: 2px solid #373737;
+  border-right-color: #FFFFFF;
+  border-bottom-color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.mc-player-box > img {
+  max-width: 86%;
+  max-height: 88%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+/* Workstation progress arrow (`arrow_inactive.png` + `arrow_active.png` + optional `.blocked` `crossout.png`) */
+.mc-progress-arrow {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 30px;
+  flex-shrink: 0;
+  background: var(--mc-arrow-inactive, url("./overlays/ui/arrow_inactive.png")) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.mc-progress-arrow > i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--mc-progress, 0%);
+  background: var(--mc-arrow-active, url("./overlays/ui/arrow_active.png")) 0 0 / 44px 30px no-repeat;
+  image-rendering: pixelated;
+}
+
+.mc-progress-arrow.blocked::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 30px;
+  height: 30px;
+  background: var(--mc-crossout, url("./overlays/ui/crossout.png")) center / contain no-repeat;
+  image-rendering: pixelated;
+}
+
+/* Furnace flame gauge (`furnace_flame_empty.png` + rising `furnace_flame_full.png`) */
+.mc-furnace-flame {
+  position: relative;
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  background: var(--mc-flame-empty, url("./overlays/ui/furnace_flame_empty.png")) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.mc-furnace-flame > i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--mc-burn, 75%);
+  background: var(--mc-flame-full, url("./overlays/ui/furnace_flame_full.png")) left bottom / 26px 26px no-repeat;
+  image-rendering: pixelated;
+}
+
+/* Anvil / Smithing plus & dark rename input box */
+.mc-ui-plus {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  background: var(--mc-plus-img, url("./overlays/ui/anvil_plus.png")) center / contain no-repeat;
+  image-rendering: pixelated;
+}
+
+.mc-anvil-input {
+  height: 28px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  background: #555555;
+  border: 2px solid #2A2A2A;
+  border-right-color: #B8B8B8;
+  border-bottom-color: #B8B8B8;
+  color: #FFFFFF;
+  font-size: 12px;
+  text-shadow: 1px 1px 0 #2A2A2A;
+}
+
+/* Enchanting Table option rows */
+.mc-enchant-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 10px;
+  background: var(--mc-enchant-active, url("./overlays/ui/enchant_btn_active.png")) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  color: #3B3226;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.mc-enchant-btn.locked {
+  background-image: var(--mc-enchant-dark, url("./overlays/ui/enchant_btn_dark.png"));
+  color: #5C5242;
+}
+
+.mc-enchant-lvl {
+  font-weight: 800;
+  color: #80FF20;
+  text-shadow: 1px 1px 0 #1A3A00;
+}
+
+.mc-enchant-btn.locked .mc-enchant-lvl {
+  color: #5E7D32;
+  text-shadow: 1px 1px 0 #1C2610;
+}
+
+/* Full 9-slot-wide Bedrock Brewing Stand stage (342px wide, aligned to in-game Bedrock layout) */
+.mc-brewing-stage {
+  position: relative;
+  width: 342px;
+  height: 152px;
+  --mc-slot-size: 38px;
+}
+
+.mc-brewing-stage > * {
+  position: absolute !important;
+}
+
+/* Full-height charcoal recipe well (Loom patterns, Stonecutter recipes, Furnace split smelting list) */
+.mc-charcoal-well {
+  flex: 1;
+  background: #646464;
+  border: 2px solid #373737;
+  border-right-color: #FFFFFF;
+  border-bottom-color: #FFFFFF;
+  padding: 2px;
+  box-sizing: border-box;
+}
+
+/* Recessed selector well (Stonecutter recipes, Loom pattern list, Beacon power boxes) */
+.mc-recipe-well {
+  display: inline-flex;
+  align-items: stretch;
+  background: #8B8B8B;
+  border: 2px solid #373737;
+  border-right-color: #FFFFFF;
+  border-bottom-color: #FFFFFF;
+  padding: 2px;
+}
+
+.mc-recipe-tile {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #C6C6C6;
+  border: 2px solid #FFFFFF;
+  border-right-color: #555555;
+  border-bottom-color: #555555;
+  box-sizing: border-box;
+  image-rendering: pixelated;
+}
+
+.mc-recipe-tile.active {
+  background: #9E9E9E;
+  border-color: #555555;
+  border-right-color: #FFFFFF;
+  border-bottom-color: #FFFFFF;
+}
+
+.mc-recipe-tile > img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.mc-beacon-panel-dark {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 394px;
+  background: #232323;
+  border: 2px solid #000000;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #4A4A4A;
+  padding: 12px 14px 14px;
+  color: #FFFFFF;
+  box-sizing: border-box;
+}
+
+.mc-beacon-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.mc-beacon-col:first-child {
+  border-right: 2px solid #4A4A4A;
+  padding-right: 14px;
+}
+
+.mc-beacon-col:last-child {
+  padding-left: 14px;
+}
+
+.mc-beacon-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #FFFFFF;
+  margin-bottom: 4px;
+}
+
+.mc-beacon-row {
+  display: grid;
+  grid-template-columns: 42px 84px;
+  align-items: center;
+  gap: 10px;
+}
+
+.mc-beacon-row-btns {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.mc-beacon-pyramid {
+  width: 38px;
+  height: 32px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  justify-self: center;
+}
+
+/* Bedrock right-edge vertical ? / x tab (used on Cartography Table) */
+.mc-side-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  background: #585858;
+  border: 2px solid #000000;
+  border-left: none;
+  border-radius: 0 5px 5px 0;
+  box-shadow: inset 0 2px 0 #707070, inset -2px -2px 0 #3E3E3E;
+  padding: 12px 10px;
+  margin-left: -4px;
+  align-self: flex-start;
+  color: #FFFFFF;
+}
+
+/* Bedrock Loom dark charcoal banner pattern tile */
+.mc-loom-tile {
+  width: 34px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #5C5C5C;
+  border: 2px solid #8A8A8A;
+  border-right-color: #363636;
+  border-bottom-color: #363636;
+  box-sizing: border-box;
+  image-rendering: pixelated;
+}
+
+.mc-loom-tile.active {
+  border-color: #FFFFFF;
+  background: #6E6E6E;
+}
+
+.mc-loom-preview {
+  width: 44px;
+  height: 84px;
+  background: #4B4B4B;
+  border: 2px solid #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Brewing Stand progress widgets */
+.mc-brew-fuel-bar {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 12px;
+  background: var(--mc-brew-fuel-empty, url("./overlays/ui/brewing_fuel_bar_empty.png")) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.mc-brew-fuel-bar > i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--mc-fuel, 80%);
+  background: var(--mc-brew-fuel-full, url("./overlays/ui/brewing_fuel_bar_full.png")) 0 0 / 48px 12px no-repeat;
+  image-rendering: pixelated;
+}
+
+.mc-brew-arrow {
+  position: relative;
+  display: inline-block;
+  width: 18px;
+  height: 56px;
+  background: var(--mc-brew-arrow-empty, url("./overlays/ui/brewing_arrow_empty.png")) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.mc-brew-arrow > i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--mc-progress, 60%);
+  background: var(--mc-brew-arrow-full, url("./overlays/ui/brewing_arrow_full.png")) left top / 18px 56px no-repeat;
+  image-rendering: pixelated;
+}
+
+.mc-brew-bubbles {
+  position: relative;
+  display: inline-block;
+  width: 24px;
+  height: 60px;
+  background: var(--mc-brew-bubbles-empty, url("./overlays/ui/brewing_bubbles_empty.png")) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.mc-brew-bubbles > i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--mc-bubbles, 65%);
+  background: var(--mc-brew-bubbles-full, url("./overlays/ui/brewing_bubbles_full.png")) left bottom / 24px 60px no-repeat;
+  image-rendering: pixelated;
+}
+
+/* Beacon power buttons */
+.mc-beacon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: var(--mc-beacon-btn, url("./overlays/ui/beacon_btn.png")) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.mc-beacon-btn.locked {
+  background-image: var(--mc-beacon-btn-locked, url("./overlays/ui/beacon_btn_locked.png"));
+  opacity: 0.85;
+}
+
+.mc-beacon-btn > img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+/* Single top-right dark close tab (Bedrock Stonecutter / dual-pane workstations) */
+.mc-close-tab-top {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 42px;
+  height: 34px;
+  margin-bottom: -2px;
+  background: #555555;
+  border: 2px solid #000000;
+  border-bottom: none;
+  border-radius: 5px 5px 0 0;
+  box-shadow: inset 2px 2px 0 #707070, inset -2px 0 0 #3E3E3E;
+  position: relative;
+  z-index: 2;
+}
+
+/* Bedrock Stonecutter left charcoal recipe grid */
+.mc-stone-well {
+  flex: 1;
+  width: 254px;
+  min-height: 266px;
+  background: #646464;
+  border: 2px solid #373737;
+  border-right-color: #FFFFFF;
+  border-bottom-color: #FFFFFF;
+  padding: 2px;
+  display: grid;
+  grid-template-columns: repeat(7, 34px);
+  grid-auto-rows: 34px;
+  gap: 1px;
+  align-content: start;
+  box-sizing: border-box;
+}
+
+.mc-stone-tile {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  background: #8B8B8B;
+  box-shadow: inset 2px 2px 0 #BDBDBD, inset -2px -2px 0 #555555;
+  border: 1px solid #3A3A3A;
+  cursor: pointer;
+}
+
+.mc-stone-tile.active {
+  background: #9B9B9B;
+  box-shadow: inset 2px 2px 0 #FFFFFF, inset -2px -2px 0 #D8D8D8;
+  border-color: #FFFFFF;
+}
+
+.mc-stone-tile > img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.mc-stone-tile > .mc-count {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: #FFFFFF;
+  text-shadow: 1.5px 1.5px 0 #3F3F3F;
+  pointer-events: none;
+}
+
+/* ============================================================================
+ * Bedrock Book & Quill / Written Book / Sign Screen
+ * ========================================================================== */
+.mc-book-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  font-family: "Minecraft", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  user-select: none;
+}
+
+.mc-book-spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 12px 1fr;
+  width: 560px;
+  max-width: 100%;
+  min-height: 360px;
+  padding: 10px 12px 12px;
+  background: #7A4B2A;
+  border: 2px solid #2A1609;
+  border-radius: 6px;
+  box-shadow: inset 2px 2px 0 #946038, inset -2px -2px 0 #523018, 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.mc-book-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 24px 20px;
+  background: #FDF8EC;
+  color: #3A2A1A;
+  min-height: 336px;
+}
+
+.mc-book-page.left {
+  padding-left: 34px;
+  background:
+    var(--mc-book-edge-left, url("./overlays/ui/book_edge_left.png")) left top / 46px 100% no-repeat,
+    #FDF8EC;
+  border-bottom: 4px solid #E2D4AF;
+  box-shadow: inset -8px 0 10px -6px rgba(90, 62, 34, 0.28);
+  image-rendering: pixelated;
+}
+
+.mc-book-page.right {
+  padding-right: 34px;
+  background:
+    var(--mc-book-edge-right, url("./overlays/ui/book_edge_right.png")) right top / 46px 100% no-repeat,
+    #FDF8EC;
+  border-bottom: 4px solid #E2D4AF;
+  box-shadow: inset 8px 0 10px -6px rgba(90, 62, 34, 0.28);
+  image-rendering: pixelated;
+}
+
+.mc-book-spine {
+  background: linear-gradient(90deg, #B59D73 0%, #826946 38%, #6B5334 50%, #9F875E 75%, #D9C89E 100%);
+  border-top: 2px solid #59351C;
+  border-bottom: 2px solid #59351C;
+}
+
+.mc-book-page-num {
+  text-align: center;
+  font-size: 13px;
+  color: #B49A74;
+  letter-spacing: 0.14em;
+  margin-bottom: 14px;
+}
+
+.mc-book-body {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #2B2014;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.mc-book-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 14px;
+  height: 14px;
+  background: var(--mc-close-icon, url("./overlays/ui/close_button.png")) center / contain no-repeat;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+
+.mc-book-edit-icon {
+  display: block;
+  margin: auto auto 0;
+  width: 28px;
+  height: 24px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  opacity: 0.92;
+}
+
+.mc-book-turn {
+  position: absolute;
+  bottom: 4px;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+
+.mc-book-turn.left { left: 4px; }
+.mc-book-turn.right { right: 4px; }
+
+/* Closed brown leather Sign Book cover (official 9-slice `overlays/ui/book_cover.png`) */
+.mc-book-cover {
+  position: relative;
+  box-sizing: border-box;
+  width: 300px;
+  min-height: 356px;
+  padding: 20px 18px 18px 16px;
+  border: 22px solid transparent;
+  border-left-width: 28px;
+  border-image-source: var(--mc-book-cover, url("./overlays/ui/book_cover.png"));
+  border-image-slice: 8 8 8 11 fill;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.45));
+  color: #FFFFFF;
+}
+
+.mc-book-btn-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.mc-book-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 170px;
+  height: 34px;
+  padding: 0 18px;
+  background: #C6C6C6;
+  color: #3F3F3F;
+  font-size: 14px;
+  font-weight: 600;
+  border: 2px solid #000000;
+  box-shadow: inset 2px 2px 0 #FFFFFF, inset -2px -2px 0 #707070;
+  cursor: pointer;
+}
+
+.mc-book-btn:hover:not(.disabled) {
+  background: #D8D8D8;
+}
+
+.mc-book-btn.disabled {
+  background: #757575;
+  color: #464646;
+  box-shadow: inset 2px 2px 0 #8E8E8E, inset -2px -2px 0 #565656;
+  cursor: not-allowed;
 }
