@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T18:17:54.645Z",
+  "generatedAt": "2026-11-29T09:54:42.165Z",
   "bedrockVersion": "1.26.60.5",
   "javaGeometryVersion": "26.3",
   "rendererVersion": "v2",
@@ -39,8 +39,8 @@
     "distinctBlock": 220,
     "blockSharedInRoot": 881,
     "entity": 126,
-    "reused": 2197,
-    "rendered": 100,
+    "reused": 2296,
+    "rendered": 1,
     "deduped": 0,
     "bedrockFaceHitRate": "100.00%"
   }
