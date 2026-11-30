@@ -572,4 +572,230 @@ export class BedrockEntityLoader {
             source: "bedrock-geo-3d",
         };
     }
+
+    public loadBabyEntity(rawId: string): LoadedBedrockEntity | null {
+        const id = stripMcPrefix(rawId);
+        const ce = this.clientEntities.get(id);
+        if (!ce) return null;
+
+        let babyGeoId: string | null = ce.geometry.baby || null;
+        if (!babyGeoId) {
+            for (const [k, v] of Object.entries(ce.geometry)) {
+                if ((/baby/i.test(k) || /baby/i.test(v)) && !/armor|saddle|decor/i.test(k)) {
+                    babyGeoId = v;
+                    break;
+                }
+            }
+        }
+        if (!babyGeoId) return null;
+
+        const geo = this.resolveGeoWithInheritance(babyGeoId);
+        if (!geo || geo.bones.length === 0) return null;
+
+        const preferredBabyKeys = [
+            "baby",
+            "baby_default",
+            "baby_pale_default",
+            "baby_lucy",
+            "baby_tabby",
+            "baby_base_brown",
+            "baby_brown",
+            "baby_creamy",
+            "baby_red",
+            "baby_wild",
+            "baby_base",
+            "baby_donkey",
+            "baby_mule",
+            "baby_skeleton",
+            "baby_zombie",
+        ];
+        const babyTexRel =
+            this.pickFromRecord(
+                ce.textures,
+                preferredBabyKeys,
+                (k, v) =>
+                    (/baby/i.test(k) || /baby/i.test(v)) &&
+                    !/armor|collar|markings|decor|tame|angry|sleep|eye|glow|cold|warm|snow|suffocated|desert|jungle|savanna|swamp|taiga|plains/i.test(
+                        k
+                    )
+            ) ??
+            this.pickFromRecord(ce.textures, PREFERRED_TEX_KEYS[id]);
+        if (!babyTexRel) return null;
+
+        const resolvedTex = this.bedrock.resolveTextureFile(babyTexRel, babyTexRel.includes("sheep"));
+        if (!resolvedTex) return null;
+        const texture: ResolvedBedrockTexture = {
+            relPath: babyTexRel,
+            filePath: resolvedTex.filePath,
+            format: resolvedTex.format,
+        };
+
+        let textureWidth = geo.textureWidth;
+        let textureHeight = geo.textureHeight;
+        if (!geo.explicitTextureSize) {
+            const actualDims = readTexturePixelDimensions(texture.filePath, texture.format);
+            if (actualDims && actualDims.width > 0 && actualDims.height > 0) {
+                textureWidth = actualDims.width;
+                textureHeight = actualDims.height;
+            }
+        }
+
+        const bones: EntityBoneSpec[] = convertGeoBonesToEntitySpec(geo, {
+            hiddenBones: HIDDEN_BONES_BY_ENTITY[id],
+        });
+        if (bones.reduce((acc, b) => acc + b.cubes.length, 0) === 0) return null;
+
+        let overlayTexture: ResolvedBedrockTexture | undefined;
+        const babyOverlayRel = ce.textures.baby_plains;
+        if (babyOverlayRel) {
+            const resolvedOv = this.bedrock.resolveTextureFile(babyOverlayRel, false);
+            if (resolvedOv) {
+                overlayTexture = {
+                    relPath: babyOverlayRel,
+                    filePath: resolvedOv.filePath,
+                    format: resolvedOv.format,
+                };
+            }
+        }
+
+        return {
+            entityId: `${id}__baby`,
+            kind: "entity3d",
+            texture,
+            overlayTexture,
+            textureWidth,
+            textureHeight,
+            bones,
+            cameraRotation: [22, 215, 0],
+            baseTintColor: ENTITY_BASE_TINT_COLORS[id],
+            source: "bedrock-entity-baby-geo",
+        };
+    }
+
+    public listEntityVisualVariants(
+        rawId: string,
+        adultDefaultTexRel?: string
+    ): Array<{ key: string; label: string; texturePath: string }> {
+        const id = stripMcPrefix(rawId);
+        const ce = this.clientEntities.get(id);
+        if (!ce) return [];
+
+        const defaultNorm = adultDefaultTexRel
+            ? adultDefaultTexRel.replace(/\\/g, "/").replace(/\.(png|tga)$/i, "").toLowerCase()
+            : "";
+
+        const out: Array<{ key: string; label: string; texturePath: string }> = [];
+        const seenPaths = new Set<string>();
+        if (defaultNorm) seenPaths.add(defaultNorm);
+
+        for (const [k, rawPath] of Object.entries(ce.textures)) {
+            if (!rawPath || typeof rawPath !== "string") continue;
+            const kl = k.toLowerCase();
+            const vl = rawPath.toLowerCase();
+            if (
+                /baby|armor|collar|saddle|markings|decor|eye|glow|overlay|sheared|sleep|base\d|level_|prof_|^default$/.test(
+                    kl
+                ) ||
+                /_baby(?:$|_)|baby_/i.test(vl)
+            ) {
+                continue;
+            }
+            // Skip villager profession/biome layers on `villager_v2` (they composite differently)
+            if ((id === "villager_v2" || id === "zombie_villager_v2") && /villager/.test(kl)) continue;
+
+            const norm = rawPath.replace(/\\/g, "/").replace(/\.(png|tga)$/i, "");
+            const normLower = norm.toLowerCase();
+            if (seenPaths.has(normLower)) continue;
+            seenPaths.add(normLower);
+
+            const resolved = this.bedrock.resolveTextureFile(norm, norm.includes("sheep"));
+            if (!resolved) continue;
+
+            out.push({
+                key: k,
+                label: formatEntityVariantLabel(k),
+                texturePath: norm,
+            });
+            if (out.length >= 12) break;
+        }
+        return out;
+    }
+}
+
+const ENTITY_VARIANT_ZH: Record<string, string> = {
+    angry: "愤怒",
+    nectar: "采蜜",
+    angry_nectar: "愤怒采蜜",
+    warm: "暖带",
+    cold: "寒带",
+    temperate: "温带",
+    arctic: "北极雪狐",
+    snow: "雪地",
+    snowy: "雪地",
+    red: "红色",
+    brown: "棕色",
+    white: "白色",
+    black: "黑色",
+    gray: "灰色",
+    creamy: "奶油色",
+    chestnut: "栗色",
+    darkbrown: "深棕",
+    blue: "蓝色",
+    cyan: "青色",
+    gold: "金色",
+    wild: "野生",
+    lucy: "露西粉",
+    tabby: "虎斑",
+    tuxedo: "奶牛猫",
+    siamese: "暹罗",
+    british: "英短",
+    calico: "三花",
+    persian: "波斯",
+    ragdoll: "布偶",
+    jellie: "Jellie",
+    all_black: "黑猫",
+    shooting: "发射",
+    suffocated: "受冻",
+    screaming: "尖叫",
+    charged: "闪电充能",
+    invulnerable: "无敌护盾",
+    pale: "苍白",
+    ashen: "灰白",
+    rusty: "锈棕",
+    spotted: "斑点",
+    striped: "条纹",
+    woods: "森林",
+    lazy: "懒惰",
+    worried: "发愁",
+    playful: "顽皮",
+    weak: "虚弱",
+    aggressive: "好斗",
+    splotched: "斑点",
+    salt: "胡椒盐",
+    toast: "Toast",
+    green: "绿色",
+    silver: "银色",
+    yellow_blue: "黄蓝",
+    tame: "驯服",
+    dry: "干燥",
+    wet: "湿润",
+    desert: "沙漠",
+    jungle: "丛林",
+    plains: "平原",
+    savanna: "热带草原",
+    swamp: "沼泽",
+    taiga: "针叶林",
+    desert_zombie: "沙漠",
+    jungle_zombie: "丛林",
+    plains_zombie: "平原",
+    savanna_zombie: "热带草原",
+    swamp_zombie: "沼泽",
+    taiga_zombie: "针叶林",
+};
+
+function formatEntityVariantLabel(key: string): string {
+    const clean = key.toLowerCase().replace(/^base_/, "").replace(/_default$/, "");
+    if (ENTITY_VARIANT_ZH[clean]) return ENTITY_VARIANT_ZH[clean];
+    const parts = clean.split("_").map((p) => ENTITY_VARIANT_ZH[p] || p);
+    return parts.join("·");
 }

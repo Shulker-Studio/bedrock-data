@@ -6,6 +6,7 @@ import type { ResolveMapDocument } from "../packages/schema/index.ts";
 import {
   type ParsedBedrockGeo,
   analyzeLayeredPacks,
+  binaryToTextureSource,
   buildMemoryPackFromFiles,
   parseBedrockGeoJson,
   readImageDimensionsFromBytes,
@@ -247,5 +248,191 @@ describe("pack-parser browser & layered Add-On analysis", () => {
       width: 32,
       height: 16,
     });
+  });
+
+  it("classifies unmapped vanilla state/part textures as texture/state instead of custom Add-On blocks", () => {
+    const vanillaPack = buildMemoryPackFromFiles({
+      "Faithful64x/manifest.json": new TextEncoder().encode(
+        JSON.stringify({ header: { name: "Faithful 64x", version: [15, 1, 0] }, modules: [{ type: "resources" }] })
+      ),
+      "Faithful64x/textures/blocks/bee_nest_front.png": makeFakePngBytes(64, 64),
+      "Faithful64x/textures/blocks/bee_nest_front_honey.png": makeFakePngBytes(64, 64),
+      "Faithful64x/textures/blocks/barrel_top.png": makeFakePngBytes(64, 64),
+      "Faithful64x/textures/blocks/barrel_top_open.png": makeFakePngBytes(64, 64),
+      "Faithful64x/textures/blocks/beetroots_stage_0.png": makeFakePngBytes(64, 64),
+      "Faithful64x/textures/blocks/beetroots_stage_1.png": makeFakePngBytes(64, 64),
+      "Faithful64x/textures/blocks/beetroots_stage_3.png": makeFakePngBytes(64, 64),
+      "Faithful64x/textures/blocks/bell_bottom.png": makeFakePngBytes(64, 64),
+      "Faithful64x/textures/items/bow_pulling_0.png": makeFakePngBytes(64, 64),
+    });
+
+    const mockResolveMap: ResolveMapDocument = {
+      version: "1.26.60.5",
+      generatedAt: "2026-11-30T00:00:00.000Z",
+      sizes: [128],
+      imageDirs: { "128": "icons/128" },
+      icons: ["bee_nest", "barrel", "beetroot", "bell", "bow"],
+      blocks: ["beetroot", "bell"],
+      entities: [],
+      aliases: {},
+      aux: {},
+      potions: [],
+      textures: {
+        bee_nest: {
+          front: "textures/blocks/bee_nest_front",
+        },
+        barrel: {
+          up: "textures/blocks/barrel_top",
+        },
+        beetroot: {
+          item: "textures/items/beetroot",
+          block: "textures/blocks/beetroots_stage_0",
+        },
+        bell: "textures/items/villagebell",
+      },
+    };
+
+    const result = analyzeLayeredPacks(
+      [{ id: "f", name: "Faithful 64x", vfs: vanillaPack.vfs, manifest: vanillaPack.manifest }],
+      {
+        resolveMap: mockResolveMap,
+        names: {
+          bee_nest: "蜂巢",
+          barrel: "木桶",
+          beetroot: "甜菜根",
+          bell: "钟",
+          bow: "弓",
+        },
+      }
+    );
+
+    assert.equal(result.counts.custom, 0);
+    assert.equal(result.counts.override, 5);
+    assert.equal(result.counts.state, 0);
+    assert.equal(result.counts.texture, 0);
+    assert.equal(result.counts.variantCount, 6);
+
+    const beeNest = result.entries.find((e) => e.kind === "block" && e.id === "bee_nest");
+    assert.ok(beeNest);
+    assert.equal(beeNest.status, "override");
+    const honeyVar = beeNest.variants?.find((v) => v.id === "bee_nest_front_honey");
+    assert.ok(honeyVar?.blockFaces?.north);
+    assert.equal(honeyVar.stateTargetTexPath, "textures/blocks/bee_nest_front");
+
+    const barrel = result.entries.find((e) => e.kind === "block" && e.id === "barrel");
+    assert.ok(barrel);
+    const barrelOpenVar = barrel.variants?.find((v) => v.id === "barrel_top_open");
+    assert.ok(barrelOpenVar?.blockFaces?.up);
+    assert.equal(barrelOpenVar.stateTargetTexPath, "textures/blocks/barrel_top");
+
+    const beetroot = result.entries.find((e) => e.kind === "block" && e.id === "beetroot");
+    assert.ok(beetroot);
+    assert.equal(beetroot.status, "override");
+    assert.ok(beetroot.blockFaces?.up);
+    const beetrootStage3 = beetroot.variants?.find((v) => v.id === "beetroots_stage_3");
+    assert.ok(beetrootStage3?.blockFaces?.up);
+    assert.equal(beetrootStage3.stateTargetTexPath, "textures/blocks/beetroots_stage_0");
+
+    const bell = result.entries.find((e) => e.kind === "block" && e.id === "bell");
+    assert.ok(bell);
+    const bellBottom = bell.variants?.find((v) => v.id === "bell_bottom");
+    assert.ok(bellBottom);
+    assert.equal(bellBottom.blockFaces, undefined);
+
+    const bow = result.entries.find((e) => e.kind === "item" && e.id === "bow");
+    assert.ok(bow);
+    const bowPulling0 = bow.variants?.find((v) => v.id === "bow_pulling_0");
+    assert.ok(bowPulling0?.spriteSource);
+    assert.equal(bowPulling0.blockFaces, undefined);
+  });
+
+  it("maps vanilla entity overrides strictly to canonical textures and composites sheep/emissive TGAs", () => {
+    const sheepFaceTga = makeTga32(2, 2, [165, 130, 104, 0]);
+    // Set second pixel to white wool (alpha=255)
+    const woolOffset = 18 + 4;
+    sheepFaceTga[woolOffset] = 255;
+    sheepFaceTga[woolOffset + 1] = 255;
+    sheepFaceTga[woolOffset + 2] = 255;
+    sheepFaceTga[woolOffset + 3] = 255;
+
+    const endermanGlowTga = makeTga32(2, 2, [204, 0, 250, 3]);
+
+    const sheepSrc = binaryToTextureSource(sheepFaceTga, "tga", {
+      relPath: "textures/entity/sheep/sheep",
+    });
+    assert.equal(sheepSrc.kind, "rgba-base64");
+    const sheepRgba = Uint8Array.from(atob(sheepSrc.rgbaBase64), (c) => c.charCodeAt(0));
+    assert.deepEqual([...sheepRgba.slice(0, 4)], [165, 130, 104, 255]);
+    assert.deepEqual([...sheepRgba.slice(4, 8)], [242, 242, 242, 255]);
+
+    const enderSrc = binaryToTextureSource(endermanGlowTga, "tga", {
+      relPath: "textures/entity/enderman/enderman",
+    });
+    assert.equal(enderSrc.kind, "rgba-base64");
+    const enderRgba = Uint8Array.from(atob(enderSrc.rgbaBase64), (c) => c.charCodeAt(0));
+    assert.equal(enderRgba[3], 255);
+
+    const entityPack = buildMemoryPackFromFiles({
+      "Faithful64x/manifest.json": new TextEncoder().encode(
+        JSON.stringify({ header: { name: "Faithful 64x", version: [15, 1, 0] }, modules: [{ type: "resources" }] })
+      ),
+      "Faithful64x/textures/entity/turtle/sea_turtle_baby.png": makeFakePngBytes(64, 64),
+      "Faithful64x/textures/entity/sea_turtle.png": makeFakePngBytes(128, 64),
+      "Faithful64x/textures/entity/slime/magmacube.png": makeFakePngBytes(64, 32),
+      "Faithful64x/textures/entity/slime/slime.png": makeFakePngBytes(64, 32),
+      "Faithful64x/textures/entity/skeleton/bogged_clothes.png": makeFakePngBytes(64, 32),
+      "Faithful64x/textures/entity/skeleton/skeleton.png": makeFakePngBytes(64, 32),
+    });
+
+    const mockResolveMap: ResolveMapDocument = {
+      version: "1.26.60.5",
+      generatedAt: "2026-11-30T00:00:00.000Z",
+      sizes: [128],
+      imageDirs: { "128": "icons/128" },
+      icons: [],
+      blocks: [],
+      entities: ["turtle", "slime", "magma_cube", "skeleton"],
+      aliases: {},
+      aux: {},
+      potions: [],
+      textures: {},
+    };
+
+    const result = analyzeLayeredPacks(
+      [{ id: "e", name: "Faithful 64x", vfs: entityPack.vfs, manifest: entityPack.manifest }],
+      {
+        resolveMap: mockResolveMap,
+        names: {
+          turtle: "海龟",
+          slime: "史莱姆",
+          magma_cube: "岩浆怪",
+          skeleton: "骷髅",
+        },
+      }
+    );
+
+    const turtle = result.entries.find((e) => e.kind === "entity" && e.id === "turtle");
+    assert.ok(turtle);
+    assert.deepEqual(turtle.texturePaths, ["textures/entity/sea_turtle"]);
+    const babyTurtle = turtle.variants?.find(
+      (v) => v.texturePath === "textures/entity/turtle/sea_turtle_baby"
+    );
+    assert.ok(babyTurtle);
+    assert.equal(babyTurtle.isBaby, true);
+    assert.equal(babyTurtle.vanillaModelId, "turtle__baby");
+
+    const slime = result.entries.find((e) => e.kind === "entity" && e.id === "slime");
+    assert.ok(slime);
+    assert.deepEqual(slime.texturePaths, ["textures/entity/slime/slime"]);
+
+    const magmaCube = result.entries.find((e) => e.kind === "entity" && e.id === "magma_cube");
+    assert.ok(magmaCube);
+    assert.deepEqual(magmaCube.texturePaths, ["textures/entity/slime/magmacube"]);
+
+    const skeleton = result.entries.find((e) => e.kind === "entity" && e.id === "skeleton");
+    assert.ok(skeleton);
+    assert.deepEqual(skeleton.texturePaths, ["textures/entity/skeleton/skeleton"]);
+    assert.ok(skeleton.variants?.some((v) => v.texturePath === "textures/entity/skeleton/bogged_clothes"));
+    assert.equal(result.counts.texture, 0);
   });
 });

@@ -299,6 +299,18 @@ export function verifyDataDist(
     readJsonChecked<Record<string, unknown>>(renderHashesPath, "paths.renderHashes", errors);
   }
 
+  if (paths.variants) {
+    const variantsPath = resolveInside(resolvedDist, paths.variants);
+    if (!variantsPath) {
+      errors.push(`Invalid paths.variants in meta.json: ${paths.variants}`);
+    } else {
+      const vdoc = readJsonChecked<Record<string, unknown>>(variantsPath, "paths.variants", errors);
+      if (vdoc && (!vdoc.blocks || !vdoc.entities || typeof vdoc.blocks !== "object" || typeof vdoc.entities !== "object")) {
+        errors.push(`variants.json missing blocks/entities maps: ${paths.variants}`);
+      }
+    }
+  }
+
   // 3. trims3d manifest (+ optional palettesJson)
   const trimsDir = resolveInside(resolvedDist, paths.trims3d);
   if (!trimsDir || !fs.existsSync(trimsDir) || !fs.statSync(trimsDir).isDirectory()) {

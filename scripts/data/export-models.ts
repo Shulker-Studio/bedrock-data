@@ -181,7 +181,7 @@ function rewriteBlockModelToUrls(
   };
 }
 
-function rewriteEntityModelToUrls(
+export function rewriteEntityModelToUrls(
   model: Entity3DModel,
   bedrockDir: string,
   outDir: string,

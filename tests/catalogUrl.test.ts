@@ -29,6 +29,20 @@ describe("catalogUrl", () => {
       hasExplicitCat: true,
     });
 
+    const effectParsed = parseCatalogDeepLink(new URLSearchParams("cat=effect&item=speed"));
+    assert.deepEqual(effectParsed, {
+      tab: "effect",
+      target: { kind: "entry", cat: "effect", namespace: "speed" },
+      hasExplicitCat: true,
+    });
+
+    const enchantParsed = parseCatalogDeepLink(new URLSearchParams("cat=enchant&item=sharpness"));
+    assert.deepEqual(enchantParsed, {
+      tab: "enchant",
+      target: { kind: "entry", cat: "enchant", namespace: "sharpness" },
+      hasExplicitCat: true,
+    });
+
     const potionParsed = parseCatalogDeepLink(new URLSearchParams("cat=potion&aux=43"));
     assert.deepEqual(potionParsed, {
       tab: "potion",

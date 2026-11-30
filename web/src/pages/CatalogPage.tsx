@@ -4,9 +4,19 @@ import { CREATIVE_CATEGORIES, classifyCreativeCategory, configureMcUi } from "@s
 import { ClassicShell } from "../components/ClassicShell";
 import { CopyCode } from "../components/CopyCode";
 import { type CatalogEntry, ItemDetailModal } from "../components/ItemDetailModal";
+import { MechanicDetailModal } from "../components/MechanicDetailModal";
 import { PotionDetailModal } from "../components/PotionDetailModal";
 import { useBedrockData } from "../hooks/useBedrockData";
 import { type CatalogTab, buildCatalogUrl, parseCatalogDeepLink } from "../lib/catalogUrl";
+import {
+  EFFECT_POLARITY_META,
+  ENCHANT_EQUIP_GROUPS,
+  type EffectPolarity,
+  findPotionsForEffect,
+  getEffectMeta,
+  getEnchantCategoryBuckets,
+  getEnchantMeta,
+} from "../lib/mechanicsMeta";
 import { POTION_RECIPES } from "../lib/potionRecipes";
 import { buildRecipeUsageIndex } from "../lib/recipeIndex";
 import {
@@ -16,9 +26,11 @@ import {
   type PotionMetaEntry,
   type ResolveIndex,
   type ResolveMapDocument,
+  type VariantsManifest,
   buildLegacyReverseIndex,
   buildPreservedQuery,
   buildShareBaseUrl,
+  buildShareUiBaseUrl,
   copyText,
   dataPathUrl,
   effectIconUrlFor,
@@ -34,6 +46,7 @@ import {
 import { useSiteSettings, useToast } from "../lib/useSite";
 
 type CreativeCategoryFilter = "all" | "construction" | "nature" | "equipment" | "items";
+type EnchantFilter = "all" | "armor" | "melee" | "ranged" | "tool" | "treasure" | "curse";
 
 type IndexedLocaleDoc = DataValueDocument & {
   __byCat: Record<string, Map<string, CatalogEntry>>;
@@ -70,11 +83,14 @@ export function CatalogPage() {
   const [viewMode, setViewMode] = useState<"card" | "slot">("card");
   const [blockFilter, setBlockFilter] = useState<"all" | "distinct">("all");
   const [creativeCat, setCreativeCat] = useState<CreativeCategoryFilter>("all");
+  const [effectPolarityFilter, setEffectPolarityFilter] = useState<"all" | EffectPolarity>("all");
+  const [enchantFilter, setEnchantFilter] = useState<EnchantFilter>("all");
   const [limit, setLimit] = useState(240);
 
   const [meta, setMeta] = useState<MetaLike | null>(null);
   const [resolveMap, setResolveMap] = useState<ResolveMapDocument | null>(null);
   const [recipesData, setRecipesData] = useState<BedrockRecipesBundle | null>(null);
+  const [variantsData, setVariantsData] = useState<VariantsManifest | null>(null);
   const [resolveIndex, setResolveIndex] = useState<ResolveIndex | null>(null);
   const [docs, setDocs] = useState<Record<LocaleKey, IndexedLocaleDoc | null>>({
     zh_CN: null,
@@ -84,6 +100,7 @@ export function CatalogPage() {
 
   const [detailTarget, setDetailTarget] = useState<{ cat: "item" | "block" | "entity"; entry: CatalogEntry } | null>(null);
   const [potionDetailAux, setPotionDetailAux] = useState<number | null>(null);
+  const [mechanicTarget, setMechanicTarget] = useState<{ cat: "effect" | "enchant"; entry: CatalogEntry } | null>(null);
   const [hoverTip, setHoverTip] = useState<HoverTipState | null>(null);
   const deepLinkAppliedRef = useRef(false);
 
@@ -92,14 +109,15 @@ export function CatalogPage() {
     updateSettings,
     errorVersionText: "加载失败",
     load: async ({ base, paths }) => {
-      const [zhCN, zhTW, enUS, rmap, rec] = await Promise.all([
+      const [zhCN, zhTW, enUS, rmap, rec, variants] = await Promise.all([
         fetchJsonStrict<DataValueDocument>(dataPathUrl(base, paths.locales.zh_CN)),
         fetchJsonStrict<DataValueDocument>(dataPathUrl(base, paths.locales.zh_TW)),
         fetchJsonStrict<DataValueDocument>(dataPathUrl(base, paths.locales.en_US)),
         fetchJsonOptional<ResolveMapDocument>(dataPathUrl(base, paths.resolveMap)),
         fetchJsonOptional<BedrockRecipesBundle>(dataPathUrl(base, paths.recipes)),
+        fetchJsonOptional<VariantsManifest>(dataPathUrl(base, paths.variants)),
       ]);
-      return { zhCN, zhTW, enUS, rmap, rec };
+      return { zhCN, zhTW, enUS, rmap, rec, variants };
     },
     onSuccess: (result, { base, uiBase, meta: loadedMeta, paths }) => {
       const rIdx: ResolveIndex | null = result.rmap
@@ -131,6 +149,7 @@ export function CatalogPage() {
       setMeta(loadedMeta);
       setResolveMap(result.rmap);
       setRecipesData(result.rec || null);
+      setVariantsData(result.variants || null);
       setResolveIndex(rIdx);
       setDocs(nextDocs);
       configureMcUi({
@@ -157,6 +176,7 @@ export function CatalogPage() {
 
   const openDetailTarget = (next: { cat: "item" | "block" | "entity"; entry: CatalogEntry } | null) => {
     setPotionDetailAux(null);
+    setMechanicTarget(null);
     setDetailTarget(next);
     if (next) {
       syncUrlState(next.cat, { kind: "entry", cat: next.cat, namespace: next.entry.namespace });
@@ -167,9 +187,21 @@ export function CatalogPage() {
 
   const openPotionDetail = (aux: number | null) => {
     setDetailTarget(null);
+    setMechanicTarget(null);
     setPotionDetailAux(aux);
     if (aux !== null) {
       syncUrlState("potion", { kind: "potion", aux });
+    } else {
+      syncUrlState(tab, null);
+    }
+  };
+
+  const openMechanicDetail = (next: { cat: "effect" | "enchant"; entry: CatalogEntry } | null) => {
+    setDetailTarget(null);
+    setPotionDetailAux(null);
+    setMechanicTarget(next);
+    if (next) {
+      syncUrlState(next.cat, { kind: "entry", cat: next.cat, namespace: next.entry.namespace });
     } else {
       syncUrlState(tab, null);
     }
@@ -181,6 +213,7 @@ export function CatalogPage() {
     setHoverTip(null);
     setDetailTarget(null);
     setPotionDetailAux(null);
+    setMechanicTarget(null);
     syncUrlState(next, null);
   };
 
@@ -206,6 +239,15 @@ export function CatalogPage() {
       if (potionsByAux.has(target.aux)) {
         setTab("potion");
         setPotionDetailAux(target.aux);
+      }
+      return;
+    }
+
+    if (target.cat === "effect" || target.cat === "enchant") {
+      const found = activeDoc.__byCat?.[target.cat]?.get(target.namespace);
+      if (found) {
+        setTab(target.cat);
+        setMechanicTarget({ cat: target.cat, entry: found });
       }
       return;
     }
@@ -262,6 +304,18 @@ export function CatalogPage() {
     if (tab === "block" && blockFilter === "distinct" && resolveIndex) {
       list = list.filter((it) => resolveIndex.blocks.has(it.namespace));
     }
+    if (tab === "effect" && effectPolarityFilter !== "all") {
+      list = list.filter((it) => getEffectMeta(it.namespace).polarity === effectPolarityFilter);
+    }
+    if (tab === "enchant" && enchantFilter !== "all") {
+      list = list.filter((it) => {
+        const em = getEnchantMeta(it.namespace);
+        if (enchantFilter === "treasure") return Boolean(em.isTreasure);
+        if (enchantFilter === "curse") return Boolean(em.isCurse);
+        const buckets = getEnchantCategoryBuckets(em);
+        return buckets.includes(enchantFilter) || buckets.includes("universal");
+      });
+    }
     const q = query.trim().toLowerCase();
     if (!q) return list;
     const qClean = q.replace(/^minecraft:/, "");
@@ -280,13 +334,15 @@ export function CatalogPage() {
         const alt = docs[loc]?.__byCat?.[tab]?.get(it.namespace)?.name;
         if (alt && alt.toLowerCase().includes(q)) return true;
       }
+      if (tab === "effect" && getEffectMeta(it.namespace).summary.toLowerCase().includes(q)) return true;
+      if (tab === "enchant" && getEnchantMeta(it.namespace).summary.toLowerCase().includes(q)) return true;
       if (tab === "item" || tab === "block") {
         const tps = getResourceTexturePaths(resolveIndex, it.namespace);
         if (tps.some((tp) => tp.path.toLowerCase().includes(q))) return true;
       }
       return false;
     });
-  }, [activeDoc, docs, tab, creativeCat, blockFilter, resolveIndex, legacyReverse, query]);
+  }, [activeDoc, docs, tab, creativeCat, blockFilter, effectPolarityFilter, enchantFilter, resolveIndex, legacyReverse, query]);
 
   const filteredPotions = useMemo<PotionMetaEntry[]>(() => {
     const potions = resolveMap?.potions || [];
@@ -314,6 +370,8 @@ export function CatalogPage() {
 
   const isVisualTab = tab === "item" || tab === "block" || tab === "entity";
   const shareBase = buildShareBaseUrl(settings);
+  const shareUiBase = buildShareUiBaseUrl(settings);
+  const glintOverlayUrl = `${settings.uiBase.replace(/\/+$/, "")}/overlays/glint.png`;
   const sideIcon = (ns: string, c: "item" | "block" | "entity" = "item") =>
     settings.dataBase ? iconUrlFor(settings.dataBase, meta, resolveIndex, c, ns, "48") : "";
 
@@ -497,6 +555,57 @@ export function CatalogPage() {
             </div>
           )}
 
+          {/* Effect Polarity Filter Bar */}
+          {tab === "effect" && !loading && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10, alignItems: "center" }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: "#4f4f4f", marginRight: 2 }}>效果性质：</span>
+              {(
+                [
+                  ["all", "全部"],
+                  ["beneficial", "正面增益"],
+                  ["harmful", "负面减益"],
+                  ["neutral", "中性状态"],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={`mc-btn sm${effectPolarityFilter === k ? " active" : ""}`}
+                  onClick={() => { setEffectPolarityFilter(k); setLimit(240); }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Enchantment Category Filter Bar */}
+          {tab === "enchant" && !loading && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10, alignItems: "center" }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: "#4f4f4f", marginRight: 2 }}>魔咒分类：</span>
+              {(
+                [
+                  ["all", "全部"],
+                  ["armor", "护甲"],
+                  ["melee", "近战武器"],
+                  ["ranged", "远程武器"],
+                  ["tool", "工具与杂项"],
+                  ["treasure", "宝藏魔咒"],
+                  ["curse", "诅咒"],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={`mc-btn sm${enchantFilter === k ? " active" : ""}`}
+                  onClick={() => { setEnchantFilter(k); setLimit(240); }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Legacy ID:Data Resolver Banner */}
           {legacyHit && settings.dataBase && (() => {
             const legacyUrl = iconUrlFor(settings.dataBase, meta, resolveIndex, legacyHit.category, legacyHit.target, settings.size);
@@ -617,11 +726,23 @@ export function CatalogPage() {
                 <thead>
                   <tr>
                     <th>ID</th>
-                    {tab === "effect" && <th>图标</th>}
+                    {(tab === "effect" || tab === "enchant") && <th>图标</th>}
                     <th>Namespace</th>
                     <th>名称 ({settings.locale})</th>
-                    <th>English</th>
-                    {tab === "enchant" && <th>最高等级</th>}
+                    {tab === "effect" ? (
+                      <>
+                        <th>性质</th>
+                        <th>关联药水</th>
+                      </>
+                    ) : tab === "enchant" ? (
+                      <>
+                        <th>最高等级</th>
+                        <th>适用装备</th>
+                        <th>互斥魔咒</th>
+                      </>
+                    ) : (
+                      <th>English</th>
+                    )}
                     <th>操作</th>
                   </tr>
                 </thead>
@@ -629,18 +750,45 @@ export function CatalogPage() {
                   {filteredItems.slice(0, limit).map((it) => {
                     const fullId = `minecraft:${it.namespace}`;
                     const names = getAllNames(tab, it.namespace);
+                    const efMeta = tab === "effect" ? getEffectMeta(it.namespace) : null;
+                    const efPolarity = efMeta ? EFFECT_POLARITY_META[efMeta.polarity] : null;
                     const efUrl = tab === "effect" ? effectIconUrlFor(settings.uiBase, resolveMap, it.namespace) : "";
+                    const efCopyUrl = tab === "effect" ? effectIconUrlFor(shareUiBase, resolveMap, it.namespace) : "";
+                    const efFallbackUrl =
+                      tab === "effect" && !efUrl && efMeta?.fallbackItemIcon && settings.dataBase
+                        ? iconUrlFor(settings.dataBase, meta, resolveIndex, "item", efMeta.fallbackItemIcon, "48")
+                        : "";
+                    const efPotions = tab === "effect" ? findPotionsForEffect(it.namespace, resolveMap?.potions || []) : [];
+
+                    const enMeta = tab === "enchant" ? getEnchantMeta(it.namespace) : null;
+                    const allEquipIds = enMeta ? [...enMeta.primaryTargets, ...(enMeta.anvilTargets || [])] : [];
+                    const bookIconUrl =
+                      tab === "enchant" && settings.dataBase
+                        ? iconUrlFor(settings.dataBase, meta, resolveIndex, "item", "enchanted_book", "48")
+                        : "";
+
+                    const isInteractiveMech = tab === "effect" || tab === "enchant";
+
                     return (
-                      <tr key={it.namespace}>
-                        <td>
+                      <tr
+                        key={it.namespace}
+                        style={isInteractiveMech ? { cursor: "pointer" } : undefined}
+                        onClick={
+                          isInteractiveMech
+                            ? () => openMechanicDetail({ cat: tab, entry: it })
+                            : undefined
+                        }
+                      >
+                        <td onClick={(e) => e.stopPropagation()}>
                           {it.ID !== undefined ? (
                             <CopyCode value={String(it.ID)} onToast={showToast} />
                           ) : (
                             <code>-</code>
                           )}
                         </td>
+
                         {tab === "effect" && (
-                          <td>
+                          <td onClick={(e) => e.stopPropagation()}>
                             {efUrl ? (
                               <img
                                 src={efUrl}
@@ -648,36 +796,216 @@ export function CatalogPage() {
                                 width={28}
                                 height={28}
                                 className="pixel mc-copy-icon"
-                                style={{ background: "#5a5a5a", padding: 2, border: "1px solid #000" }}
-                                title="点击复制图标直链"
-                                onClick={() => copyText(efUrl, showToast)}
+                                style={{
+                                  background: "#444",
+                                  padding: 2,
+                                  border: `2px solid ${efMeta?.color || "#000"}`,
+                                }}
+                                title="点击复制官方状态 HUD 图标直链"
+                                onClick={() => copyText(efCopyUrl, showToast)}
+                              />
+                            ) : efFallbackUrl ? (
+                              <img
+                                src={efFallbackUrl}
+                                alt={it.namespace}
+                                width={28}
+                                height={28}
+                                className="pixel"
+                                style={{
+                                  background: "#3f3f3f",
+                                  padding: 2,
+                                  border: "1px dashed #888",
+                                  opacity: 0.88,
+                                }}
+                                title="Mojang 未提供独立 HUD 图标，显示代表物品（点击打开详情）"
+                                onClick={() => openMechanicDetail({ cat: "effect", entry: it })}
                               />
                             ) : (
                               <span
                                 style={{ fontSize: 11, color: "#555555", whiteSpace: "nowrap" }}
                                 title="Mojang 基岩版官方资源包未提供该状态的 HUD 贴图"
                               >
-                                {it.namespace.startsWith("instant_") ? "瞬发·无图标" : "无原版图标"}
+                                无原版图标
                               </span>
                             )}
                           </td>
                         )}
-                        <td><CopyCode value={fullId} onToast={showToast} /></td>
-                        <td><strong>{it.name}</strong></td>
-                        <td>{names.en_US || "-"}</td>
+
                         {tab === "enchant" && (
                           <td>
-                            {it.maxLevel !== undefined ? (
-                              <><code>{ROMAN[it.maxLevel] || it.maxLevel}</code> ({it.maxLevel})</>
-                            ) : "-"}
+                            {bookIconUrl && (
+                              <span
+                                className="mc-icon enchanted"
+                                style={{
+                                  "--mc-size": "28px",
+                                  "--mc-icon": `url('${bookIconUrl}')`,
+                                  "--mc-glint-url": `url('${glintOverlayUrl}')`,
+                                }}
+                              >
+                                <img src={bookIconUrl} alt={it.namespace} width={28} height={28} />
+                              </span>
+                            )}
                           </td>
                         )}
-                        <td style={{ whiteSpace: "nowrap" }}>
+
+                        <td onClick={(e) => e.stopPropagation()}>
+                          <CopyCode value={fullId} onToast={showToast} />
+                        </td>
+
+                        <td>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                            <strong>{it.name}</strong>
+                            {names.en_US && names.en_US !== it.name && (
+                              <span style={{ fontSize: 11, color: "#555" }}>{names.en_US}</span>
+                            )}
+                            {enMeta?.isTreasure && (
+                              <span style={{ fontSize: 10, fontWeight: 700, padding: "1px 4px", background: "#9b6b16", color: "#fff" }}>
+                                宝藏
+                              </span>
+                            )}
+                            {enMeta?.isCurse && (
+                              <span style={{ fontSize: 10, fontWeight: 700, padding: "1px 4px", background: "#9e2d24", color: "#fff" }}>
+                                诅咒
+                              </span>
+                            )}
+                          </div>
+                          {(efMeta?.summary || enMeta?.summary) && (
+                            <div style={{ fontSize: 11, color: "#4a4a4a", marginTop: 2, maxWidth: 320 }}>
+                              {efMeta?.summary || enMeta?.summary}
+                            </div>
+                          )}
+                        </td>
+
+                        {tab === "effect" && efPolarity && (
+                          <>
+                            <td>
+                              <span
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  padding: "2px 6px",
+                                  background: efPolarity.bg,
+                                  color: efPolarity.fg,
+                                  border: `1px solid ${efPolarity.border}`,
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                {efPolarity.label}
+                              </span>
+                            </td>
+                            <td onClick={(e) => e.stopPropagation()}>
+                              {efPotions.length > 0 ? (
+                                <div style={{ display: "inline-flex", gap: 3, alignItems: "center", flexWrap: "wrap" }}>
+                                  {efPotions.slice(0, 4).map((p) => {
+                                    const pIcon = settings.dataBase
+                                      ? iconUrlFor(settings.dataBase, meta, resolveIndex, "item", p.item, "48")
+                                      : "";
+                                    return (
+                                      <button
+                                        key={p.aux}
+                                        type="button"
+                                        className="mc-btn sm"
+                                        style={{ padding: 2 }}
+                                        title={`${p[settings.locale] || p.zh_CN} (potion:${p.aux})`}
+                                        onClick={() => openPotionDetail(p.aux)}
+                                      >
+                                        {pIcon && <img src={pIcon} width={18} height={18} className="pixel" alt="" />}
+                                      </button>
+                                    );
+                                  })}
+                                  {efPotions.length > 4 && (
+                                    <span style={{ fontSize: 11, color: "#444" }}>+{efPotions.length - 4}</span>
+                                  )}
+                                </div>
+                              ) : (
+                                <span style={{ fontSize: 11, color: "#666" }}>-</span>
+                              )}
+                            </td>
+                          </>
+                        )}
+
+                        {tab === "enchant" && enMeta && (
+                          <>
+                            <td style={{ whiteSpace: "nowrap" }}>
+                              {it.maxLevel !== undefined ? (
+                                <><code>{ROMAN[it.maxLevel] || it.maxLevel}</code> ({it.maxLevel})</>
+                              ) : "-"}
+                            </td>
+                            <td onClick={(e) => e.stopPropagation()}>
+                              {allEquipIds.length >= 18 ? (
+                                <span style={{ fontSize: 11, fontWeight: 700, color: "#3d3d3d" }}>全耐久装备通用</span>
+                              ) : (
+                                <div style={{ display: "inline-flex", gap: 3, alignItems: "center", flexWrap: "wrap" }}>
+                                  {allEquipIds.slice(0, 6).map((gid) => {
+                                    const grp = ENCHANT_EQUIP_GROUPS[gid];
+                                    const gIcon = settings.dataBase
+                                      ? iconUrlFor(settings.dataBase, meta, resolveIndex, "item", grp.iconItem, "48")
+                                      : "";
+                                    return (
+                                      <button
+                                        key={gid}
+                                        type="button"
+                                        className="mc-btn sm"
+                                        style={{ padding: 2 }}
+                                        title={`点击查看 ${grp.label} (${grp.iconItem})`}
+                                        onClick={() => {
+                                          const found = activeDoc?.__byCat?.item?.get(grp.iconItem);
+                                          if (found) openDetailTarget({ cat: "item", entry: found });
+                                        }}
+                                      >
+                                        {gIcon && <img src={gIcon} width={18} height={18} className="pixel" alt={grp.label} />}
+                                      </button>
+                                    );
+                                  })}
+                                  {allEquipIds.length > 6 && (
+                                    <span style={{ fontSize: 11, color: "#444" }}>+{allEquipIds.length - 6}</span>
+                                  )}
+                                </div>
+                              )}
+                            </td>
+                            <td onClick={(e) => e.stopPropagation()}>
+                              {enMeta.conflicts.length === 0 ? (
+                                <span style={{ fontSize: 11, color: "#555" }}>无</span>
+                              ) : (
+                                <div style={{ display: "inline-flex", gap: 4, flexWrap: "wrap" }}>
+                                  {enMeta.conflicts.map((cid) => (
+                                    <button
+                                      key={cid}
+                                      type="button"
+                                      className="mc-btn sm"
+                                      style={{ fontSize: 10, padding: "1px 5px" }}
+                                      onClick={() => {
+                                        const cEntry = activeDoc?.__byCat?.enchant?.get(cid);
+                                        if (cEntry) openMechanicDetail({ cat: "enchant", entry: cEntry });
+                                      }}
+                                    >
+                                      {activeDoc?.__byCat?.enchant?.get(cid)?.name || cid}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </td>
+                          </>
+                        )}
+
+                        {tab === "biome" && <td>{names.en_US || "-"}</td>}
+
+                        <td style={{ whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
+                          {isInteractiveMech && (
+                            <button
+                              type="button"
+                              className="mc-btn sm primary"
+                              style={{ marginRight: 5 }}
+                              onClick={() => openMechanicDetail({ cat: tab, entry: it })}
+                            >
+                              详情
+                            </button>
+                          )}
                           <button type="button" className="mc-btn sm" onClick={() => copyText(fullId, showToast)}>
                             复制 ID
                           </button>
-                          {efUrl && (
-                            <button type="button" className="mc-btn sm" style={{ marginLeft: 5 }} onClick={() => copyText(efUrl, showToast)}>
+                          {efCopyUrl && (
+                            <button type="button" className="mc-btn sm" style={{ marginLeft: 5 }} onClick={() => copyText(efCopyUrl, showToast)}>
                               复制图标
                             </button>
                           )}
@@ -806,6 +1134,10 @@ export function CatalogPage() {
         <ItemDetailModal
           cat={detailTarget.cat}
           entry={detailTarget.entry}
+          hasBlockForm={Boolean(activeDoc?.__byCat?.block?.has(detailTarget.entry.namespace))}
+          blockStates={detailTarget.cat !== "entity" ? variantsData?.blocks?.[detailTarget.entry.namespace] || null : null}
+          propertyDefs={variantsData?.propertyDefs}
+          entityVariants={detailTarget.cat === "entity" ? variantsData?.entities?.[detailTarget.entry.namespace] || null : null}
           allNames={getAllNames(detailTarget.cat, detailTarget.entry.namespace)}
           legacyRefs={legacyReverse.get(detailTarget.entry.namespace)}
           locale={settings.locale}
@@ -858,6 +1190,40 @@ export function CatalogPage() {
           onChangeSize={(sz) => updateSettings({ size: sz })}
           onSelectAux={(aux) => openPotionDetail(aux)}
           onClose={() => openPotionDetail(null)}
+          onToast={showToast}
+        />
+      )}
+      {/* Classic Effect & Enchantment Detail Modal */}
+      {mechanicTarget && (
+        <MechanicDetailModal
+          cat={mechanicTarget.cat}
+          entry={mechanicTarget.entry}
+          allNames={getAllNames(mechanicTarget.cat, mechanicTarget.entry.namespace)}
+          locale={settings.locale}
+          dataBase={settings.dataBase}
+          uiBase={settings.uiBase}
+          shareUiBase={shareUiBase}
+          meta={meta}
+          resolveMap={resolveMap}
+          resolveIndex={resolveIndex}
+          lookupEnchantName={(ns) => activeDoc?.__byCat?.enchant?.get(ns)?.name || ns}
+          onSelectPotion={(aux) => openPotionDetail(aux)}
+          onSelectItem={(ns) => {
+            const foundItem = activeDoc?.__byCat?.item?.get(ns);
+            if (foundItem) {
+              openDetailTarget({ cat: "item", entry: foundItem });
+              return;
+            }
+            const foundBlock = activeDoc?.__byCat?.block?.get(ns);
+            if (foundBlock) {
+              openDetailTarget({ cat: "block", entry: foundBlock });
+            }
+          }}
+          onSelectEnchant={(ns) => {
+            const found = activeDoc?.__byCat?.enchant?.get(ns);
+            if (found) openMechanicDetail({ cat: "enchant", entry: found });
+          }}
+          onClose={() => openMechanicDetail(null)}
           onToast={showToast}
         />
       )}

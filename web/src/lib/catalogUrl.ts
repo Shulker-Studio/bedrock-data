@@ -1,7 +1,7 @@
 export type CatalogTab = "item" | "potion" | "block" | "entity" | "effect" | "enchant" | "biome";
 
 export type DetailModalTarget =
-  | { kind: "entry"; cat: "item" | "block" | "entity"; namespace: string }
+  | { kind: "entry"; cat: "item" | "block" | "entity" | "effect" | "enchant"; namespace: string }
   | { kind: "potion"; aux: number };
 
 export const CATALOG_TABS: readonly CatalogTab[] = [
@@ -37,7 +37,7 @@ export function parseCatalogDeepLink(params: URLSearchParams): {
   }
 
   if (rawItem) {
-    if (parsedTab === "block" || parsedTab === "entity") {
+    if (parsedTab === "block" || parsedTab === "entity" || parsedTab === "effect" || parsedTab === "enchant") {
       return {
         tab: parsedTab,
         target: { kind: "entry", cat: parsedTab, namespace: rawItem },

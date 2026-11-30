@@ -23,6 +23,7 @@ import { ThreeBatchRenderer } from "./data/batch-renderer.ts";
 import { ensureOfficialAssets } from "./data/download-assets.ts";
 import { exportLightweightModels } from "./data/export-models.ts";
 import { exportBedrockTextures, exportCssOverlays, exportTrims3dAssets } from "./data/export-overlays.ts";
+import { exportVariantsBundle } from "./data/export-variants.ts";
 import { RENDERER_VERSION, type RenderHashManifest, computeJobHash } from "./data/incremental.ts";
 import { optimizePngBuffer } from "./data/png-optimize.ts";
 import { type EntryAuditRecord, buildCoverageReport } from "./data/report.ts";
@@ -181,6 +182,20 @@ async function main(): Promise<void> {
 
   if (!bedrockDir || !javaDir) {
     throw new Error("Missing resolved bedrockDir or javaDir");
+  }
+
+  const directJavaBlockModels = path.join(javaDir, "models", "block");
+  if (!fs.existsSync(directJavaBlockModels)) {
+    const nestedJavaDir = path.join(javaDir, "assets", "minecraft");
+    const nestedJavaBlockModels = path.join(nestedJavaDir, "models", "block");
+    if (fs.existsSync(nestedJavaBlockModels)) {
+      console.log(`Notice: --java-dir auto-resolved to ${nestedJavaDir}`);
+      javaDir = nestedJavaDir;
+    } else {
+      throw new Error(
+        `Invalid --java-dir "${javaDir}": expected models/block under "${javaDir}" or "${nestedJavaDir}". Pass <java-assets>/assets/minecraft.`,
+      );
+    }
   }
 
   const bedrock = new BedrockPack(bedrockDir);
@@ -628,6 +643,26 @@ async function main(): Promise<void> {
       );
     }
 
+    const localeBlockSet = new Set(docs.zh_CN.block.map((b) => b.namespace));
+    const allEntityTargetIds = [...new Set(docs.zh_CN.entity.map((e) => e.namespace))];
+    const variantsResult = exportVariantsBundle({
+      bedrockDir,
+      metaDir,
+      outDir: opts.outDir,
+      bedrockVersion,
+      generatedAt: report.generatedAt,
+      bedrock,
+      entityLoader,
+      mapper,
+      resolveMap,
+      entityIds: allEntityTargetIds,
+      localeBlockIds: localeBlockSet,
+      dryRun: opts.dryRun,
+    });
+    console.log(
+      `Exported variants.json: blockProps=${Object.keys(variantsResult.manifest.propertyDefs).length}, blockStates=${variantsResult.blockVisualStates}, babyModels=${variantsResult.babyModels}, entityVariants=${variantsResult.entityVariants}, extraTextures=${variantsResult.extraTextures}`
+    );
+
     const sdkDir = path.join(opts.outDir, "sdk");
     const sdkFiles = await buildSdkToDir(sdkDir);
     console.log(`Built SDK bundles into ${sdkDir}: ${sdkFiles.join(", ")}`);
@@ -670,6 +705,7 @@ async function main(): Promise<void> {
         locales: localePaths,
         resolveMap: "data/resolve-map.json",
         ...(hasRecipes ? { recipes: "data/recipes.json" } : {}),
+        variants: "data/variants.json",
         ...(!opts.dryRun && Object.keys(nextIconsHashes).length > 0 ? { renderHashes: "data/render-hashes.json" } : {}),
         icons: imageDirsMap,
         textures: "textures",

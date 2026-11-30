@@ -1,14 +1,30 @@
 import type {
+  BlockPropertyDef,
+  BlockStateVariantSpec,
+  BlockStatesEntry,
+  EntityFormVariantSpec,
   MetaSummary,
   OverlayManifest,
   PotionMetaEntry,
   ResolveMapDocument,
   Trims3dManifest,
+  VariantsManifest,
 } from "@shulker-studio/bedrock-schema";
 
 export const DEFAULT_REPO = "Shulker-Studio/bedrock-data";
 
-export type { MetaSummary, OverlayManifest, PotionMetaEntry, ResolveMapDocument, Trims3dManifest };
+export type {
+  BlockPropertyDef,
+  BlockStateVariantSpec,
+  BlockStatesEntry,
+  EntityFormVariantSpec,
+  MetaSummary,
+  OverlayManifest,
+  PotionMetaEntry,
+  ResolveMapDocument,
+  Trims3dManifest,
+  VariantsManifest,
+};
 export type MetaLike = Partial<MetaSummary> & { imageDirs?: Record<string, string>; imageSizes?: number[] };
 
 export interface Trims3dPalettes {
@@ -269,6 +285,7 @@ export interface DataPaths {
   locales: Record<LocaleKey, string>;
   resolveMap: string;
   recipes: string;
+  variants: string;
   renderHashes: string;
   textures: string;
   overlays: string;
@@ -290,6 +307,7 @@ const LEGACY_DATA_PATHS: DataPaths = {
   locales: { zh_CN: "zh_CN.json", zh_TW: "zh_TW.json", en_US: "en_US.json" },
   resolveMap: "resolve-map.json",
   recipes: "recipes.json",
+  variants: "data/variants.json",
   renderHashes: "render-hashes.json",
   textures: "textures",
   overlays: "overlays",
@@ -334,6 +352,7 @@ export function resolveDataPaths(meta: MetaLike | DataPaths | null | undefined):
     locales: { ...legacy.locales, ...(v1.locales || {}) },
     resolveMap: v1.resolveMap || legacy.resolveMap,
     recipes: v1.recipes || legacy.recipes,
+    variants: v1.variants || legacy.variants,
     renderHashes: v1.renderHashes || legacy.renderHashes,
     textures: v1.textures || legacy.textures,
     overlays: v1.overlays || legacy.overlays,
@@ -527,7 +546,23 @@ export interface TextureFaceEntry {
   key: string;
   label: string;
   path: string;
+  isEntitySheet?: boolean;
 }
+
+const ENTITY_MODEL_TEXTURE_FALLBACKS: Record<string, string> = {
+  player_head: "textures/entity/steve",
+  skull: "textures/entity/skeleton/skeleton",
+  skeleton_skull: "textures/entity/skeleton/skeleton",
+  wither_skeleton_skull: "textures/entity/skeleton/wither_skeleton",
+  zombie_head: "textures/entity/zombie/zombie",
+  creeper_head: "textures/entity/creeper/creeper",
+  dragon_head: "textures/entity/dragon/dragon",
+  piglin_head: "textures/entity/piglin/piglin",
+  shield: "textures/entity/shield",
+  banner: "textures/entity/banner/banner_base",
+  standing_banner: "textures/entity/banner/banner_base",
+  wall_banner: "textures/entity/banner/banner_base",
+};
 
 const TEXTURE_FACE_LABELS: Record<string, string> = {
   item: "物品",
@@ -565,7 +600,15 @@ export function getResourceTexturePaths(
   const clean = String(ns).replace(/^minecraft:/, "");
   const aliasTarget = map?.aliases?.[clean];
   const raw = textures[clean] ?? (aliasTarget ? textures[aliasTarget] : undefined);
-  if (!raw) return [];
+  if (!raw) {
+    const entityFallback =
+      ENTITY_MODEL_TEXTURE_FALLBACKS[clean] ??
+      (aliasTarget ? ENTITY_MODEL_TEXTURE_FALLBACKS[aliasTarget] : undefined);
+    if (entityFallback) {
+      return [{ key: "entity", label: "实体贴图", path: entityFallback, isEntitySheet: true }];
+    }
+    return [];
+  }
   if (typeof raw === "string") {
     return [{ key: "default", label: "", path: raw }];
   }

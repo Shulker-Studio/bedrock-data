@@ -4,6 +4,7 @@ import {
   type LayeredPackFileSystem,
   type MemoryPackBuildResult,
   type PackPreviewEntry,
+  type PackVariantOption,
   type ParsedPackManifest,
   binaryToTextureSource,
   buildMemoryPackFromFiles,
@@ -101,11 +102,14 @@ function tryOverrideTextureSource(
   ctx: PackRenderContext
 ): TextureSource {
   const norm = normalizeVfsPath(rawPathOrUrl).replace(/\.(png|tga)$/i, "");
-  for (const ext of ["png", "tga"] as const) {
+  const preferTga =
+    norm.includes("entity/sheep/sheep") || norm.includes("leaves") || norm.includes("grass_side");
+  const exts: Array<"png" | "tga"> = preferTga ? ["tga", "png"] : ["png", "tga"];
+  for (const ext of exts) {
     const candidate = `${norm}.${ext}`;
     const bytes = ctx.layeredVfs.readBinary(candidate);
     if (bytes) {
-      return binaryToTextureSource(bytes, ext);
+      return binaryToTextureSource(bytes, ext, { relPath: norm });
     }
   }
   if (/^(https?:|data:|\/)/i.test(rawPathOrUrl)) {
@@ -113,6 +117,43 @@ function tryOverrideTextureSource(
   }
   const built = buildResourceTextureUrls(norm, ctx.dataBase, ctx.source);
   return { kind: "url", url: built.primary || resolveRemoteTextureUrl(rawPathOrUrl, ctx) };
+}
+
+async function maybeCompositeSheepPngSource(src: TextureSource): Promise<TextureSource> {
+  if (src.kind !== "png-data-url") return src;
+  const el = await loadTextureToElement(src);
+  const w = el.width || 64;
+  const h = el.height || 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return src;
+  ctx.drawImage(el, 0, 0, w, h);
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const data = imgData.data;
+
+  // Check upper half (skin/face region) for transparent pixels with preserved RGB (Bedrock dye-mask)
+  let needsComposite = false;
+  const halfLen = Math.floor(h / 2) * w * 4;
+  for (let i = 0; i < halfLen; i += 4) {
+    if (data[i + 3] === 0 && (data[i] > 0 || data[i + 1] > 0 || data[i + 2] > 0)) {
+      needsComposite = true;
+      break;
+    }
+  }
+  if (!needsComposite) return src;
+
+  const fr = 0xf2 / 255;
+  for (let i = 0; i < data.length; i += 4) {
+    const t = data[i + 3] / 255;
+    data[i] = Math.min(255, Math.round(data[i] * (1 - t + t * fr)));
+    data[i + 1] = Math.min(255, Math.round(data[i + 1] * (1 - t + t * fr)));
+    data[i + 2] = Math.min(255, Math.round(data[i + 2] * (1 - t + t * fr)));
+    data[i + 3] = 255;
+  }
+  ctx.putImageData(imgData, 0, 0);
+  return { kind: "png-data-url", dataUrl: canvas.toDataURL("image/png") };
 }
 
 function rewriteVanillaBlockModelWithPack(
@@ -147,6 +188,84 @@ function rewriteVanillaEntityModelWithPack(
   };
 }
 
+function buildCubeFromBlockFaces(
+  id: string,
+  blockFaces: NonNullable<PackPreviewEntry["blockFaces"]>
+): Block3DModel {
+  const firstFace = Object.values(blockFaces)[0]!;
+  const up = blockFaces.up ?? blockFaces.up_down ?? firstFace;
+  const down = blockFaces.down ?? blockFaces.up_down ?? up;
+  const side = blockFaces.side ?? firstFace;
+  const north = blockFaces.north ?? side;
+  const south = blockFaces.south ?? side;
+  const east = blockFaces.east ?? side;
+  const west = blockFaces.west ?? side;
+
+  const cube = createStandardCubeModel(id, {
+    up: "__up__",
+    down: "__down__",
+    north: "__north__",
+    south: "__south__",
+    east: "__east__",
+    west: "__west__",
+  });
+
+  cube.textures = {
+    __up__: up,
+    __down__: down,
+    __north__: north,
+    __south__: south,
+    __east__: east,
+    __west__: west,
+  };
+  return cube;
+}
+
+const TEXTURE_STATE_SUFFIX_RE =
+  /_(?:off|on|lit|unlit|closed|open|honey|powered|unpowered|inverted|active|inactive|bloom|triggered|ejecting|occupied|empty|full|normal|stage_\d+|level_\d+|age_\d+|phase_\d+)$/;
+
+function stripStateSuffixForModelMatch(stem: string): string {
+  let cur = stem.toLowerCase();
+  for (let i = 0; i < 2; i++) {
+    const next = cur.replace(TEXTURE_STATE_SUFFIX_RE, "");
+    if (!next || next === cur) break;
+    cur = next;
+  }
+  return cur;
+}
+
+function substituteStateTextureOnBlockModel(
+  model: Block3DModel,
+  entry: PackPreviewEntry,
+  stateSource: TextureSource
+): Block3DModel | null {
+  const texEntries = Object.entries(model.textures || {});
+  if (texEntries.length === 0) return null;
+
+  const targetNorm = entry.stateTargetTexPath ? normalizeVfsPath(entry.stateTargetTexPath).toLowerCase() : "";
+  const entryStem = entry.id.toLowerCase();
+  const entryStripped = stripStateSuffixForModelMatch(entryStem);
+  const nextTextures: Record<string, TextureSource> = { ...model.textures };
+  let replaced = 0;
+
+  for (const [k] of texEntries) {
+    const normKey = normalizeVfsPath(k).replace(/\.(png|tga)$/i, "").toLowerCase();
+    const keyStem = normKey.replace(/^textures\/blocks\//, "");
+    const match =
+      (targetNorm && normKey === targetNorm) ||
+      texEntries.length === 1 ||
+      entryStem.startsWith(`${keyStem}_`) ||
+      entryStripped === stripStateSuffixForModelMatch(keyStem);
+    if (match) {
+      nextTextures[k] = stateSource;
+      replaced++;
+    }
+  }
+
+  if (replaced === 0) return null;
+  return { ...model, id: entry.id, textures: nextTextures };
+}
+
 /**
  * Resolves a `PackPreviewEntry` into a Three.js-renderable `Block3DModel` or `Entity3DModel`.
  */
@@ -167,7 +286,30 @@ export async function resolveEntrySceneModel(
     );
     const vanillaModel = await fetchJsonOptional<Entity3DModel>(entityUrl);
     if (vanillaModel && vanillaModel.type === "entity3d") {
-      return rewriteVanillaEntityModelWithPack(vanillaModel, entry.overrideTextureAsset, ctx);
+      const texAsset =
+        entry.id === "sheep"
+          ? await maybeCompositeSheepPngSource(entry.overrideTextureAsset)
+          : entry.overrideTextureAsset;
+      return rewriteVanillaEntityModelWithPack(vanillaModel, texAsset, ctx);
+    }
+    return null;
+  }
+
+  if (entry.kind === "texture" && entry.textureGroup === "blocks" && entry.spriteSource) {
+    if (entry.parentVanillaId && ctx.dataBase) {
+      const blockUrl = dataPathUrl(
+        ctx.dataBase,
+        `${paths.models.blocks}/${encodeURIComponent(entry.parentVanillaId)}.json`
+      );
+      const vanillaModel = await fetchJsonOptional<Block3DModel>(blockUrl);
+      if (vanillaModel && vanillaModel.type === "block3d") {
+        const overridden = rewriteVanillaBlockModelWithPack(vanillaModel, ctx);
+        const substituted = substituteStateTextureOnBlockModel(overridden, entry, entry.spriteSource);
+        if (substituted) return substituted;
+      }
+    }
+    if (entry.blockFaces && Object.keys(entry.blockFaces).length > 0) {
+      return buildCubeFromBlockFaces(entry.id, entry.blockFaces);
     }
     return null;
   }
@@ -185,34 +327,67 @@ export async function resolveEntrySceneModel(
     }
 
     if (entry.blockFaces && Object.keys(entry.blockFaces).length > 0) {
-      const firstFace = Object.values(entry.blockFaces)[0]!;
-      const up = entry.blockFaces.up ?? entry.blockFaces.up_down ?? firstFace;
-      const down = entry.blockFaces.down ?? entry.blockFaces.up_down ?? up;
-      const side = entry.blockFaces.side ?? firstFace;
-      const north = entry.blockFaces.north ?? side;
-      const south = entry.blockFaces.south ?? side;
-      const east = entry.blockFaces.east ?? side;
-      const west = entry.blockFaces.west ?? side;
-
-      const cube = createStandardCubeModel(entry.id, {
-        up: "__up__",
-        down: "__down__",
-        north: "__north__",
-        south: "__south__",
-        east: "__east__",
-        west: "__west__",
-      });
-
-      cube.textures = {
-        __up__: up,
-        __down__: down,
-        __north__: north,
-        __south__: south,
-        __east__: east,
-        __west__: west,
-      };
-      return cube;
+      return buildCubeFromBlockFaces(entry.id, entry.blockFaces);
     }
+  }
+
+  return null;
+}
+
+/**
+ * Resolves a folded state / baby / variant option attached to a parent `PackPreviewEntry`
+ * into a 3D scene model (or `null` when it should render as a crisp 2D sprite).
+ */
+export async function resolveVariantSceneModel(
+  parentEntry: PackPreviewEntry,
+  variant: PackVariantOption,
+  ctx: PackRenderContext
+): Promise<Block3DModel | Entity3DModel | null> {
+  const paths = resolveDataPaths(ctx.meta);
+
+  if (parentEntry.kind === "entity" && ctx.dataBase) {
+    const modelIdsToTry = variant.vanillaModelId
+      ? [variant.vanillaModelId, parentEntry.id]
+      : [parentEntry.id];
+    for (const modelId of modelIdsToTry) {
+      const entityUrl = dataPathUrl(
+        ctx.dataBase,
+        `${paths.models.entities}/${encodeURIComponent(modelId)}.json`
+      );
+      const vanillaModel = await fetchJsonOptional<Entity3DModel>(entityUrl);
+      if (vanillaModel && vanillaModel.type === "entity3d") {
+        const texAsset =
+          parentEntry.id === "sheep"
+            ? await maybeCompositeSheepPngSource(variant.spriteSource)
+            : variant.spriteSource;
+        return rewriteVanillaEntityModelWithPack(vanillaModel, texAsset, ctx);
+      }
+    }
+    return null;
+  }
+
+  if (parentEntry.kind === "block") {
+    if (ctx.dataBase) {
+      const blockUrl = dataPathUrl(
+        ctx.dataBase,
+        `${paths.models.blocks}/${encodeURIComponent(parentEntry.id)}.json`
+      );
+      const vanillaModel = await fetchJsonOptional<Block3DModel>(blockUrl);
+      if (vanillaModel && vanillaModel.type === "block3d") {
+        const overridden = rewriteVanillaBlockModelWithPack(vanillaModel, ctx);
+        const syntheticView: PackPreviewEntry = {
+          ...parentEntry,
+          id: variant.id,
+          stateTargetTexPath: variant.stateTargetTexPath,
+        };
+        const substituted = substituteStateTextureOnBlockModel(overridden, syntheticView, variant.spriteSource);
+        if (substituted) return substituted;
+      }
+    }
+    if (variant.blockFaces && Object.keys(variant.blockFaces).length > 0) {
+      return buildCubeFromBlockFaces(variant.id, variant.blockFaces);
+    }
+    return null;
   }
 
   return null;
@@ -302,6 +477,25 @@ export async function renderEntriesBatchToPngs(
         const dataUrl = await renderSpriteToPngDataUrl(entry.spriteSource, size);
         if (dataUrl) {
           results.push({ filename: `${entry.kind}/${safeName}.png`, dataUrl });
+        }
+      } else if (entry.kind === "texture" && entry.spriteSource) {
+        const outPath = `texture/${entry.textureGroup ? `${entry.textureGroup}/` : ""}${safeName}.png`;
+        const stateModel =
+          entry.textureGroup === "blocks" && (entry.blockFaces || entry.parentVanillaId)
+            ? await resolveEntrySceneModel(entry, ctx)
+            : null;
+        if (stateModel) {
+          const out = await renderSceneToPngs(renderer, textureCache, stateModel, [size]);
+          const b64 = out[size];
+          if (b64) {
+            results.push({ filename: outPath, dataUrl: `data:image/png;base64,${b64}` });
+            onProgress?.(i + 1, entries.length);
+            continue;
+          }
+        }
+        const dataUrl = await renderSpriteToPngDataUrl(entry.spriteSource, size);
+        if (dataUrl) {
+          results.push({ filename: outPath, dataUrl });
         }
       } else {
         const model = await resolveEntrySceneModel(entry, ctx);

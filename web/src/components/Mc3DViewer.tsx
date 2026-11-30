@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from "react";
 import type { Block3DModel, Entity3DModel, TextureSource } from "@shulker-studio/bedrock-schema";
 import type { InteractiveViewerHandle } from "@shulker-studio/bedrock-renderer";
 import {
+  type BlockStateVariantSpec,
   type CdnSourceKey,
+  type EntityFormVariantSpec,
   type MetaLike,
   type ResolveIndex,
   buildResourceTextureUrls,
@@ -19,6 +21,8 @@ interface Mc3DViewerProps {
   meta: MetaLike | null;
   resolveIndex: ResolveIndex | null;
   source?: CdnSourceKey;
+  activeBlockState?: BlockStateVariantSpec | null;
+  activeEntityVariant?: EntityFormVariantSpec | null;
   onToast?: (msg: string) => void;
 }
 
@@ -55,6 +59,8 @@ export function Mc3DViewer({
   meta,
   resolveIndex,
   source = "jsdmirror",
+  activeBlockState = null,
+  activeEntityVariant = null,
   onToast,
 }: Mc3DViewerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -94,13 +100,32 @@ export function Mc3DViewer({
       let model: Block3DModel | Entity3DModel | null = null;
 
       if (cat === "entity") {
+        const targetModelId = activeEntityVariant?.modelId || namespace;
         const entityUrl = dataPathUrl(
           dataBase,
-          `${paths.models.entities}/${encodeURIComponent(namespace)}.json`
+          `${paths.models.entities}/${encodeURIComponent(targetModelId)}.json`
         );
         const rawEntity = await fetchJsonOptional<Entity3DModel>(entityUrl);
         if (rawEntity && rawEntity.type === "entity3d") {
           model = rewriteEntityModelUrls(rawEntity, dataBase);
+          if (activeEntityVariant?.texturePath) {
+            const texUrls = buildResourceTextureUrls(activeEntityVariant.texturePath, dataBase, source);
+            if (texUrls.primary) {
+              model = {
+                ...model,
+                textureAsset: { kind: "url", url: texUrls.primary },
+              };
+            }
+          }
+          if (activeEntityVariant?.overlayTexturePath) {
+            const ovUrls = buildResourceTextureUrls(activeEntityVariant.overlayTexturePath, dataBase, source);
+            if (ovUrls.primary) {
+              model = {
+                ...model,
+                overlayTextureAsset: { kind: "url", url: ovUrls.primary },
+              };
+            }
+          }
         }
       } else {
         const blockUrl = dataPathUrl(
@@ -110,6 +135,26 @@ export function Mc3DViewer({
         const rawBlock = await fetchJsonOptional<Block3DModel>(blockUrl);
         if (rawBlock && rawBlock.type === "block3d") {
           model = rewriteBlockModelUrls(rawBlock, dataBase);
+          if (activeBlockState) {
+            const firstFacePath = Object.values(activeBlockState.faceTextures)[0];
+            if (firstFacePath) {
+              const stateUrl = buildResourceTextureUrls(firstFacePath, dataBase, source).primary;
+              if (stateUrl) {
+                const targetNorm = activeBlockState.replaceTexPath
+                  ? activeBlockState.replaceTexPath.replace(/\.(png|tga)$/i, "").toLowerCase()
+                  : "";
+                const texEntries = Object.entries(model.textures || {});
+                const nextTextures: Record<string, TextureSource> = { ...model.textures };
+                for (const [k] of texEntries) {
+                  const kNorm = k.replace(/\.(png|tga)$/i, "").toLowerCase();
+                  if ((targetNorm && kNorm === targetNorm) || texEntries.length === 1) {
+                    nextTextures[k] = { kind: "url", url: stateUrl };
+                  }
+                }
+                model = { ...model, textures: nextTextures };
+              }
+            }
+          }
         } else {
           const faces = getResourceTexturePaths(resolveIndex, namespace);
           const hasBlockTex = cat === "block" || faces.some((f) => f.path.startsWith("textures/blocks/"));
@@ -118,6 +163,32 @@ export function Mc3DViewer({
             for (const f of faces) {
               const urls = buildResourceTextureUrls(f.path, dataBase, source);
               if (urls.primary) faceTextures[f.key] = urls.primary;
+            }
+            if (activeBlockState) {
+              const overrideFaces = activeBlockState.faceTextures || {};
+              if (overrideFaces.all) {
+                const u = buildResourceTextureUrls(overrideFaces.all, dataBase, source).primary;
+                if (u) {
+                  for (const k of Object.keys(faceTextures)) faceTextures[k] = u;
+                  faceTextures.default = u;
+                }
+              } else {
+                for (const [fk, fp] of Object.entries(overrideFaces)) {
+                  const u = buildResourceTextureUrls(fp, dataBase, source).primary;
+                  if (u) {
+                    if (fk === "north" && "front" in faceTextures) faceTextures.front = u;
+                    else if (fk === "south" && "back" in faceTextures) faceTextures.back = u;
+                    else if ((fk === "up" || fk === "down") && "up_down" in faceTextures) {
+                      const prev = faceTextures.up_down;
+                      delete faceTextures.up_down;
+                      faceTextures.up = fk === "up" ? u : prev;
+                      faceTextures.down = fk === "down" ? u : prev;
+                    } else {
+                      faceTextures[fk] = u;
+                    }
+                  }
+                }
+              }
             }
             if (Object.keys(faceTextures).length > 0) {
               model = rendererMod.createStandardCubeModel(namespace, faceTextures);
@@ -152,7 +223,7 @@ export function Mc3DViewer({
       handleRef.current = null;
       mountedHandle?.dispose();
     };
-  }, [cat, namespace, dataBase, meta, resolveIndex, source]);
+  }, [cat, namespace, dataBase, meta, resolveIndex, source, activeBlockState, activeEntityVariant]);
 
   return (
     <div
@@ -261,11 +332,13 @@ export function Mc3DViewer({
               onClick={() => {
                 const dataUrl = handleRef.current?.snapshotPng(256);
                 if (!dataUrl) return;
+                const variantTag = activeEntityVariant?.key || activeBlockState?.key;
+                const fileName = variantTag ? `${namespace}-${variantTag}-3d.png` : `${namespace}-3d.png`;
                 const a = document.createElement("a");
                 a.href = dataUrl;
-                a.download = `${namespace}-3d.png`;
+                a.download = fileName;
                 a.click();
-                onToast?.(`已导出 ${namespace}-3d.png (256×256)`);
+                onToast?.(`已导出 ${fileName} (256×256)`);
               }}
             >
               导出 PNG

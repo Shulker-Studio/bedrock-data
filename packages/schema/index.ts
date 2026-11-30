@@ -141,10 +141,46 @@ export interface BedrockRecipesBundle {
   byOutput: Record<string, CompactRecipe[]>;
 }
 
+export interface BlockPropertyDef {
+  type: "bool" | "int" | "string";
+  values: Array<string | number | boolean>;
+}
+
+export interface BlockStateVariantSpec {
+  key: string;
+  label: string;
+  stateExpr?: string;
+  faceTextures: Record<string, string>;
+  replaceTexPath?: string;
+}
+
+export interface BlockStatesEntry {
+  properties?: string[];
+  visualStates?: BlockStateVariantSpec[];
+}
+
+export interface EntityFormVariantSpec {
+  key: string;
+  label: string;
+  isBaby?: boolean;
+  modelId?: string;
+  texturePath: string;
+  overlayTexturePath?: string;
+}
+
+export interface VariantsManifest {
+  version: string;
+  generatedAt: string;
+  propertyDefs: Record<string, BlockPropertyDef>;
+  blocks: Record<string, BlockStatesEntry>;
+  entities: Record<string, EntityFormVariantSpec[]>;
+}
+
 export interface MetaPathsV1 {
   locales: Record<SupportedLocale, string>;
   resolveMap: string;
   recipes?: string;
+  variants?: string;
   renderHashes?: string;
   icons: Record<string, string>;
   textures: string;

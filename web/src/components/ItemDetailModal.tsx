@@ -13,7 +13,11 @@ import {
 import { CopyCode } from "./CopyCode";
 import { Mc3DViewer } from "./Mc3DViewer";
 import {
+  type BlockPropertyDef,
+  type BlockStateVariantSpec,
+  type BlockStatesEntry,
   type CdnSourceKey,
+  type EntityFormVariantSpec,
   type IconSize,
   type LegacyRef,
   type LocaleKey,
@@ -94,9 +98,15 @@ const STATION_LABELS: Record<string, { zh: string; icon: string }> = {
   cartography_table: { zh: "制图台", icon: "cartography_table" },
 };
 
+const EXTRA_3D_PREVIEW_ITEMS = new Set(["shield", "banner"]);
+
 interface ItemDetailModalProps {
   cat: "item" | "block" | "entity";
   entry: CatalogEntry;
+  hasBlockForm?: boolean;
+  blockStates?: BlockStatesEntry | null;
+  propertyDefs?: Record<string, BlockPropertyDef>;
+  entityVariants?: EntityFormVariantSpec[] | null;
   allNames: { zh_CN: string; zh_TW: string; en_US: string };
   legacyRefs?: LegacyRef[];
   locale?: LocaleKey;
@@ -121,6 +131,10 @@ interface ItemDetailModalProps {
 export function ItemDetailModal({
   cat,
   entry,
+  hasBlockForm,
+  blockStates,
+  propertyDefs,
+  entityVariants,
   allNames,
   legacyRefs,
   locale = "zh_CN",
@@ -142,6 +156,7 @@ export function ItemDetailModal({
 }: ItemDetailModalProps) {
   const [enchanted, setEnchanted] = useState(false);
   const [show3D, setShow3D] = useState(false);
+  const [selectedStateKey, setSelectedStateKey] = useState<string>("default");
   const [damage, setDamage] = useState(0);
   const [unbreaking, setUnbreaking] = useState(0);
   const [recipeIdx, setRecipeIdx] = useState(0);
@@ -170,6 +185,7 @@ export function ItemDetailModal({
   useEffect(() => {
     setEnchanted(false);
     setShow3D(false);
+    setSelectedStateKey("default");
     setDamage(0);
     setUnbreaking(0);
     setRecipeIdx(0);
@@ -364,9 +380,28 @@ export function ItemDetailModal({
       .filter((k): k is IconSize => ["48", "64", "128", "256"].includes(k))
       .sort((a, b) => Number(b) - Number(a))
   );
+  const visualBlockStates: BlockStateVariantSpec[] =
+    cat !== "entity" ? (blockStates?.visualStates || []) : [];
+  const entityVariantList: EntityFormVariantSpec[] =
+    cat === "entity" ? (entityVariants || []) : [];
+  const activeBlockState =
+    selectedStateKey !== "default"
+      ? visualBlockStates.find((s) => s.key === selectedStateKey) || null
+      : null;
+  const activeEntityVariant =
+    selectedStateKey !== "default"
+      ? entityVariantList.find((v) => v.key === selectedStateKey) || null
+      : null;
+  const hasBabyVariant = entityVariantList.some((v) => v.isBaby);
+  const blockPropNames = cat !== "entity" ? (blockStates?.properties || []) : [];
+
   const canPreview3D =
     cat === "block" ||
     cat === "entity" ||
+    Boolean(hasBlockForm) ||
+    EXTRA_3D_PREVIEW_ITEMS.has(entry.namespace) ||
+    visualBlockStates.length > 0 ||
+    entityVariantList.length > 0 ||
     Boolean(resolveIndex?.blocks.has(entry.namespace)) ||
     texturePaths.some((tp) => tp.path.startsWith("textures/blocks/"));
   const activeUsesMode: "ingredient" | "station" =
@@ -461,6 +496,54 @@ export function ItemDetailModal({
             })}
           </div>
 
+          {(visualBlockStates.length > 0 || entityVariantList.length > 0) && (
+            <div className="mc-well" style={{ marginBottom: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: 12 }}>
+                <strong style={{ marginRight: 2 }}>
+                  {cat === "entity" ? "形态 / 变体：" : "方块状态："}
+                </strong>
+                <button
+                  type="button"
+                  className={`mc-btn sm${selectedStateKey === "default" ? " active" : ""}`}
+                  onClick={() => setSelectedStateKey("default")}
+                >
+                  {cat === "entity" && hasBabyVariant ? "成年 (默认)" : "默认"}
+                </button>
+                {visualBlockStates.map((st) => (
+                  <button
+                    key={st.key}
+                    type="button"
+                    className={`mc-btn sm${selectedStateKey === st.key ? " active" : ""}`}
+                    onClick={() => {
+                      setSelectedStateKey(st.key);
+                      setShow3D(true);
+                    }}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+                {entityVariantList.map((ev) => (
+                  <button
+                    key={ev.key}
+                    type="button"
+                    className={`mc-btn sm${selectedStateKey === ev.key ? " active" : ""}`}
+                    onClick={() => {
+                      setSelectedStateKey(ev.key);
+                      setShow3D(true);
+                    }}
+                  >
+                    {ev.label}
+                  </button>
+                ))}
+              </div>
+              {!show3D && (
+                <div style={{ fontSize: 11, color: "#4f4f4f", marginTop: 4 }}>
+                  点击任意状态或形态即可直接展开 3D 实时预览
+                </div>
+              )}
+            </div>
+          )}
+
           {show3D && canPreview3D && (
             <div className="mc-well" style={{ marginBottom: 12 }}>
               <Mc3DViewer
@@ -470,6 +553,8 @@ export function ItemDetailModal({
                 meta={meta}
                 resolveIndex={resolveIndex}
                 source={source}
+                activeBlockState={activeBlockState}
+                activeEntityVariant={activeEntityVariant}
                 onToast={onToast}
               />
             </div>
@@ -832,6 +917,37 @@ export function ItemDetailModal({
                     </td>
                   </tr>
                 )}
+                {blockPropNames.length > 0 && (
+                  <tr>
+                    <td style={{ fontWeight: 700, verticalAlign: "top" }}>方块状态属性</td>
+                    <td>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                        {blockPropNames.map((propName) => {
+                          const def = propertyDefs?.[propName];
+                          let valDesc = "";
+                          if (def && def.values.length > 0) {
+                            if (def.type === "int" && def.values.length > 3) {
+                              valDesc = `: ${def.values[0]}..${def.values[def.values.length - 1]}`;
+                            } else {
+                              valDesc = `: ${def.values.slice(0, 4).join("/")}${def.values.length > 4 ? "…" : ""}`;
+                            }
+                          }
+                          return (
+                            <CopyCode
+                              key={propName}
+                              value={propName}
+                              onToast={onToast}
+                              title={`点击复制方块状态属性名 ${propName}`}
+                              style={{ fontSize: 11 }}
+                            >
+                              {propName}{valDesc}
+                            </CopyCode>
+                          );
+                        })}
+                      </div>
+                    </td>
+                  </tr>
+                )}
                 {maxDur && <tr><td style={{ fontWeight: 700 }}>最大耐久</td><td><CopyCode value={String(maxDur)} onToast={onToast} /></td></tr>}
                 {entry.ID !== undefined && (
                   <tr>
@@ -852,9 +968,17 @@ export function ItemDetailModal({
                           <CopyCode
                             value={texturePaths[0].path}
                             onToast={onToast}
-                            title="点击复制材质包内贴图路径（可直接用作表单按钮图标）"
+                            title={
+                              texturePaths[0].isEntitySheet
+                                ? "点击复制该条目对应的实体模型贴图路径"
+                                : "点击复制材质包内贴图路径（可直接用作表单按钮图标）"
+                            }
                           />
-                          <span style={{ fontSize: 11, color: "#555" }}>表单图标可用</span>
+                          <span style={{ fontSize: 11, color: "#555" }}>
+                            {texturePaths[0].isEntitySheet
+                              ? "3D 实体 UV 贴图（原版无独立 2D 表单图标）"
+                              : "表单图标可用"}
+                          </span>
                         </div>
                       ) : (
                         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
