@@ -1,25 +1,22 @@
 # bedrock-data
 
-基于 Mojang 官方资源的 Minecraft 基岩版（Minecraft: Bedrock Edition）数据值、多语言译名与多分辨率 3D/2D 图标自动生成项目。
+基于 Mojang 官方资源的 Minecraft 基岩版（Minecraft: Bedrock Edition）数据值、多语言译名、配方、Classic UI 组件库与多分辨率 3D/2D 图标自动生成项目。
 
 - **在线预览**：https://shulker-studio.github.io/bedrock-data/
 - **仓库地址**：https://github.com/Shulker-Studio/bedrock-data
-- **架构与重构规划**：[`docs/architecture.md`](./docs/architecture.md)（`refact` 分支正在推进模块化与 `schemaVersion: 1` 架构升级）
-
-> [!NOTE]
-> 当前项目仍在开发中，正式架构规范、资源包解析器与 Three.js 实时渲染模块设计见 [`docs/architecture.md`](./docs/architecture.md)。
+- **文档中心**：
+  - [架构与模块化设计（`docs/architecture.md`）](./docs/architecture.md)
+  - [数据协议与 SDK API 参考（`docs/api.md`）](./docs/api.md)
+  - [部署、GitHub Actions 与本地运行指南（`docs/deployment.md`）](./docs/deployment.md)
 
 ## 目录
 
 - [分支与版本结构](#分支与版本结构)
 - [数据内容与分辨率规格](#数据内容与分辨率规格)
 - [CDN 与直链使用方法](#cdn-与直链使用方法)
-- [按命名空间 ID + 数据值 + 尺寸解析图标](#按命名空间-id--数据值--尺寸解析图标resolverjs--resolve-mapjson)
-- [纯 CSS 动态样式与原生 UI 组件](#纯-css-动态样式附魔流光--盔甲纹饰--旗帜图案mc-overlayscss--overlays)
-- [增量去重渲染机制](#增量去重渲染机制)
-- [GitHub Actions 与 Pages 配置指南](#github-actions-与-pages-配置指南)
-- [本地运行（需要 Node.js >= 22.18）](#本地运行需要-nodejs--2218)
-- [架构与重构规划](#架构与重构规划)
+- [按命名空间与数据值解析（sdk/resolver.js）](#按命名空间与数据值解析sdkresolverjs)
+- [纯 CSS 动态样式与原生 UI 组件](#纯-css-动态样式与原生-ui-组件)
+- [本地开发快速开始](#本地开发快速开始)
 - [版权声明与 Mojang 归属说明](#版权声明与-mojang-归属说明)
 
 ---
@@ -28,11 +25,10 @@
 
 | 分支 / Tag | 定位 | 内容 |
 | --- | --- | --- |
-| **`main`** | 纯生成器源码 | `packages/`（schema / codec / resolver / pack-parser / renderer / ui 六个跨端核心包）、`web/`（Vite + React 预览站源码）、`scripts/`（数据管线与 CI 脚本）、`tests/`、`docs/`、`.github/workflows/` |
-| **`refact`** | 统一架构重构分支 | 正在分阶段推进 `packages/` 核心包拆解、`@shulker-studio/bedrock-pack-parser`、`@shulker-studio/bedrock-renderer` 与 `data` 新目录规范，详见 [`docs/architecture.md`](./docs/architecture.md) |
-| **`data`** | 纯资源产物分支（`schemaVersion: 1`） | 根目录仅 `meta.json`（路径真相源）；`data/`（locales / `resolve-map.json` / `recipes.json` / `render-hashes.json`）、`sdk/`（`resolver.js`、`durability.js`、`codec.js`、`ui.js`、`renderer.js`、`overlays.css`、`ui-components.css`）、`icons/48|64|128|256/`（四档图标）、`textures/`（原版 2D 贴图）、`overlays/`（glint / trims / trims3d / banner / ui）、`models/`（`blocks/` 异形方块与 `entities/` 骨骼几何，纯 IR 零 Base64） |
-| **`v*` Tag** | 版本快照 | 所有版本标签（如 `v1.26.60`）均直接打在 `data` 分支对应提交上，不额外发布 GitHub Release |
-| **`gh-pages`** | 在线预览分支 | 基于 Vite + React + TypeScript 构建的经典 Minecraft Classic 风格多页站点，分为三大板块：**数据图鉴**（`index.html`，物品/药水/方块/实体/状态效果/魔咒/生物群系）、**工坊**（`trims.html` Three.js 3D 盔甲与旗帜盾试衣间、`banner.html` 旗帜工坊、`text.html` 基岩版 § 颜色代码多界面预览、`form.html` Script API & LSE 表单工坊）与**开发者**（`dev.html`，`ui.js` 1:1 原版 UI 组件展厅、109 张 UI 贴图库、ID 解析与耐久调试台、CDN 镜像下载），全站桌面与移动端视觉统一，并保留 `codec.js` 与 `?embed=1` 嵌入模式 |
+| **`main`** | 纯生成器源码 | `packages/`（`schema` / `codec` / `resolver` / `pack-parser` / `renderer` / `ui`）、`web/`（Vite + React 预览站）、`scripts/`、`tests/`、`docs/`、`.github/workflows/` |
+| **`data`** | 纯资源产物分支（`schemaVersion: 1`） | `meta.json`（路径真相源）；`data/`（locales / `resolve-map.json` / `recipes.json` / `render-hashes.json`）、`sdk/`（7 个零依赖 ESM/CSS）、`icons/48|64|128|256/`、`textures/`、`overlays/`、`models/` |
+| **`v*` Tag** | 不可变版本快照 | 打在 `data` 分支对应提交上（`v1.26.60` 或修订快照 `v1.26.60-r2`） |
+| **`gh-pages`** | 在线预览分支 | Classic 风格多页预览站（图鉴 `index.html`、工坊 `trims.html` / `banner.html` / `text.html` / `form.html`、开发者 `dev.html`），支持 `?embed=1` 与弹窗按需 3D 预览 |
 
 ---
 
@@ -119,7 +115,7 @@
 
 ---
 
-## 按命名空间 ID + 数据值 + 尺寸解析图标（`sdk/resolver.js` + `data/resolve-map.json`）
+## 按命名空间与数据值解析（`sdk/resolver.js`）
 
 `data` 分支内置 **`data/resolve-map.json`** 以及开箱即用的零依赖 ES Module **`sdk/resolver.js`**，并已完整渲染全部 47 个基岩版药水数据值（`potion` / `splash_potion` / `lingering_potion` `0..46`）、全部药箭数据值（`arrow` `1..47`）以及 16 色床（`bed` `0..15`），同时包含 1.16–1.26 官方扁平化与近期改名映射（如 `wool:14` → `red_wool`、`planks:1` → `spruce_planks`、`dye:15` → `bone_meal`、`spawn_egg:33` → `creeper_spawn_egg`、`grass` → `grass_block`、`scute` → `turtle_scute`、`chain` → `iron_chain`）。
 
@@ -183,7 +179,7 @@ def resolve_icon_url(raw_id: str, data: int = 0, size: int = 128, prefer_block: 
 
 ---
 
-## 纯 CSS 动态样式：附魔流光 / 盔甲纹饰 / 旗帜图案（`sdk/overlays.css` + `overlays/`）
+## 纯 CSS 动态样式与原生 UI 组件
 
 `data` 分支直接附带了开箱即用的纯 CSS 样式表 **`sdk/overlays.css`**（叠加效果）与 **`sdk/ui-components.css`**（背包/面板/Tooltip/HUD），以及精简官方素材目录 **`overlays/`**（合计仅 ~35 KB）：
 
@@ -270,104 +266,24 @@ console.log(data.block[0], iconUrl("grass_block", 128));
 
 ---
 
-## 增量去重渲染机制
+## 本地开发快速开始
 
-为避免每次版本更新或跨平台 / 浏览器升级导致上万张 PNG 全部产生无效 Git 变更，生成器会为每个图标计算基于「渲染器版本 + 3D/2D 几何 + 贴图原始字节」的确定性 SHA-256 哈希，并写入 `data` 分支的 `render-hashes.json`：
-
-- CI 每次更新前通过 `scripts/fetch-prev-data.sh` 拉取已有 `data` 分支，再以 `--reuse-dir ./prev-data` 运行生成；
-- 输入未发生变化的图标直接字节级复用旧 PNG，跳过浏览器渲染；
-- 只有 MC 新版本新增或贴图发生变更的图标才会重新渲染并写入 `git commit`（当主动修改渲染逻辑并提升 `RENDERER_VERSION` 时，才会触发全量重渲）。
-
----
-
-## GitHub Actions 与 Pages 配置指南
-
-工作流全程仅使用 GitHub 自动注入的 `GITHUB_TOKEN`，**无需配置任何额外的 Secrets 或 Personal Access Token**。
-
-### 1. 工作流说明
-
-- **`.github/workflows/update-data.yml`**（`Update Bedrock Data`）
-  - **定时触发**：每天 `UTC 02:00`（北京时间 `10:00`）自动检查 Mojang 官方最新基岩版版本；
-  - **自动跳过**：若对应版本的 `v<version>` Tag 已存在，直接跳过后续构建与渲染；
-  - **增量发布**：检测到新版本时执行增量渲染，通过 `scripts/ci/publish-data.sh` 推送至 `data` 分支并在该提交上打 `v<version>` Tag；
-  - **手动触发**：支持在 Actions 页面使用 `workflow_dispatch`，可选填 `version`（手动指定版本号）或勾选 `force`（即使 Tag 已存在也强制重跑）。
-- **`.github/workflows/deploy-web.yml`**（`Deploy Web Preview`）
-  - 监听 `main` 分支的 `web/**`、`packages/**`、`vite.config.ts`、`package.json`、`package-lock.json`、`scripts/ci/deploy-web.sh` 及工作流自身变更，自动通过 `scripts/ci/deploy-web.sh` 同步静态网页到 `gh-pages` 分支，也支持手动触发。
-
-### 2. 仓库与组织权限配置（必做）
-
-1. **开启 Actions 与写入权限**：
-   - 进入仓库 **Settings → Actions → General**；
-   - **Actions permissions** 选择 **`Allow all actions and reusable workflows`**；
-   - **Workflow permissions** 选择 **`Read and write permissions`** 并保存。
-   - 若仓库位于 Organization（如 `Shulker-Studio`）下，请确保组织级 **Org Settings → Actions → General** 同样允许上述权限。
-2. **激活定时任务**：
-   - 仓库首次推送或迁移后，打开 **Actions** 标签页，若顶部出现提示请点击启用工作流；
-   - 建议手动运行一次 **Update Bedrock Data → Run workflow** 验证权限与版本检测是否正常。
-3. **开启 GitHub Pages**：
-   - 进入 **Settings → Pages → Build and deployment**；
-   - **Source** 选择 **`Deploy from a branch`**；
-   - **Branch** 选择 **`gh-pages`**、目录选择 **`/ (root)`** 并保存。
-4. **分支保护注意事项**：
-   - 如需配置 Branch Protection / Rulesets，可仅保护 `main` 分支；
-   - 请**不要**限制 `github-actions[bot]` 推送 `data`、`gh-pages` 分支或更新 `v*` Tag。
-
----
-
-## 本地运行（需要 Node.js >= 22.18）
-
-项目直接基于 Node.js 原生 TypeScript 支持运行，无需编译步骤：
+需要 **Node.js >= 22.18**（直接基于原生 TypeScript 类型剥离运行，无需额外转译步骤）：
 
 ```bash
-npm ci
-npm run typecheck
-npm run generate      # 生成 data-dist/ 图标与 JSON 数据
-npm run dev:web       # 启动 Vite 热更新预览服务（自动挂载 /data）
-npm run build:web     # 构建前端多页站点到 site-dist/
+npm ci               # 安装依赖
+npm run typecheck    # 校验全量核心包、脚本与前端类型
+npm test             # 运行 Node 原生单元测试
+npm run build:sdk    # 构建零依赖 ESM/CSS 运行时至 sdk-dist/
+npm run build:data   # 下载官方资产并增量生成 data-dist/（等价于 npm run generate）
+npm run dev:web      # 启动 Vite 热更新预览站（自动将 ./data-dist 挂载为 /data）
+npm run build:web    # 构建静态多页站点到 site-dist/
 ```
 
-常用参数示例（输出目录默认 `./data-dist/`，已加入 `.gitignore`）：
-
-```bash
-# 自动下载官方资源并生成 4 档全量数据与图标
-node ./src/build3d.ts --auto-download --out ./data-dist --sizes 256,128,64,48 --export-bedatavalue
-
-# 复用已有数据目录进行增量渲染
-node ./src/build3d.ts --auto-download --out ./data-dist --reuse-dir ./prev-data --sizes 256,128,64,48 --export-bedatavalue
-
-# 仅渲染指定样本进行调试
-node ./src/build3d.ts --auto-download --out ./preview-3d --sizes 256,128 --only block:grass_block,item:diamond_sword,entity:creeper
-```
-
-`src/build3d.ts` 支持的主要参数：
-
-| 参数 | 说明 |
-| --- | --- |
-| `--auto-download` | 自动下载并缓存 Mojang `bedrock-samples` 与 Java `client.jar` |
-| `--bedrock-dir` / `--java-dir` / `--meta-dir` | 手动指定本地资源包、Java 资产及元数据目录 |
-| `--cache-dir <dir>` | 自定义资产下载缓存目录（默认 `.cache/mcbe-assets`） |
-| `--force-refresh` | 强制忽略缓存重新拉取官方资产 |
-| `--out <dir>` | 指定生成产物输出目录 |
-| `--reuse-dir <dir>` | 指定已有 `data` 目录用于基于 `render-hashes.json` 的增量复用 |
-| `--size <px>` / `--sizes <list>` | 指定输出单档或多档分辨率（默认 `128`，常用 `256,128,64,48`） |
-| `--export-bedatavalue` | 导出 `schemaVersion: 1` 产物：`meta.json` + `data/` + `sdk/` + `icons/<size>/` + `textures/` + `overlays/` + `models/` |
-| `--export-trims3d <dir>` | 额外导出 3D 盔甲试衣间所需贴图与调色板至指定目录 |
-| `--only <ids>` | 仅渲染指定条目（逗号分隔，支持 `block:` / `item:` / `entity:` 前缀） |
-| `--entities-only` | 仅渲染实体条目 |
-| `--dry-run` | 仅生成审计/元数据统计，不实际写入渲染 PNG |
-
----
-
-## 架构与重构规划
-
-当前项目在 `refact` 分支推进整体架构升级，重点包括：
-
-- 抽象跨端资源包解析器 `@shulker-studio/bedrock-pack-parser`（虚拟文件系统 + 多包叠加）与纯 Three.js 渲染内核 `@shulker-studio/bedrock-renderer`（离线批渲染与网页实时 3D 预览共用）；
-- 取消顶层 `src/`，收敛为 `packages/` + `web/` + `scripts/` + `tests/` + `docs/`；
-- 规范化 `data` 分支布局（`schemaVersion: 1`、`meta.json` 自描述清单、`data/` / `sdk/` / `icons/` / `textures/` / `overlays/` / `models/`），控制全包体积远离 jsDelivr 50 MB 上限；
-- 分离轻量 `sync-sdk.yml` 与不可变快照 Tag（`v<version>` / `v<version>-r<N>`）发布流程。
-
-完整设计与分阶段路线图请参阅 [`docs/architecture.md`](./docs/architecture.md)。
+更详细的数据字段、SDK API、CLI 参数与 GitHub Actions 自动化配置，请参阅：
+- [`docs/api.md`](./docs/api.md)：`meta.json` / `data/` / `models/` 数据契约及 `sdk/*` API 用法
+- [`docs/deployment.md`](./docs/deployment.md)：本地构建参数、不可变版本 Tag 与三条 GitHub Actions 工作流说明
+- [`docs/architecture.md`](./docs/architecture.md)：跨端核心包架构与阶段化重构记录
 
 ---
 

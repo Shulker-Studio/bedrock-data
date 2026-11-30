@@ -1,15 +1,19 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
+import type { BedrockRecipesBundle, DataValueDocument } from "@shulker-studio/bedrock-schema";
 import { CREATIVE_CATEGORIES, classifyCreativeCategory, configureMcUi } from "@shulker-studio/bedrock-ui";
 import { ClassicShell } from "../components/ClassicShell";
 import { CopyCode } from "../components/CopyCode";
-import { type CatalogEntry, ItemDetailModal, type RecipesBundle } from "../components/ItemDetailModal";
+import { type CatalogEntry, ItemDetailModal } from "../components/ItemDetailModal";
 import { PotionDetailModal } from "../components/PotionDetailModal";
+import { useBedrockData } from "../hooks/useBedrockData";
 import { POTION_RECIPES } from "../lib/potionRecipes";
 import {
-  type DataPaths,
   type IconSize,
   type LocaleKey,
+  type MetaLike,
+  type PotionMetaEntry,
   type ResolveIndex,
+  type ResolveMapDocument,
   buildLegacyReverseIndex,
   buildPreservedQuery,
   copyText,
@@ -22,14 +26,16 @@ import {
   getResourceTexturePaths,
   getUrlParams,
   iconUrlFor,
-  loadWithFallback,
-  resolveDataPaths,
   resolveLegacyQuery,
-  resolveUiBaseUrl,
 } from "../lib/cdn";
 import { useSiteSettings, useToast } from "../lib/useSite";
 
 type CatalogTab = "item" | "potion" | "block" | "entity" | "effect" | "enchant" | "biome";
+type CreativeCategoryFilter = "all" | "construction" | "nature" | "equipment" | "items";
+
+type IndexedLocaleDoc = DataValueDocument & {
+  __byCat: Record<string, Map<string, CatalogEntry>>;
+};
 
 interface HoverTipState {
   title: string;
@@ -62,101 +68,82 @@ export function CatalogPage() {
   const [query, setQuery] = useState("");
   const [viewMode, setViewMode] = useState<"card" | "slot">("card");
   const [blockFilter, setBlockFilter] = useState<"all" | "distinct">("all");
-  const [creativeCat, setCreativeCat] = useState<"all" | "construction" | "nature" | "equipment" | "items">("all");
+  const [creativeCat, setCreativeCat] = useState<CreativeCategoryFilter>("all");
   const [limit, setLimit] = useState(240);
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [meta, setMeta] = useState<any>(null);
-  const [resolveMap, setResolveMap] = useState<any>(null);
-  const [recipesData, setRecipesData] = useState<RecipesBundle | null>(null);
+  const [meta, setMeta] = useState<MetaLike | null>(null);
+  const [resolveMap, setResolveMap] = useState<ResolveMapDocument | null>(null);
+  const [recipesData, setRecipesData] = useState<BedrockRecipesBundle | null>(null);
   const [resolveIndex, setResolveIndex] = useState<ResolveIndex | null>(null);
-  const [docs, setDocs] = useState<Record<LocaleKey, any>>({ zh_CN: null, zh_TW: null, en_US: null });
+  const [docs, setDocs] = useState<Record<LocaleKey, IndexedLocaleDoc | null>>({
+    zh_CN: null,
+    zh_TW: null,
+    en_US: null,
+  });
 
   const [detailTarget, setDetailTarget] = useState<{ cat: "item" | "block" | "entity"; entry: CatalogEntry } | null>(null);
   const [potionDetailAux, setPotionDetailAux] = useState<number | null>(null);
   const [hoverTip, setHoverTip] = useState<HoverTipState | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError("");
-    loadWithFallback({
-      repo: settings.repo,
-      ref: settings.ref,
-      source: settings.source,
-      customBase: settings.customBase,
-      loader: async (base) => {
-        // meta.json 是路径真相源：先取它，其余资源一律走由它推导出的 DataPaths。
-        const m = await fetchJsonStrict<any>(`${base}/meta.json`);
-        const paths = resolveDataPaths(m);
-        const [zhCN, zhTW, enUS, rmap, rec] = await Promise.all([
-          fetchJsonStrict(dataPathUrl(base, paths.locales.zh_CN)),
-          fetchJsonStrict(dataPathUrl(base, paths.locales.zh_TW)),
-          fetchJsonStrict(dataPathUrl(base, paths.locales.en_US)),
-          fetchJsonOptional(dataPathUrl(base, paths.resolveMap)),
-          fetchJsonOptional(dataPathUrl(base, paths.recipes)),
-        ]);
-        return { m, paths, zhCN, zhTW, enUS, rmap, rec };
-      },
-    })
-      .then(({ base, source, result }) => {
-        if (cancelled) return;
-        const uiBase = resolveUiBaseUrl(settings.repo, source, settings.customBase);
-        const rIdx: ResolveIndex | null = result.rmap
-          ? {
-              map: result.rmap,
-              icons: new Set(result.rmap.icons || []),
-              blocks: new Set(result.rmap.blocks || []),
-              entities: new Set(result.rmap.entities || []),
-            }
-          : null;
-
-        const nextDocs: Record<LocaleKey, any> = { zh_CN: null, zh_TW: null, en_US: null };
-        for (const [loc, doc] of [
-          ["zh_CN", result.zhCN],
-          ["zh_TW", result.zhTW],
-          ["en_US", result.enUS],
-        ] as const) {
-          const byCat: Record<string, Map<string, CatalogEntry>> = {};
-          for (const k of ["item", "block", "entity", "effect", "enchant", "biome"]) {
-            byCat[k] = new Map((doc[k] || []).map((x: CatalogEntry) => [x.namespace, x]));
+  const { loading, error } = useBedrockData({
+    settings,
+    updateSettings,
+    errorVersionText: "加载失败",
+    load: async ({ base, paths }) => {
+      const [zhCN, zhTW, enUS, rmap, rec] = await Promise.all([
+        fetchJsonStrict<DataValueDocument>(dataPathUrl(base, paths.locales.zh_CN)),
+        fetchJsonStrict<DataValueDocument>(dataPathUrl(base, paths.locales.zh_TW)),
+        fetchJsonStrict<DataValueDocument>(dataPathUrl(base, paths.locales.en_US)),
+        fetchJsonOptional<ResolveMapDocument>(dataPathUrl(base, paths.resolveMap)),
+        fetchJsonOptional<BedrockRecipesBundle>(dataPathUrl(base, paths.recipes)),
+      ]);
+      return { zhCN, zhTW, enUS, rmap, rec };
+    },
+    onSuccess: (result, { base, uiBase, meta: loadedMeta, paths }) => {
+      const rIdx: ResolveIndex | null = result.rmap
+        ? {
+            map: result.rmap,
+            icons: new Set(result.rmap.icons || []),
+            blocks: new Set(result.rmap.blocks || []),
+            entities: new Set(result.rmap.entities || []),
           }
-          nextDocs[loc] = { ...doc, __byCat: byCat };
-        }
+        : null;
 
-        setMeta(result.m);
-        setResolveMap(result.rmap);
-        setRecipesData(result.rec || null);
-        setResolveIndex(rIdx);
-        setDocs(nextDocs);
-        configureMcUi({
-          baseUrl: base,
-          uiBaseUrl: uiBase,
-          size: settings.size,
-          imageDirs: result.paths.icons,
-          resolveIndex: rIdx,
-          effectAliases: result.rmap?.overlays?.ui?.effectAliases || {},
-          effects: result.rmap?.overlays?.ui?.effects || null,
-          creativeItems: (result.zhCN?.item || []).map((x: CatalogEntry) => x.namespace),
-          recipes: result.rec || null,
-        });
-        const ver = result.m?.bedrockVersion && result.m.bedrockVersion !== "local"
-          ? `Bedrock ${result.m.bedrockVersion}`
-          : settings.ref;
-        updateSettings({ dataBase: base, uiBase, source, versionText: ver, dataPaths: result.paths as DataPaths });
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setError(String(err?.message || err));
-        updateSettings({ versionText: "加载失败" });
-        setLoading(false);
+      const nextDocs: Record<LocaleKey, IndexedLocaleDoc | null> = {
+        zh_CN: null,
+        zh_TW: null,
+        en_US: null,
+      };
+      for (const [loc, doc] of [
+        ["zh_CN", result.zhCN],
+        ["zh_TW", result.zhTW],
+        ["en_US", result.enUS],
+      ] as const) {
+        const byCat: Record<string, Map<string, CatalogEntry>> = {};
+        for (const k of ["item", "block", "entity", "effect", "enchant", "biome"] as const) {
+          byCat[k] = new Map(doc[k].map((x) => [x.namespace, x]));
+        }
+        nextDocs[loc] = { ...doc, __byCat: byCat };
+      }
+
+      setMeta(loadedMeta);
+      setResolveMap(result.rmap);
+      setRecipesData(result.rec || null);
+      setResolveIndex(rIdx);
+      setDocs(nextDocs);
+      configureMcUi({
+        baseUrl: base,
+        uiBaseUrl: uiBase,
+        size: settings.size,
+        imageDirs: paths.icons,
+        resolveIndex: rIdx,
+        effectAliases: result.rmap?.overlays?.ui?.effectAliases || {},
+        effects: result.rmap?.overlays?.ui?.effects || null,
+        creativeItems: result.zhCN.item.map((x) => x.namespace),
+        recipes: result.rec || null,
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [settings.repo, settings.ref, settings.source, settings.customBase]);
+    },
+  });
 
   const switchTab = (next: CatalogTab) => {
     setTab(next);
@@ -232,17 +219,17 @@ export function CatalogPage() {
   }, [activeDoc, docs, tab, creativeCat, blockFilter, resolveIndex, legacyReverse, query]);
 
   const potionsByAux = useMemo(() => {
-    const m = new Map<number, any>();
+    const m = new Map<number, PotionMetaEntry>();
     for (const p of resolveMap?.potions || []) m.set(p.aux, p);
     return m;
   }, [resolveMap]);
 
-  const filteredPotions = useMemo<any[]>(() => {
+  const filteredPotions = useMemo<PotionMetaEntry[]>(() => {
     const potions = resolveMap?.potions || [];
     const q = query.trim().toLowerCase();
     if (!q) return potions;
     return potions.filter(
-      (p: any) =>
+      (p) =>
         String(p.aux) === q ||
         (p.arrowAux !== null && String(p.arrowAux) === q) ||
         (p.effect || "").toLowerCase().includes(q) ||
@@ -434,7 +421,7 @@ export function CatalogPage() {
                     type="button"
                     className={`mc-btn sm${creativeCat === c.id ? " active" : ""}`}
                     style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
-                    onClick={() => { setCreativeCat(c.id as any); setLimit(240); }}
+                    onClick={() => { setCreativeCat(c.id as CreativeCategoryFilter); setLimit(240); }}
                   >
                     {ic && <img src={ic} width={15} height={15} className="pixel" alt="" />}
                     <span>{c.title}</span>
@@ -504,7 +491,7 @@ export function CatalogPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredPotions.map((p: any) => {
+                  {filteredPotions.map((p) => {
                     const uDrink = iconUrlFor(settings.dataBase, meta, resolveIndex, "item", p.item, settings.size);
                     const uSplash = iconUrlFor(settings.dataBase, meta, resolveIndex, "item", p.splash, settings.size);
                     const uLinger = iconUrlFor(settings.dataBase, meta, resolveIndex, "item", p.lingering, settings.size);
@@ -661,7 +648,7 @@ export function CatalogPage() {
             </>
           ) : (
             <>
-              <div className="mc-card-grid" style={{ ["--card-icon-box" as any]: `${cardIconBoxPx}px` }}>
+              <div className="mc-card-grid" style={{ "--card-icon-box": `${cardIconBoxPx}px` }}>
                 {filteredItems.slice(0, limit).map((it) => {
                   const u = iconUrlFor(settings.dataBase, meta, resolveIndex, tab, it.namespace, settings.size);
                   const fullId = `minecraft:${it.namespace}`;
@@ -773,6 +760,7 @@ export function CatalogPage() {
           versionText={settings.versionText}
           dataBase={settings.dataBase}
           uiBase={settings.uiBase}
+          source={settings.source}
           meta={meta}
           resolveIndex={resolveIndex}
           selectedSize={settings.size}
@@ -782,9 +770,9 @@ export function CatalogPage() {
       )}
 
       {/* Classic Potion Brewing & 4-Form Detail Modal */}
-      {potionDetailAux !== null && potionsByAux.get(potionDetailAux) && (
+      {potionDetailAux !== null && potionsByAux.has(potionDetailAux) && (
         <PotionDetailModal
-          potion={potionsByAux.get(potionDetailAux)}
+          potion={potionsByAux.get(potionDetailAux)!}
           potionsByAux={potionsByAux}
           locale={settings.locale}
           repo={settings.repo}

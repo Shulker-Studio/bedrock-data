@@ -1,17 +1,27 @@
 import React, { useEffect, useState } from "react";
-import { type IconSize, type LocaleKey, type ResolveIndex, buildGithubIssueUrl, copyText, getResourceTexturePaths, iconUrlFor } from "../lib/cdn";
+import {
+  type IconSize,
+  type LocaleKey,
+  type MetaLike,
+  type PotionMetaEntry,
+  type ResolveIndex,
+  buildGithubIssueUrl,
+  copyText,
+  getResourceTexturePaths,
+  iconUrlFor,
+} from "../lib/cdn";
 import { POTION_RECIPES, getBrewingChain } from "../lib/potionRecipes";
 import { CopyCode } from "./CopyCode";
 
 interface PotionDetailModalProps {
-  potion: any;
-  potionsByAux: Map<number, any>;
+  potion: PotionMetaEntry;
+  potionsByAux: Map<number, PotionMetaEntry>;
   locale: LocaleKey;
   repo: string;
   versionText: string;
   dataBase: string;
   uiBase: string;
-  meta: any;
+  meta: MetaLike | null;
   resolveIndex: ResolveIndex | null;
   selectedSize: IconSize;
   onChangeSize: (sz: IconSize) => void;
@@ -239,9 +249,9 @@ export function PotionDetailModal({
                 <span
                   className={`mc-icon mc-copy-icon${enchanted ? " enchanted" : ""}`}
                   style={{
-                    ["--mc-size" as any]: "64px",
-                    ["--mc-icon" as any]: `url('${f.url}')`,
-                    ["--mc-glint-url" as any]: `url('${glintUrl}')`,
+                    "--mc-size": "64px",
+                    "--mc-icon": `url('${f.url}')`,
+                    "--mc-glint-url": `url('${glintUrl}')`,
                   }}
                   title={`点击复制 ${selectedSize}px 图片直链`}
                   onClick={() => copyText(f.url, onToast)}

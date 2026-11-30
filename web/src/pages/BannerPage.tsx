@@ -3,21 +3,22 @@ import {
   BANNER_COLORS,
   BANNER_COLOR_HEX,
   BANNER_PATTERNS,
+  type BannerLayer,
   buildBannerPayload,
   decodeBanner,
   encodeBanner,
   encodeBase64Url,
 } from "@shulker-studio/bedrock-codec";
 import { ClassicShell } from "../components/ClassicShell";
+import { useBedrockData } from "../hooks/useBedrockData";
 import {
+  type OverlayManifest,
+  type ResolveMapDocument,
   buildPreservedQuery,
   copyText,
   dataPathUrl,
-  fetchJsonStrict,
   getUrlParams,
-  loadWithFallback,
   resolveDataPaths,
-  resolveUiBaseUrl,
 } from "../lib/cdn";
 import { useSiteSettings, useToast } from "../lib/useSite";
 
@@ -44,18 +45,13 @@ const PAT_ZH: Record<string, string> = {
   triangle_top: "顶三角", triangles_bottom: "底锯齿", triangles_top: "顶锯齿",
 };
 
-interface BannerLayer {
-  pattern: string;
-  color: string;
-}
-
 export function BannerPage() {
   const params = getUrlParams();
   const isEmbed = params.get("embed") === "1";
   const { settings, updateSettings } = useSiteSettings();
   const { toastMsg, showToast } = useToast();
 
-  const [overlays, setOverlays] = useState<any>(null);
+  const [overlays, setOverlays] = useState<OverlayManifest | null>(null);
   const [baseColor, setBaseColor] = useState("red");
   const [fabric, setFabric] = useState(true);
   const [enchanted, setEnchanted] = useState(false);
@@ -84,37 +80,22 @@ export function BannerPage() {
     }
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    loadWithFallback({
-      repo: settings.repo,
-      ref: settings.ref,
-      source: settings.source,
-      customBase: settings.customBase,
-      loader: async (base) => {
-        const meta = await fetchJsonStrict<any>(`${base}/meta.json`).catch(() => null);
-        const paths = resolveDataPaths(meta);
-        const res = await fetch(dataPathUrl(base, paths.resolveMap));
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const map = await res.json();
-        return map?.overlays?.banner ? { map, paths } : null;
-      },
-    })
-      .then((loaded) => {
-        if (cancelled) return;
-        const uiBase = resolveUiBaseUrl(settings.repo, loaded.source, settings.customBase);
-        setOverlays(loaded.result.map.overlays);
-        updateSettings({
-          dataBase: loaded.base,
-          uiBase,
-          source: loaded.source,
-          versionText: loaded.result.map.version ? `Bedrock ${loaded.result.map.version}` : settings.ref,
-          dataPaths: loaded.result.paths,
-        });
-      })
-      .catch(console.error);
-    return () => { cancelled = true; };
-  }, [settings.repo, settings.ref, settings.source, settings.customBase]);
+  useBedrockData({
+    settings,
+    updateSettings,
+    allowMissingMeta: true,
+    load: async ({ base, paths }) => {
+      const res = await fetch(dataPathUrl(base, paths.resolveMap));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const map = (await res.json()) as ResolveMapDocument;
+      return map?.overlays?.banner ? map : null;
+    },
+    getVersionText: (map) => (map.version ? `Bedrock ${map.version}` : settings.ref),
+    onSuccess: (map) => {
+      setOverlays(map.overlays ?? null);
+    },
+    onError: (err) => console.error(err),
+  });
 
   useEffect(() => {
     if (!overlays || isEmbed) return;
@@ -129,7 +110,7 @@ export function BannerPage() {
   const glintUrl = settings.uiBase ? dataPathUrl(settings.uiBase, `${paths.overlays}/glint.png`) : "";
   const colorMap = BANNER_COLOR_HEX as Record<string, string>;
   const colorOrder = [...BANNER_COLORS].reverse();
-  const patterns: string[] = overlays?.banner?.patterns || BANNER_PATTERNS;
+  const patterns: readonly string[] = overlays?.banner?.patterns || BANNER_PATTERNS;
   const safeIdx = Math.min(selectedIdx, Math.max(0, layers.length - 1));
   const curLayer = layers[safeIdx] || null;
 
@@ -137,18 +118,18 @@ export function BannerPage() {
     <span
       className={`mc-banner${enchanted ? " enchanted" : ""}`}
       style={{
-        ["--mc-banner-width" as any]: `${widthPx}px`,
-        ["--mc-banner-base" as any]: colorMap[baseColor],
-        ["--mc-banner-fabric" as any]: fabric && bannerDir ? `url('${bannerDir}/base.png')` : "none",
-        ["--mc-glint-url" as any]: glintUrl ? `url('${glintUrl}')` : undefined,
+        "--mc-banner-width": `${widthPx}px`,
+        "--mc-banner-base": colorMap[baseColor],
+        "--mc-banner-fabric": fabric && bannerDir ? `url('${bannerDir}/base.png')` : "none",
+        "--mc-glint-url": glintUrl ? `url('${glintUrl}')` : undefined,
       }}
     >
       {layers.map((ly, i) => (
         <i
           key={i}
           style={{
-            ["--mc-layer-color" as any]: colorMap[ly.color],
-            ["--mc-layer-mask" as any]: bannerDir ? `url('${bannerDir}/${ly.pattern}.png')` : undefined,
+            "--mc-layer-color": colorMap[ly.color],
+            "--mc-layer-mask": bannerDir ? `url('${bannerDir}/${ly.pattern}.png')` : undefined,
           }}
         />
       ))}
@@ -221,7 +202,7 @@ export function BannerPage() {
       return;
     }
     try {
-      let parsedInput: any = raw;
+      let parsedInput: unknown = raw;
       if (raw.startsWith("{") || raw.startsWith("[")) {
         parsedInput = JSON.parse(raw);
       } else if (raw.includes("b=") || raw.includes("data=")) {
@@ -229,12 +210,13 @@ export function BannerPage() {
         parsedInput = u.searchParams.get("b") || u.searchParams.get("data") || raw;
       }
       if (typeof parsedInput === "object" && parsedInput !== null) {
+        const obj = parsedInput as Record<string, unknown>;
         const validObj =
-          parsedInput.c !== undefined ||
-          parsedInput.b !== undefined ||
-          parsedInput.baseColor !== undefined ||
-          Array.isArray(parsedInput.l) ||
-          Array.isArray(parsedInput.layers);
+          obj.c !== undefined ||
+          obj.b !== undefined ||
+          obj.baseColor !== undefined ||
+          Array.isArray(obj.l) ||
+          Array.isArray(obj.layers);
         if (!validObj) throw new Error("JSON 结构不是有效的旗帜配置");
       }
       const dec = decodeBanner(parsedInput);
@@ -247,8 +229,8 @@ export function BannerPage() {
       setImportInput("");
       setCodeModalOpen(false);
       showToast("已导入旗帜配置");
-    } catch (err: any) {
-      setImportError(`无法解析：${err?.message || "格式不正确"}`);
+    } catch (err: unknown) {
+      setImportError(`无法解析：${err instanceof Error ? err.message : "格式不正确"}`);
     }
   };
 
@@ -512,15 +494,15 @@ export function BannerPage() {
                 <span
                   className="mc-banner"
                   style={{
-                    ["--mc-banner-width" as any]: "24px",
-                    ["--mc-banner-base" as any]: thumbBg,
-                    ["--mc-banner-fabric" as any]: bannerDir ? `url('${bannerDir}/base.png')` : "none",
+                    "--mc-banner-width": "24px",
+                    "--mc-banner-base": thumbBg,
+                    "--mc-banner-fabric": bannerDir ? `url('${bannerDir}/base.png')` : "none",
                   }}
                 >
                   <i
                     style={{
-                      ["--mc-layer-color" as any]: previewHex,
-                      ["--mc-layer-mask" as any]: bannerDir ? `url('${bannerDir}/${p}.png')` : undefined,
+                      "--mc-layer-color": previewHex,
+                      "--mc-layer-mask": bannerDir ? `url('${bannerDir}/${p}.png')` : undefined,
                     }}
                   />
                 </span>

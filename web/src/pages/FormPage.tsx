@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import type { DataValueDocument } from "@shulker-studio/bedrock-schema";
 import {
   configureMcUi,
   formatMcText,
@@ -6,21 +7,19 @@ import {
   stripMcFormat,
 } from "@shulker-studio/bedrock-ui";
 import { ClassicShell } from "../components/ClassicShell";
+import { useBedrockData } from "../hooks/useBedrockData";
 import {
   type CdnSourceKey,
   type DataPaths,
+  type ResolveMapDocument,
   buildPreservedQuery,
   buildPublicIconUrl,
   buildResourceTextureUrls,
   copyText,
   dataPathUrl,
   fetchJsonOptional,
-  fetchJsonStrict,
   getResourceTexturePaths,
   iconDirFor,
-  loadWithFallback,
-  resolveDataPaths,
-  resolveUiBaseUrl,
 } from "../lib/cdn";
 import {
   type ActionButtonItem,
@@ -168,54 +167,43 @@ export function FormPage() {
   const [iconPickerMode, setIconPickerMode] = useState<"pack" | "url">("pack");
   const [iconQuery, setIconQuery] = useState("");
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
-  const [resolveMap, setResolveMap] = useState<any>(null);
+  const [resolveMap, setResolveMap] = useState<ResolveMapDocument | null>(null);
   const [catalogNames, setCatalogNames] = useState<Record<string, string>>({});
 
   // Live interactive values for ModalForm preview
-  const [liveValues, setLiveValues] = useState<Record<string, any>>({});
+  const [liveValues, setLiveValues] = useState<Record<string, string | number | boolean>>({});
   const [simResult, setSimResult] = useState<{ scriptApi: string; lse: string } | null>(null);
 
   useEffect(() => {
     startMcObfuscation();
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    loadWithFallback({
-      repo: settings.repo,
-      ref: settings.ref,
-      source: settings.source,
-      customBase: settings.customBase,
-      loader: async (base): Promise<any> => {
-        const metaDoc = await fetchJsonStrict<any>(`${base}/meta.json`);
-        const paths = resolveDataPaths(metaDoc);
-        const [rmap, locDoc] = await Promise.all([
-          fetchJsonOptional(dataPathUrl(base, paths.resolveMap)),
-          fetchJsonOptional(dataPathUrl(base, paths.locales[settings.locale])),
-        ]);
-        return { metaDoc, paths, rmap, locDoc };
-      },
-    })
-      .then(({ base, source, result }) => {
-        if (cancelled) return;
-        const uiBase = resolveUiBaseUrl(settings.repo, source, settings.customBase);
-        configureMcUi({ baseUrl: base, uiBaseUrl: uiBase, size: "64", imageDirs: result?.paths?.icons });
-        setResolveMap(result?.rmap || null);
-        const names: Record<string, string> = {};
-        for (const cat of ["item", "block"]) {
-          for (const e of result?.locDoc?.[cat] || []) {
+  useBedrockData({
+    settings,
+    updateSettings,
+    deps: [settings.locale],
+    load: async ({ base, paths }) => {
+      const [rmap, locDoc] = await Promise.all([
+        fetchJsonOptional<ResolveMapDocument>(dataPathUrl(base, paths.resolveMap)),
+        fetchJsonOptional<DataValueDocument>(dataPathUrl(base, paths.locales[settings.locale])),
+      ]);
+      return { rmap, locDoc };
+    },
+    onSuccess: (result, { base, uiBase, paths }) => {
+      configureMcUi({ baseUrl: base, uiBaseUrl: uiBase, size: "64", imageDirs: paths.icons });
+      setResolveMap(result.rmap);
+      const names: Record<string, string> = {};
+      if (result.locDoc) {
+        for (const cat of ["item", "block"] as const) {
+          for (const e of result.locDoc[cat] || []) {
             if (e?.namespace && e?.name && !names[e.namespace]) names[e.namespace] = e.name;
           }
         }
-        setCatalogNames(names);
-        const ver = result?.metaDoc?.bedrockVersion && result.metaDoc.bedrockVersion !== "local"
-          ? `Bedrock ${result.metaDoc.bedrockVersion}`
-          : settings.ref;
-        updateSettings({ dataBase: base, uiBase, source, versionText: ver, dataPaths: result?.paths ?? null });
-      })
-      .catch(console.error);
-    return () => { cancelled = true; };
-  }, [settings.repo, settings.ref, settings.source, settings.customBase, settings.locale]);
+      }
+      setCatalogNames(names);
+    },
+    onError: (err) => console.error(err),
+  });
 
   // Index both official resource-pack textures (pack mode) and all rendered bedrock-data icons (url mode)
   const textureIndex = useMemo(() => {
@@ -287,7 +275,7 @@ export function FormPage() {
     return undefined;
   };
 
-  const setLiveVal = (id: string, val: any) => {
+  const setLiveVal = (id: string, val: string | number | boolean) => {
     setLiveValues((prev) => ({ ...prev, [id]: val }));
   };
 
@@ -699,7 +687,7 @@ export function FormPage() {
                             />
                             <div className="mc-icon-picker-grid">
                               {pickerMatches.map((ic) => {
-                                const urlForItem = buildPublicIconUrl({ ...settings, meta: { paths: dataPaths } }, ic.ns, "128");
+                                const urlForItem = buildPublicIconUrl({ ...settings, meta: dataPaths }, ic.ns, "128");
                                 const isActive =
                                   iconPickerMode === "url"
                                     ? item.iconPath.trim() === urlForItem

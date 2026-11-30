@@ -89,8 +89,8 @@ bedrock-data/ (main 分支)
 │   └── ui/                          #   Classic UI Web Components + CSS（按组件拆分）
 │       ├── components/              #     10 个 Web Component 各一文件（slot / grid / tooltip / text / inventory /
 │       │                            #     chest / workstation / book / hud / hotbar），仅依赖 lib/
-│       ├── lib/                     #     config / runtime / format / dom / icons / slot / creative / recipes /
-│       │                            #     samples / inventory-engine（共享可变状态集中在 config.js 与 inventory-engine.js）
+│       ├── lib/                     #     10 个共享模块（config / runtime / format / dom / icons / slot / creative /
+│       │                            #     recipes / samples / inventory-engine）
 │       ├── styles/                  #     overlays.css（纯 CSS 叠加）+ ui-components.css（组件布局）
 │       └── index.js                 #     唯一公开入口：重导出全部公共 API 并注册自定义元素
 │
@@ -320,7 +320,7 @@ data 分支/
 | `data/` | 1.25 MB | locales / resolve-map / recipes / render-hashes（无缩进紧凑 JSON） |
 | `textures/` | 0.85 MB | 1,861 张原版贴图 |
 | `overlays/` | 0.12 MB | glint / trims / trims3d / banner / ui |
-| `sdk/` | 0.26 MB | 6 个零依赖 ESM/CSS 产物 |
+| `sdk/` | 0.26 MB | 7 个零依赖 ESM/CSS 产物 |
 | **合计** | 34.14 MB → **约 30.5 MB** | 预算 32–37 MB 内，对 50 MB 上限余量充足 |
 
 三项压缩策略：
@@ -384,18 +384,18 @@ data 分支/
 
 以下四个阶段均在 **`refact`** 分支上按顺序推进与验证，全部完成后合并回 `main`：
 
-### 阶段 1：工程规范、清理与轻量基础包
-- 新增 `.editorconfig`、更新 `.gitattributes` 统一全文本 LF；
-- 修复 `vite.config.ts` `/data` 中间件路径穿越与类型，配置 `@shulker-studio/bedrock-*` 路径别名；
-- 删除重复文件 `web/assets/trims3d/` 与双份 `web/codec.js` / `web/public/codec.js`；
-- 建立 `packages/schema`、`packages/codec`、`packages/resolver`；
-- 在 `tests/` 补充 `codec`、`durability`、`resolver`、`formCodegen` 单元测试，确保 `npm run typecheck` 与 `npm test` 通过。
+### 阶段 1：工程规范、清理与轻量基础包（已完成）
+- [x] 新增 `.editorconfig`、更新 `.gitattributes` 统一全文本 LF；
+- [x] 修复 `vite.config.ts` `/data` 中间件路径穿越与类型，配置 `@shulker-studio/bedrock-*` 路径别名；
+- [x] 删除重复文件 `web/assets/trims3d/` 与双份 `web/codec.js` / `web/public/codec.js`；
+- [x] 建立 `packages/schema`、`packages/codec`、`packages/resolver`；
+- [x] 在 `tests/` 补充 `codec`、`durability`、`resolver`、`formCodegen` 单元测试，确保 `npm run typecheck` 与 `npm test` 通过。
 
-### 阶段 2：核心管线抽离（`@shulker-studio/bedrock-pack-parser` + `@shulker-studio/bedrock-renderer` + `scripts/`）
-- 抽离 `packages/pack-parser`：实现 `PackFileSystem`、`LayeredFileSystem`、JSONC、跨端 TGA/PNG 解码、基岩包索引、`.geo.json`、配方、Java 几何与特殊方块模块、以及 Scene IR 编译器；
-- 抽离 `packages/renderer`：统一 `block3d` / `entity3d` / `cargoBlock` 构建、UV 防渗色、MC GUI 方向着色与 `viewport.ts` 生命周期管理；
-- 将原 `src/` 构建逻辑迁移重构为 `scripts/build-data.ts` 与 `scripts/data/*`，落地单次 CDP 多尺寸出图与纯 Node `sprite2d` 处理；
-- 使用 `--only` 样本验证离线渲染产出视觉一致。
+### 阶段 2：核心管线抽离（`@shulker-studio/bedrock-pack-parser` + `@shulker-studio/bedrock-renderer` + `scripts/`）（已完成）
+- [x] 抽离 `packages/pack-parser`：实现 `PackFileSystem`、`LayeredFileSystem`、JSONC、跨端 TGA/PNG 解码、基岩包索引、`.geo.json`、配方、Java 几何与特殊方块模块、以及 Scene IR 编译器；
+- [x] 抽离 `packages/renderer`：统一 `block3d` / `entity3d` / `cargoBlock` 构建、UV 防渗色、MC GUI 方向着色与 `viewport.ts` 生命周期管理；
+- [x] 将原 `src/` 构建逻辑迁移重构为 `scripts/build-data.ts` 与 `scripts/data/*`，落地单次 CDP 多尺寸出图与纯 Node `sprite2d` 处理；
+- [x] 使用 `--only` 样本验证离线渲染产出视觉一致。
 
 ### 阶段 3：`ui` 包整合、`data` 新布局与 CI/Release 改造（已完成）
 - [x] 将原 `src/assets/mcUi.js` 按组件拆分迁移至 `packages/ui/`（`components/` 10 个组件 + `lib/` 10 个共享模块 + 唯一入口 `index.js`），`overlays.css` 按职责拆为 `overlays.css` + `ui-components.css`；
@@ -405,8 +405,8 @@ data 分支/
 - [x] 升级 `scripts/ci/*` 与 `.github/workflows/`（新增 `sync-sdk.yml`，落地不可变 `-rN` Tag 逻辑）；
 - [x] 图标目录命名统一为 `icons/<size>/`，删除无法运行的 `build:3d` 脚本，`resolve-map.json` 移除过时的 `layout: "flat"` 字段。
 
-### 阶段 4：前端适配、网页实时 3D 预览与文档定稿
-- `web/src/lib/cdn.ts` 全面切换至基于 `meta.json` `paths` 清单读取数据，抽取 `useBedrockData` Hook 消除 6 页重复代码，清理剩余 `any`；
-- `TrimsPage` 的 `trims3d` 素材改为从 `data` 分支（及本地 `/data`）加载，并按需复用 `@shulker-studio/bedrock-renderer` 视口管理；
-- 在 `ItemDetailModal` 中接入基于 `@shulker-studio/bedrock-renderer` 的按需懒加载 **实时 3D 交互预览**（优先支持标准方块及导出模型）；
-- 精简重写 `README.md` 并补全 `docs/api.md`、`docs/deployment.md`，完成全量 `typecheck`、`test`、`build:sdk`、`build:web` 验收。
+### 阶段 4：前端适配、网页实时 3D 预览与文档定稿（已完成）
+- [x] `web/src/lib/cdn.ts` 全面收紧 Schema v1 类型并修复 `iconDirFor(dataPaths)` 兼容判定，抽取 `web/src/hooks/useBedrockData.ts` 消除 6 页重复代码，清理前端全部 `any`；
+- [x] `TrimsPage` 的 `trims3d` 素材经由 `meta.paths.trims3d` 从 `data` 分支（及本地 `/data`）加载；
+- [x] 在 `ItemDetailModal` 中新增 `Mc3DViewer` 组件，基于动态加载 `@shulker-studio/bedrock-renderer` 提供按需懒加载 **3D 实时预览**（支持异形方块模型 JSON、实体骨骼模型 JSON 及标准六面体方块实时合成）；
+- [x] 补全 [`docs/api.md`](./api.md) 与 [`docs/deployment.md`](./deployment.md)，精简重写 [`README.md`](../README.md)，完成全量 `typecheck`、`test`、`build:sdk`、`build:web` 验收。

@@ -1,11 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
+import type { BedrockRecipesBundle, CompactRecipe } from "@shulker-studio/bedrock-schema";
 import { calcDurability, getMaxDurability } from "@shulker-studio/bedrock-resolver/durability";
 import { CREATIVE_CATEGORIES, classifyCreativeCategory } from "@shulker-studio/bedrock-ui";
 import { CopyCode } from "./CopyCode";
+import { Mc3DViewer } from "./Mc3DViewer";
 import {
+  type CdnSourceKey,
   type IconSize,
   type LegacyRef,
   type LocaleKey,
+  type MetaLike,
   type ResolveIndex,
   buildGithubIssueUrl,
   copyText,
@@ -13,6 +17,7 @@ import {
   formatInt16Hex,
   getResourceTexturePaths,
   iconUrlFor,
+  resolveDataPaths,
 } from "../lib/cdn";
 
 const MC_COLORS: Record<string, { zh: string; en: string; hex: string }> = {
@@ -67,25 +72,7 @@ export interface CatalogEntry {
   maxLevel?: number;
 }
 
-export interface CompactRecipe {
-  t: "shaped" | "shapeless" | "furnace" | "smithing";
-  s: string[];
-  p?: string[];
-  k?: Record<string, string>;
-  in?: string | string[];
-  tpl?: string;
-  base?: string;
-  add?: string;
-  out: number;
-}
-
-export interface RecipesBundle {
-  version: string;
-  totalRecipes: number;
-  outputCount: number;
-  tags: Record<string, { icon: string; zh_CN: string; zh_TW: string; en_US: string }>;
-  byOutput: Record<string, CompactRecipe[]>;
-}
+export type { BedrockRecipesBundle as RecipesBundle, CompactRecipe };
 
 const STATION_LABELS: Record<string, { zh: string; icon: string }> = {
   crafting_table: { zh: "工作台", icon: "crafting_table" },
@@ -105,14 +92,15 @@ interface ItemDetailModalProps {
   allNames: { zh_CN: string; zh_TW: string; en_US: string };
   legacyRefs?: LegacyRef[];
   locale?: LocaleKey;
-  recipesData?: RecipesBundle | null;
+  recipesData?: BedrockRecipesBundle | null;
   lookupItemName?: (ns: string) => string;
   onSelectItem?: (ns: string) => void;
   repo: string;
   versionText: string;
   dataBase: string;
   uiBase: string;
-  meta: any;
+  source?: CdnSourceKey;
+  meta: MetaLike | null;
   resolveIndex: ResolveIndex | null;
   selectedSize: IconSize;
   onClose: () => void;
@@ -132,6 +120,7 @@ export function ItemDetailModal({
   versionText,
   dataBase,
   uiBase,
+  source = "jsdmirror",
   meta,
   resolveIndex,
   selectedSize,
@@ -139,6 +128,7 @@ export function ItemDetailModal({
   onToast,
 }: ItemDetailModalProps) {
   const [enchanted, setEnchanted] = useState(false);
+  const [show3D, setShow3D] = useState(false);
   const [damage, setDamage] = useState(0);
   const [unbreaking, setUnbreaking] = useState(0);
   const [recipeIdx, setRecipeIdx] = useState(0);
@@ -148,6 +138,7 @@ export function ItemDetailModal({
 
   useEffect(() => {
     setEnchanted(false);
+    setShow3D(false);
     setDamage(0);
     setUnbreaking(0);
     setRecipeIdx(0);
@@ -287,7 +278,7 @@ export function ItemDetailModal({
       }
       return (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 14, flexWrap: "wrap", padding: "4px 0" }}>
-          <div className="mc-grid" style={{ ["--mc-cols" as any]: 3, ["--mc-slot-size" as any]: "38px" }}>
+          <div className="mc-grid" style={{ "--mc-cols": 3, "--mc-slot-size": "38px" }}>
             {cells.map((id, i) => <React.Fragment key={i}>{renderRecipeSlot(id)}</React.Fragment>)}
           </div>
           <span className="mc-progress-arrow" style={{ width: 38, height: 26 }} />
@@ -301,10 +292,10 @@ export function ItemDetailModal({
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 18, padding: "4px 0" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
             {renderRecipeSlot(inp)}
-            <span className="mc-furnace-flame" style={{ ["--mc-burn" as any]: "85%" }}><i /></span>
+            <span className="mc-furnace-flame" style={{ "--mc-burn": "85%" }}><i /></span>
             {renderRecipeSlot("coal")}
           </div>
-          <span className="mc-progress-arrow" style={{ ["--mc-progress" as any]: "70%", width: 40, height: 28 }}><i /></span>
+          <span className="mc-progress-arrow" style={{ "--mc-progress": "70%", width: 40, height: 28 }}><i /></span>
           {outSlot}
         </div>
       );
@@ -334,7 +325,16 @@ export function ItemDetailModal({
       </div>
     );
   };
-  const sizes: IconSize[] = (meta?.imageSizes || [256, 128, 64, 48]).map(String);
+  const iconMap = resolveDataPaths(meta).icons;
+  const sizes: IconSize[] = (
+    Object.keys(iconMap)
+      .filter((k): k is IconSize => ["48", "64", "128", "256"].includes(k))
+      .sort((a, b) => Number(b) - Number(a))
+  );
+  const canPreview3D =
+    cat === "block" ||
+    cat === "entity" ||
+    texturePaths.some((tp) => tp.path.startsWith("textures/blocks/"));
   const displayPx: Record<string, number> = { "256": 108, "128": 76, "64": 56, "48": 44 };
   const glintUrl = `${uiBase.replace(/\/+$/, "")}/overlays/glint.png`;
   const directUrl = iconUrlFor(dataBase, meta, resolveIndex, cat, entry.namespace, selectedSize);
@@ -386,9 +386,9 @@ export function ItemDetailModal({
                   <span
                     className={`mc-icon mc-copy-icon${enchanted ? " enchanted" : ""}`}
                     style={{
-                      ["--mc-size" as any]: `${d}px`,
-                      ["--mc-icon" as any]: `url('${u}')`,
-                      ["--mc-glint-url" as any]: `url('${glintUrl}')`,
+                      "--mc-size": `${d}px`,
+                      "--mc-icon": `url('${u}')`,
+                      "--mc-glint-url": `url('${glintUrl}')`,
                       background: "rgba(0,0,0,0.18)",
                       border: "1px solid #373737",
                     }}
@@ -398,8 +398,8 @@ export function ItemDetailModal({
                       <span
                         className="mc-durability"
                         style={{
-                          ["--mc-durability-pct" as any]: durInfo.cssVars["--mc-durability-pct"],
-                          ["--mc-durability-color" as any]: durInfo.cssVars["--mc-durability-color"],
+                          "--mc-durability-pct": durInfo.cssVars["--mc-durability-pct"],
+                          "--mc-durability-color": durInfo.cssVars["--mc-durability-color"],
                         }}
                       />
                     )}
@@ -411,6 +411,19 @@ export function ItemDetailModal({
               );
             })}
           </div>
+
+          {show3D && canPreview3D && (
+            <div className="mc-well" style={{ marginBottom: 12 }}>
+              <Mc3DViewer
+                cat={cat}
+                namespace={entry.namespace}
+                dataBase={dataBase}
+                meta={meta}
+                resolveIndex={resolveIndex}
+                source={source}
+              />
+            </div>
+          )}
 
           {durInfo && (
             <div className="mc-well" style={{ marginBottom: 12, fontSize: 12 }}>
@@ -726,6 +739,15 @@ export function ItemDetailModal({
               <input type="checkbox" checked={enchanted} onChange={(e) => setEnchanted(e.target.checked)} />
               附魔流光预览
             </label>
+            {canPreview3D && (
+              <button
+                type="button"
+                className={`mc-btn${show3D ? " active" : ""}`}
+                onClick={() => setShow3D((v) => !v)}
+              >
+                {show3D ? "隐藏 3D 预览" : "3D 实时预览"}
+              </button>
+            )}
             <button type="button" className="mc-btn" onClick={() => copyText(fullId, onToast)}>
               复制 ID
             </button>

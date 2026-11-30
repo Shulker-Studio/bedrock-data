@@ -1,25 +1,26 @@
 import React, { useEffect, useMemo, useState } from "react";
+import type { BedrockRecipesBundle, DataValueDocument, DataValueEntry } from "@shulker-studio/bedrock-schema";
 import { ITEM_DURABILITY, calcDurability } from "@shulker-studio/bedrock-resolver/durability";
 import { configureMcUi } from "@shulker-studio/bedrock-ui";
 import { ClassicShell } from "../components/ClassicShell";
 import { CopyCode } from "../components/CopyCode";
+import { useBedrockData } from "../hooks/useBedrockData";
 import {
   CDN_SOURCES,
   type CdnSourceKey,
+  type MetaLike,
   type ResolveIndex,
+  type ResolveMapDocument,
   buildCdnBaseUrl,
   buildPreservedQuery,
   copyText,
   dataPathUrl,
   fetchJsonOptional,
-  fetchJsonStrict,
   getResourceTexturePaths,
   iconDirFor,
   iconUrlFor,
-  loadWithFallback,
   resolveDataPaths,
   resolveLegacyQuery,
-  resolveUiBaseUrl,
 } from "../lib/cdn";
 import { useSiteSettings, useToast } from "../lib/useSite";
 
@@ -38,8 +39,8 @@ export function DevPage() {
     return (["components", "sprites", "tools", "cdn"].includes(h) ? h : "components") as DevTab;
   });
 
-  const [meta, setMeta] = useState<any>(null);
-  const [resolveMap, setResolveMap] = useState<any>(null);
+  const [meta, setMeta] = useState<MetaLike | null>(null);
+  const [resolveMap, setResolveMap] = useState<ResolveMapDocument | null>(null);
   const [resolveIndex, setResolveIndex] = useState<ResolveIndex | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -61,65 +62,54 @@ export function DevPage() {
   const [durUnbreaking, setDurUnbreaking] = useState(3);
   const [exampleTab, setExampleTab] = useState<ExampleTab>("icons");
 
-  useEffect(() => {
-    let cancelled = false;
-    loadWithFallback({
-      repo: settings.repo,
-      ref: settings.ref,
-      source: settings.source,
-      customBase: settings.customBase,
-      loader: async (base) => {
-        const m = await fetchJsonStrict<any>(`${base}/meta.json`);
-        const paths = resolveDataPaths(m);
-        const [rmap, locDoc, rec] = await Promise.all([
-          fetchJsonOptional(dataPathUrl(base, paths.resolveMap)),
-          fetchJsonOptional(dataPathUrl(base, paths.locales[settings.locale])),
-          fetchJsonOptional(dataPathUrl(base, paths.recipes)),
-        ]);
-        return { m, paths, rmap, locDoc, rec };
-      },
-    })
-      .then(({ base, source, result }) => {
-        if (cancelled) return;
-        const uiBase = resolveUiBaseUrl(settings.repo, source, settings.customBase);
-        const rIdx: ResolveIndex | null = result.rmap
-          ? {
-              map: result.rmap,
-              icons: new Set(result.rmap.icons || []),
-              blocks: new Set(result.rmap.blocks || []),
-              entities: new Set(result.rmap.entities || []),
-            }
-          : null;
-        const itemNames: Record<string, string> = {};
-        for (const cat of ["block", "item"]) {
-          for (const entry of result.locDoc?.[cat] || []) {
+  useBedrockData({
+    settings,
+    updateSettings,
+    deps: [settings.locale],
+    load: async ({ base, paths }) => {
+      const [rmap, locDoc, rec] = await Promise.all([
+        fetchJsonOptional<ResolveMapDocument>(dataPathUrl(base, paths.resolveMap)),
+        fetchJsonOptional<DataValueDocument>(dataPathUrl(base, paths.locales[settings.locale])),
+        fetchJsonOptional<BedrockRecipesBundle>(dataPathUrl(base, paths.recipes)),
+      ]);
+      return { rmap, locDoc, rec };
+    },
+    onSuccess: (result, { base, uiBase, meta: loadedMeta, paths }) => {
+      const rIdx: ResolveIndex | null = result.rmap
+        ? {
+            map: result.rmap,
+            icons: new Set(result.rmap.icons || []),
+            blocks: new Set(result.rmap.blocks || []),
+            entities: new Set(result.rmap.entities || []),
+          }
+        : null;
+      const itemNames: Record<string, string> = {};
+      if (result.locDoc) {
+        for (const cat of ["block", "item"] as const) {
+          for (const entry of result.locDoc[cat] || []) {
             if (entry?.namespace && entry?.name) itemNames[entry.namespace] = entry.name;
           }
         }
-        setMeta(result.m);
-        setResolveMap(result.rmap);
-        setResolveIndex(rIdx);
-        configureMcUi({
-          baseUrl: base,
-          uiBaseUrl: uiBase,
-          size: "64",
-          imageDirs: result.paths.icons,
-          resolveIndex: rIdx,
-          effectAliases: result.rmap?.overlays?.ui?.effectAliases || {},
-          effects: result.rmap?.overlays?.ui?.effects || null,
-          itemNames,
-          creativeItems: (result.locDoc?.item || []).map((x: any) => x.namespace).filter(Boolean),
-          recipes: result.rec || null,
-        });
-        const ver = result.m?.bedrockVersion && result.m.bedrockVersion !== "local"
-          ? `Bedrock ${result.m.bedrockVersion}`
-          : settings.ref;
-        updateSettings({ dataBase: base, uiBase, source, versionText: ver, dataPaths: result.paths });
-        setReady(true);
-      })
-      .catch(console.error);
-    return () => { cancelled = true; };
-  }, [settings.repo, settings.ref, settings.source, settings.customBase, settings.locale]);
+      }
+      setMeta(loadedMeta);
+      setResolveMap(result.rmap);
+      setResolveIndex(rIdx);
+      configureMcUi({
+        baseUrl: base,
+        uiBaseUrl: uiBase,
+        size: "64",
+        imageDirs: paths.icons,
+        resolveIndex: rIdx,
+        effectAliases: result.rmap?.overlays?.ui?.effectAliases || {},
+        effects: result.rmap?.overlays?.ui?.effects || null,
+        itemNames,
+        creativeItems: (result.locDoc?.item || []).map((x: DataValueEntry) => x.namespace).filter(Boolean),
+        recipes: result.rec || null,
+      });
+      setReady(true);
+    },
+    onError: (err) => console.error(err),
+  });
 
   const cdnOrigin = settings.uiBase || buildCdnBaseUrl(settings.repo, "data", settings.source, settings.customBase);
   const dataOrigin = settings.dataBase || buildCdnBaseUrl(settings.repo, settings.ref, settings.source, settings.customBase);
@@ -644,12 +634,12 @@ console.log(resolveServerItem("minecraft:wool", 14));
 
                 {durInfo && settings.dataBase && (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center" }}>
-                    <span className="mc-slot" style={{ ["--mc-slot-size" as any]: "68px" }}>
+                    <span className="mc-slot" style={{ "--mc-slot-size": "68px" }}>
                       <span
                         className="mc-icon"
                         style={{
-                          ["--mc-size" as any]: "54px",
-                          ["--mc-icon" as any]: `url('${settings.dataBase}/${iconDirFor(settings.dataPaths, "128")}/${durItem}.png')`,
+                          "--mc-size": "54px",
+                          "--mc-icon": `url('${settings.dataBase}/${iconDirFor(settings.dataPaths, "128")}/${durItem}.png')`,
                         }}
                       >
                         <img src={`${settings.dataBase}/${iconDirFor(settings.dataPaths, "128")}/${durItem}.png`} alt={durItem} />
@@ -657,8 +647,8 @@ console.log(resolveServerItem("minecraft:wool", 14));
                           <span
                             className="mc-durability"
                             style={{
-                              ["--mc-durability-pct" as any]: durInfo.cssVars["--mc-durability-pct"],
-                              ["--mc-durability-color" as any]: durInfo.cssVars["--mc-durability-color"],
+                              "--mc-durability-pct": durInfo.cssVars["--mc-durability-pct"],
+                              "--mc-durability-color": durInfo.cssVars["--mc-durability-color"],
                             }}
                           />
                         )}

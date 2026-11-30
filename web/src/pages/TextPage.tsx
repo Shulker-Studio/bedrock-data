@@ -9,15 +9,12 @@ import {
   stripMcFormat,
 } from "@shulker-studio/bedrock-ui";
 import { ClassicShell } from "../components/ClassicShell";
+import { useBedrockData } from "../hooks/useBedrockData";
 import {
   buildPreservedQuery,
   copyText,
-  fetchJsonStrict,
   getUrlParams,
   iconDirFor,
-  loadWithFallback,
-  resolveDataPaths,
-  resolveUiBaseUrl,
 } from "../lib/cdn";
 import { useSiteSettings, useToast } from "../lib/useSite";
 
@@ -108,27 +105,16 @@ export function TextPage() {
   const text = useMemo(() => normalizeNewlines(raw), [raw]);
   const firstLine = useMemo(() => text.split("\n")[0] ?? "", [text]);
 
-  useEffect(() => {
-    let cancelled = false;
-    loadWithFallback({
-      repo: settings.repo,
-      ref: settings.ref,
-      source: settings.source,
-      customBase: settings.customBase,
-      loader: async (base): Promise<any> => fetchJsonStrict(`${base}/meta.json`),
-    })
-      .then(({ base, source, result }) => {
-        if (cancelled) return;
-        const uiBase = resolveUiBaseUrl(settings.repo, source, settings.customBase);
-        const paths = resolveDataPaths(result);
-        configureMcUi({ baseUrl: base, uiBaseUrl: uiBase, size: "64", imageDirs: paths.icons });
-        const ver = result?.bedrockVersion && result.bedrockVersion !== "local" ? `Bedrock ${result.bedrockVersion}` : settings.ref;
-        updateSettings({ dataBase: base, uiBase, source, versionText: ver, dataPaths: paths });
-        setReady(true);
-      })
-      .catch(console.error);
-    return () => { cancelled = true; };
-  }, [settings.repo, settings.ref, settings.source, settings.customBase]);
+  useBedrockData({
+    settings,
+    updateSettings,
+    load: async () => true,
+    onSuccess: (_ok, { base, uiBase, paths }) => {
+      configureMcUi({ baseUrl: base, uiBaseUrl: uiBase, size: "64", imageDirs: paths.icons });
+      setReady(true);
+    },
+    onError: (err) => console.error(err),
+  });
 
   useEffect(() => {
     startMcObfuscation();
@@ -372,7 +358,7 @@ export function TextPage() {
               <div
                 key={scene}
                 className={`mc-text-stage ${scene} mc-hud-text`}
-                style={{ ["--mc-hud-bg-alpha" as any]: hudAlpha, marginBottom: 10, minHeight: 230 }}
+                style={{ "--mc-hud-bg-alpha": hudAlpha, marginBottom: 10, minHeight: 230 }}
               >
                 <span className="mc-preview-label">{scene === "world" ? "白天场景" : "夜晚场景"}</span>
                 <div className="mc-hud-top-row">
@@ -419,7 +405,7 @@ export function TextPage() {
             <div className="mc-well-dark" style={{ display: "flex", justifyContent: "center", padding: 20 }}>
               <div
                 className={`mc-sign${glow ? " glow" : ""}`}
-                style={{ ["--mc-sign-wood" as any]: woodInfo.color, ["--mc-sign-texture" as any]: signTex }}
+                style={{ "--mc-sign-wood": woodInfo.color, "--mc-sign-texture": signTex }}
               >
                 {signLines.map((ln, i) => <McFmt key={i} text={ln || " "} />)}
               </div>

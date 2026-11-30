@@ -1,4 +1,20 @@
+import type {
+  MetaSummary,
+  OverlayManifest,
+  PotionMetaEntry,
+  ResolveMapDocument,
+  Trims3dManifest,
+} from "@shulker-studio/bedrock-schema";
+
 export const DEFAULT_REPO = "Shulker-Studio/bedrock-data";
+
+export type { MetaSummary, OverlayManifest, PotionMetaEntry, ResolveMapDocument, Trims3dManifest };
+export type MetaLike = Partial<MetaSummary> & { imageDirs?: Record<string, string>; imageSizes?: number[] };
+
+export interface Trims3dPalettes {
+  key: [number, number, number][];
+  palettes: Record<string, [number, number, number][]>;
+}
 
 export type CdnSourceKey = "jsdmirror" | "onmicrosoft" | "gcore" | "fastly" | "jsdelivr" | "raw";
 export type LocaleKey = "zh_CN" | "zh_TW" | "en_US";
@@ -53,7 +69,7 @@ export function buildPreservedQuery(overrides: Record<string, string | null | un
   return qs ? `?${qs}` : "";
 }
 
-export async function fetchJsonStrict<T = any>(url: string, timeoutMs = 8000): Promise<T> {
+export async function fetchJsonStrict<T = unknown>(url: string, timeoutMs = 8000): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -65,7 +81,7 @@ export async function fetchJsonStrict<T = any>(url: string, timeoutMs = 8000): P
   }
 }
 
-export async function fetchJsonOptional<T = any>(url: string, timeoutMs = 6000): Promise<T | null> {
+export async function fetchJsonOptional<T = unknown>(url: string, timeoutMs = 6000): Promise<T | null> {
   try {
     return await fetchJsonStrict<T>(url, timeoutMs);
   } catch {
@@ -128,7 +144,7 @@ export function formatInt16Hex(id?: string | number): string {
 }
 
 export interface ResolveIndex {
-  map: any;
+  map: ResolveMapDocument;
   icons: Set<string>;
   blocks: Set<string>;
   entities: Set<string>;
@@ -181,8 +197,20 @@ const LEGACY_DATA_PATHS: DataPaths = {
   },
 };
 
-/** 将 `meta.json`（新或旧布局）归一为统一的 `DataPaths`。 */
-export function resolveDataPaths(meta: any): DataPaths {
+function isDataPaths(input: unknown): input is DataPaths {
+  return Boolean(
+    input &&
+      typeof input === "object" &&
+      "icons" in input &&
+      "locales" in input &&
+      "resolveMap" in input &&
+      !("paths" in input)
+  );
+}
+
+/** 将 `meta.json`（新或旧布局）或已解析的 `DataPaths` 归一为统一的 `DataPaths`。 */
+export function resolveDataPaths(meta: MetaLike | DataPaths | null | undefined): DataPaths {
+  if (isDataPaths(meta)) return meta;
   const legacyIcons =
     meta?.imageDirs && typeof meta.imageDirs === "object" ? meta.imageDirs : LEGACY_ICON_DIRS;
   const legacy: DataPaths = {
@@ -210,7 +238,7 @@ export function resolveDataPaths(meta: any): DataPaths {
 }
 
 /** 某一档分辨率的图标目录（相对数据根），如 `icons/128`。 */
-export function iconDirFor(meta: any, size: IconSize | string = "128"): string {
+export function iconDirFor(meta: MetaLike | DataPaths | null | undefined, size: IconSize | string = "128"): string {
   const paths = resolveDataPaths(meta);
   return paths.icons[String(size)] || "icons/" + size;
 }
@@ -223,8 +251,8 @@ export function dataPathUrl(base: string, rel: string): string {
 }
 
 export interface Trims3dBundle {
-  manifest: any;
-  palettes: any;
+  manifest: Trims3dManifest;
+  palettes: Trims3dPalettes | null;
   /** `overlays/trims3d` 的绝对 URL，用于拼接 armor/patterns/palettes 资源 */
   baseUrl: string;
 }
@@ -236,9 +264,9 @@ export async function loadTrims3dAssets(
   timeoutMs = 10000
 ): Promise<Trims3dBundle> {
   const baseUrl = dataPathUrl(base, paths.trims3d);
-  const manifest = await fetchJsonStrict<any>(`${baseUrl}/manifest.json`, timeoutMs);
+  const manifest = await fetchJsonStrict<Trims3dManifest>(`${baseUrl}/manifest.json`, timeoutMs);
   const palettes = manifest?.palettesJson
-    ? await fetchJsonStrict<any>(`${baseUrl}/${manifest.palettesJson}`, timeoutMs)
+    ? await fetchJsonStrict<Trims3dPalettes>(`${baseUrl}/${manifest.palettesJson}`, timeoutMs)
     : null;
   return { manifest, palettes, baseUrl };
 }
@@ -273,7 +301,7 @@ const POTION_LEGACY_PARENTS = new Set([
  * Builds a reverse lookup from flattened Bedrock namespace (e.g. `red_wool`, `bone_meal`, `totem_of_undying`)
  * to all of its legacy Bedrock IDs and `id:data` values from `resolve-map.json`.
  */
-export function buildLegacyReverseIndex(resolveMap: any): Map<string, LegacyRef[]> {
+export function buildLegacyReverseIndex(resolveMap: ResolveMapDocument | null | undefined): Map<string, LegacyRef[]> {
   const rev = new Map<string, LegacyRef[]>();
   if (!resolveMap) return rev;
 
@@ -349,7 +377,7 @@ export function resolveLegacyQuery(idx: ResolveIndex | null, rawQuery: string): 
 
 export function iconUrlFor(
   base: string,
-  meta: any,
+  meta: MetaLike | DataPaths | null | undefined,
   resolveIndex: ResolveIndex | null,
   cat: "item" | "block" | "entity",
   ns: string,
@@ -363,7 +391,11 @@ export function iconUrlFor(
   return `${b}/${dir}/${enc}.png`;
 }
 
-export function effectIconUrlFor(uiBase: string, resolveMap: any, ns: string): string {
+export function effectIconUrlFor(
+  uiBase: string,
+  resolveMap: ResolveMapDocument | null | undefined,
+  ns: string
+): string {
   const ui = resolveMap?.overlays?.ui;
   if (!ui) return "";
   const canonical = ui.effectAliases?.[ns] || ns;
@@ -411,14 +443,19 @@ const TEXTURE_FACE_ORDER = ["item", "front", "up", "up_down", "back", "side", "d
  * or per-face paths for multi-face blocks) from `resolve-map.json`.
  */
 export function getResourceTexturePaths(
-  resolveIndexOrMap: ResolveIndex | any | null,
+  resolveIndexOrMap: ResolveIndex | ResolveMapDocument | null | undefined,
   ns: string
 ): TextureFaceEntry[] {
-  const map = resolveIndexOrMap?.map ?? resolveIndexOrMap;
+  const map = resolveIndexOrMap
+    ? "map" in resolveIndexOrMap
+      ? resolveIndexOrMap.map
+      : resolveIndexOrMap
+    : undefined;
   const textures = map?.textures;
   if (!textures || !ns) return [];
   const clean = String(ns).replace(/^minecraft:/, "");
-  const raw = textures[clean] ?? textures[map?.aliases?.[clean]];
+  const aliasTarget = map?.aliases?.[clean];
+  const raw = textures[clean] ?? (aliasTarget ? textures[aliasTarget] : undefined);
   if (!raw) return [];
   if (typeof raw === "string") {
     return [{ key: "default", label: "", path: raw }];
@@ -468,7 +505,7 @@ export function buildResourceTextureUrls(
  * safe to embed directly into Bedrock form code even when previewing against local `/data`.
  */
 export function buildPublicIconUrl(
-  opts: { repo: string; ref: string; source: CdnSourceKey; customBase?: string; meta?: any },
+  opts: { repo: string; ref: string; source: CdnSourceKey; customBase?: string; meta?: MetaLike | DataPaths | null },
   ns: string,
   size: IconSize = "128"
 ): string {

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import {
   BANNER_COLOR_HEX,
+  type BannerState,
   DEFAULT_LEATHER_DYE,
   NON_TRIMMABLE_WEARABLES,
   TRIM_SLOTS as SLOTS,
@@ -12,17 +13,18 @@ import {
   encodeTrims,
 } from "@shulker-studio/bedrock-codec";
 import { ClassicShell } from "../components/ClassicShell";
+import { useBedrockData } from "../hooks/useBedrockData";
 import {
+  type OverlayManifest,
+  type ResolveMapDocument,
+  type Trims3dManifest,
+  type Trims3dPalettes,
   buildPreservedQuery,
   copyText,
   dataPathUrl,
-  fetchJsonStrict,
   getUrlParams,
   iconDirFor,
   loadTrims3dAssets,
-  loadWithFallback,
-  resolveDataPaths,
-  resolveUiBaseUrl,
 } from "../lib/cdn";
 import { useSiteSettings, useToast } from "../lib/useSite";
 
@@ -219,16 +221,35 @@ function sliceFaceToCanvas(source: CanvasImageSource, u: number, v: number, w: n
   return null;
 }
 
+interface BoxSpec {
+  u: number;
+  v: number;
+  w: number;
+  h: number;
+  d: number;
+  uw?: number;
+  uh?: number;
+  ud?: number;
+  x: number;
+  y: number;
+  z: number;
+  mirrorX?: boolean;
+  enchanted?: boolean;
+}
+
 function disposeGroup(group: THREE.Group) {
   while (group.children.length > 0) {
     const child = group.children[0];
     group.remove(child);
-    child.traverse((obj: any) => {
-      if (obj.geometry) obj.geometry.dispose();
-      const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+    child.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      obj.geometry.dispose();
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const m of mats) {
-        if (m.map) m.map.dispose();
-        if (m.uniforms?.uMap?.value) m.uniforms.uMap.value.dispose();
+        if ("map" in m && m.map instanceof THREE.Texture) m.map.dispose();
+        if (m instanceof THREE.ShaderMaterial && m.uniforms?.uMap?.value instanceof THREE.Texture) {
+          m.uniforms.uMap.value.dispose();
+        }
         m.dispose();
       }
     });
@@ -241,11 +262,11 @@ export function TrimsPage() {
   const { settings, updateSettings } = useSiteSettings();
   const { toastMsg, showToast } = useToast();
 
-  const [trims3d, setTrims3d] = useState<any>(null);
-  const [palettesData, setPalettesData] = useState<any>(null);
+  const [trims3d, setTrims3d] = useState<Trims3dManifest | null>(null);
+  const [palettesData, setPalettesData] = useState<Trims3dPalettes | null>(null);
   /** `overlays/trims3d` 的绝对 URL（与数据分支同一 CDN 源） */
   const [trims3dBase, setTrims3dBase] = useState<string>("");
-  const [overlays, setOverlays] = useState<any>(null);
+  const [overlays, setOverlays] = useState<OverlayManifest | null>(null);
   const [editSlot, setEditSlot] = useState<EditSlot>("all");
   const [bodyMode, setBodyMode] = useState<BodyMode>("stand");
   const [pose, setPose] = useState<string>("default");
@@ -255,7 +276,7 @@ export function TrimsPage() {
   const [enchanted, setEnchanted] = useState(false);
   const [autoRotate, setAutoRotate] = useState(true);
   const [offhand, setOffhand] = useState<OffhandKind>("banner_shield");
-  const [offhandBanner, setOffhandBanner] = useState<any>(DEFAULT_BANNER);
+  const [offhandBanner, setOffhandBanner] = useState<BannerState>(DEFAULT_BANNER);
   const [codeModalOpen, setCodeModalOpen] = useState(false);
   const [importInput, setImportInput] = useState("");
   const [importError, setImportError] = useState("");
@@ -305,46 +326,29 @@ export function TrimsPage() {
   }, [autoRotate]);
 
   // 从数据分支加载 trims3d 素材与 resolve-map（同一次 loadWithFallback，保证同源）
-  useEffect(() => {
-    let cancelled = false;
-    loadWithFallback({
-      repo: settings.repo,
-      ref: settings.ref,
-      source: settings.source,
-      customBase: settings.customBase,
-      loader: async (base) => {
-        const meta = await fetchJsonStrict<any>(`${base}/meta.json`).catch(() => null);
-        const paths = resolveDataPaths(meta);
-        const res = await fetch(dataPathUrl(base, paths.resolveMap));
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const map = await res.json();
-        if (!map?.overlays?.trims) return null;
-        const t3d = await loadTrims3dAssets(base, paths);
-        return { map, paths, t3d };
-      },
-    })
-      .then((loaded) => {
-        if (cancelled) return;
-        const uiBase = resolveUiBaseUrl(settings.repo, loaded.source, settings.customBase);
-        setTrims3d(loaded.result.t3d.manifest);
-        setPalettesData(loaded.result.t3d.palettes);
-        setTrims3dBase(loaded.result.t3d.baseUrl);
-        setOverlays(loaded.result.map.overlays);
-        updateSettings({
-          dataBase: loaded.base,
-          uiBase,
-          source: loaded.source,
-          versionText: loaded.result.map.version ? `Bedrock ${loaded.result.map.version}` : settings.ref,
-          dataPaths: loaded.result.paths,
-        });
-      })
-      .catch((err) => {
-        console.error("[trims3d] 加载数据分支素材失败", err);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [settings.repo, settings.ref, settings.source, settings.customBase]);
+  useBedrockData({
+    settings,
+    updateSettings,
+    allowMissingMeta: true,
+    load: async ({ base, paths }) => {
+      const res = await fetch(dataPathUrl(base, paths.resolveMap));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const map = (await res.json()) as ResolveMapDocument;
+      if (!map?.overlays?.trims) return null;
+      const t3d = await loadTrims3dAssets(base, paths);
+      return { map, t3d };
+    },
+    getVersionText: ({ map }) => (map.version ? `Bedrock ${map.version}` : settings.ref),
+    onSuccess: ({ map, t3d }) => {
+      setTrims3d(t3d.manifest);
+      setPalettesData(t3d.palettes);
+      setTrims3dBase(t3d.baseUrl);
+      setOverlays(map.overlays ?? null);
+    },
+    onError: (err) => {
+      console.error("[trims3d] 加载数据分支素材失败", err);
+    },
+  });
 
   // Mount Three.js renderer once
   useEffect(() => {
@@ -559,7 +563,7 @@ export function TrimsPage() {
       return new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide });
     };
 
-    const createBox = (src: CanvasImageSource, s: any) => {
+    const createBox = (src: CanvasImageSource, s: BoxSpec) => {
       const uw = s.uw ?? s.w, uh = s.uh ?? s.h, ud = s.ud ?? s.d;
       const mx = Boolean(s.mirrorX);
       const rightUv = mx ? [s.u + ud + uw, s.v + ud, ud, uh] : [s.u, s.v + ud, ud, uh];
@@ -683,7 +687,7 @@ export function TrimsPage() {
       return c;
     };
 
-    const buildBannerShield = async (banner: any) => {
+    const buildBannerShield = async (banner: BannerState | null | undefined) => {
       const shieldImg = await loadImage(`${trims3dBase}/${trims3d.armorDir}/shield.png`);
       const c = document.createElement("canvas");
       c.width = 128;
@@ -997,7 +1001,7 @@ export function TrimsPage() {
       return;
     }
     try {
-      let parsedInput: any = raw;
+      let parsedInput: unknown = raw;
       if (raw.startsWith("{") || raw.startsWith("[")) {
         parsedInput = JSON.parse(raw);
       } else if (raw.includes("t=")) {
@@ -1006,9 +1010,10 @@ export function TrimsPage() {
       }
       // Basic sanity check before decoding so arbitrary invalid JSON doesn't silently reset to all-empty
       if (typeof parsedInput === "object" && parsedInput !== null) {
+        const obj = parsedInput as Record<string, unknown>;
         const validObj = Array.isArray(parsedInput)
           ? parsedInput.length > 0 && parsedInput.length <= 4
-          : Array.isArray(parsedInput.p) || (parsedInput.pieces && typeof parsedInput.pieces === "object");
+          : Array.isArray(obj.p) || (Boolean(obj.pieces) && typeof obj.pieces === "object");
         if (!validObj) throw new Error("JSON 结构不是有效的盔甲纹饰配置");
       }
       const dec = decodeTrims(parsedInput);
@@ -1022,8 +1027,8 @@ export function TrimsPage() {
       setImportInput("");
       setCodeModalOpen(false);
       showToast("已导入盔甲纹饰配置");
-    } catch (err: any) {
-      setImportError(`无法解析：${err?.message || "格式不正确"}`);
+    } catch (err: unknown) {
+      setImportError(`无法解析：${err instanceof Error ? err.message : "格式不正确"}`);
     }
   };
 
@@ -1136,9 +1141,9 @@ export function TrimsPage() {
                   <span
                     className={`mc-icon${enchanted && iconSrc ? " enchanted" : ""}`}
                     style={{
-                      ["--mc-size" as any]: "38px",
-                      ["--mc-icon" as any]: iconSrc ? `url('${iconSrc}')` : undefined,
-                      ["--mc-glint-url" as any]: settings.uiBase ? `url('${settings.uiBase}/overlays/glint.png')` : undefined,
+                      "--mc-size": "38px",
+                      "--mc-icon": iconSrc ? `url('${iconSrc}')` : undefined,
+                      "--mc-glint-url": settings.uiBase ? `url('${settings.uiBase}/overlays/glint.png')` : undefined,
                     }}
                   >
                     {iconSrc ? <img src={iconSrc} alt={slot} /> : <span style={{ fontSize: 11, color: "#444" }}>空</span>}
@@ -1157,24 +1162,24 @@ export function TrimsPage() {
               }}
               title="点击切换副手"
             >
-              <span className="mc-icon" style={{ ["--mc-size" as any]: "38px", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+              <span className="mc-icon" style={{ "--mc-size": "38px", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
                 {offhand === "none" ? (
                   <span style={{ fontSize: 11, color: "#444" }}>无</span>
                 ) : offhand === "banner_shield" && settings.uiBase ? (
                   <span
                     className="mc-banner"
                     style={{
-                      ["--mc-banner-width" as any]: "16px",
-                      ["--mc-banner-base" as any]: (BANNER_COLOR_HEX as Record<string, string>)[offhandBanner.baseColor] || "#B02E26",
-                      ["--mc-banner-fabric" as any]: `url('${settings.uiBase}/overlays/banner/base.png')`,
+                      "--mc-banner-width": "16px",
+                      "--mc-banner-base": (BANNER_COLOR_HEX as Record<string, string>)[offhandBanner.baseColor] || "#B02E26",
+                      "--mc-banner-fabric": `url('${settings.uiBase}/overlays/banner/base.png')`,
                     }}
                   >
-                    {(offhandBanner.layers || []).map((ly: any, i: number) => (
+                    {(offhandBanner.layers || []).map((ly, i) => (
                       <i
                         key={i}
                         style={{
-                          ["--mc-layer-color" as any]: (BANNER_COLOR_HEX as Record<string, string>)[ly.color] || "#FED83D",
-                          ["--mc-layer-mask" as any]: `url('${settings.uiBase}/overlays/banner/${ly.pattern}.png')`,
+                          "--mc-layer-color": (BANNER_COLOR_HEX as Record<string, string>)[ly.color] || "#FED83D",
+                          "--mc-layer-mask": `url('${settings.uiBase}/overlays/banner/${ly.pattern}.png')`,
                         }}
                       />
                     ))}
