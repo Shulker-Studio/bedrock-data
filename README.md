@@ -4,6 +4,23 @@
 
 - **在线预览**：https://shulker-studio.github.io/bedrock-data/
 - **仓库地址**：https://github.com/Shulker-Studio/bedrock-data
+- **架构与重构规划**：[`docs/architecture.md`](./docs/architecture.md)（`refact` 分支正在推进模块化与 `schemaVersion: 1` 架构升级）
+
+> [!NOTE]
+> 当前项目仍在开发中，正式架构规范、资源包解析器与 Three.js 实时渲染模块设计见 [`docs/architecture.md`](./docs/architecture.md)。
+
+## 目录
+
+- [分支与版本结构](#分支与版本结构)
+- [数据内容与分辨率规格](#数据内容与分辨率规格)
+- [CDN 与直链使用方法](#cdn-与直链使用方法)
+- [按命名空间 ID + 数据值 + 尺寸解析图标](#按命名空间-id--数据值--尺寸解析图标resolverjs--resolve-mapjson)
+- [纯 CSS 动态样式与原生 UI 组件](#纯-css-动态样式附魔流光--盔甲纹饰--旗帜图案mc-overlayscss--overlays)
+- [增量去重渲染机制](#增量去重渲染机制)
+- [GitHub Actions 与 Pages 配置指南](#github-actions-与-pages-配置指南)
+- [本地运行（需要 Node.js >= 22.18）](#本地运行需要-nodejs--2218)
+- [架构与重构规划](#架构与重构规划)
+- [版权声明与 Mojang 归属说明](#版权声明与-mojang-归属说明)
 
 ---
 
@@ -12,7 +29,8 @@
 | 分支 / Tag | 定位 | 内容 |
 | --- | --- | --- |
 | **`main`** | 纯生成器源码 | `src/`（Node.js 22.18+ 原生 TypeScript 渲染管线）、`web/`（静态预览页源码）、`scripts/`（CI 脚本）、`.github/workflows/` |
-| **`data`** | 纯资源产物分支 | `zh_CN.json`、`zh_TW.json`、`en_US.json`、`meta.json`、`resolve-map.json`、`resolver.js`、`durability.js`、`mc-overlays.css`、`mc-ui.js`（原生 Web Components 组件库）、`overlays/`（附魔/纹饰/旗帜/UI 纯 CSS 叠加素材）、`render-hashes.json` 及四档分辨率图标目录（`images_256/` ~ `images_48/`） |
+| **`refact`** | 统一架构重构分支 | 正在分阶段推进 `packages/` 核心包拆解、`@shulker-studio/bedrock-pack-parser`、`@shulker-studio/bedrock-renderer` 与 `data` 新目录规范，详见 [`docs/architecture.md`](./docs/architecture.md) |
+| **`data`** | 纯资源产物分支 | `zh_CN.json`、`zh_TW.json`、`en_US.json`、`meta.json`、`resolve-map.json`、`recipes.json`、`resolver.js`、`durability.js`、`mc-overlays.css`、`mc-ui.js`（原生 Web Components 组件库）、`textures/`（原版 2D 贴图）、`overlays/`（附魔/纹饰/旗帜/UI 纯 CSS 叠加素材）、`render-hashes.json` 及四档分辨率图标目录（`images_256/` ~ `images_48/`） |
 | **`v*` Tag** | 版本快照 | 所有版本标签（如 `v1.26.60`）均直接打在 `data` 分支对应提交上，不额外发布 GitHub Release |
 | **`gh-pages`** | 在线预览分支 | 基于 Vite + React + TypeScript 构建的经典 Minecraft Classic 风格多页站点，分为三大板块：**数据图鉴**（`index.html`，物品/药水/方块/实体/状态效果/魔咒/生物群系）、**工坊**（`trims.html` Three.js 3D 盔甲与旗帜盾试衣间、`banner.html` 旗帜工坊、`text.html` 基岩版 § 颜色代码多界面预览、`form.html` Script API & LSE 表单工坊）与**开发者**（`dev.html`，`mc-ui.js` 1:1 原版 UI 组件展厅、109 张 UI 贴图库、ID 解析与耐久调试台、CDN 镜像下载），全站桌面与移动端视觉统一，并保留 `codec.js` 与 `?embed=1` 嵌入模式 |
 
@@ -86,10 +104,12 @@
 | English JSON | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/en_US.json` |
 | 版本元信息 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/meta.json` |
 | 旧版 ID / 数据值映射表 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/resolve-map.json` |
+| 合成与配方表 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/recipes.json` |
 | 零依赖 JS 解析脚本（ESM） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/resolver.js` |
 | 零依赖耐久计算脚本（ESM） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/durability.js` |
 | 原生基岩版 UI 组件库（ESM） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/mc-ui.js` |
 | 纯 CSS 叠加与 UI 样式表 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/mc-overlays.css` |
+| 原版 2D 材质包贴图 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/textures/blocks/grass_side_carried.png` |
 | 通用物品 / 方块图标（直接按命名空间） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/images_128/grass_block.png` |
 | 药水变体图标 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/images_128/potion_wind_charged.png` |
 | 差异 3D 放置态方块（如门/火把/蜡烛等） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/images_128/block/oak_door.png` |
@@ -101,7 +121,7 @@
 
 `data` 分支内置约 100 KB 的 **`resolve-map.json`** 以及开箱即用的零依赖 ES Module **`resolver.js`**，并已完整渲染全部 47 个基岩版药水数据值（`potion` / `splash_potion` / `lingering_potion` `0..46`）、全部药箭数据值（`arrow` `1..47`）以及 16 色床（`bed` `0..15`），同时包含 1.16–1.26 官方扁平化与近期改名映射（如 `wool:14` → `red_wool`、`planks:1` → `spruce_planks`、`dye:15` → `bone_meal`、`spawn_egg:33` → `creeper_spawn_egg`、`grass` → `grass_block`、`scute` → `turtle_scute`、`chain` → `iron_chain`）。
 
-前端或机器人**无需任何后端服务**，只需引入 `resolver.js`（或直接读取 `resolve-map.json`），即可本地 O(1) 拼出优先物品栏外观（`item/`）的 CDN 图片直链：
+前端或机器人**无需任何后端服务**，只需引入 `resolver.js`（或直接读取 `resolve-map.json`），即可本地 O(1) 拼出优先物品栏外观（根目录 `images_<size>/<namespace>.png`）的 CDN 图片直链：
 
 ### 方式 1：直接引入 `resolver.js`（浏览器 / Node.js，推荐）
 
@@ -200,7 +220,7 @@ const layers = bedrock.bannerLayers([
 
 ### 原生基岩版 Classic UI 组件库（`mc-ui.js`）
 
-`data` 分支同时发布了零依赖、Light DOM 原生 Web Components 组件库 **`mc-ui.js`**，开箱提供 9 个组件：`<mc-slot>`、`<mc-grid>`、`<mc-tooltip>`、`<mc-inventory>`、`<mc-chest>`、`<mc-workstation>`（11 种操作台）、`<mc-book>`、`<mc-hud>`、`<mc-hotbar-nav>`：
+`data` 分支同时发布了零依赖、Light DOM 原生 Web Components 组件库 **`mc-ui.js`**，开箱提供 10 个组件：`<mc-slot>`、`<mc-grid>`、`<mc-tooltip>`、`<mc-text>`、`<mc-inventory>`、`<mc-chest>`、`<mc-workstation>`（11 种操作台）、`<mc-book>`、`<mc-hud>`、`<mc-hotbar-nav>`：
 
 ```html
 <link rel="stylesheet" href="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/mc-overlays.css" />
@@ -269,7 +289,7 @@ console.log(data.block[0], iconUrl("grass_block", 128));
   - **增量发布**：检测到新版本时执行增量渲染，通过 `scripts/publish-data.sh` 推送至 `data` 分支并在该提交上打 `v<version>` Tag；
   - **手动触发**：支持在 Actions 页面使用 `workflow_dispatch`，可选填 `version`（手动指定版本号）或勾选 `force`（即使 Tag 已存在也强制重跑）。
 - **`.github/workflows/deploy-web.yml`**（`Deploy Web Preview`）
-  - 监听 `main` 分支的 `web/**`、`scripts/deploy-web.sh` 及工作流自身变更，自动通过 `scripts/deploy-web.sh` 同步静态网页到 `gh-pages` 分支，也支持手动触发。
+  - 监听 `main` 分支的 `web/**`、`src/assets/{mcUi.js,mc-overlays.css,durability.js}`、`vite.config.ts`、`package.json`、`package-lock.json`、`scripts/deploy-web.sh` 及工作流自身变更，自动通过 `scripts/deploy-web.sh` 同步静态网页到 `gh-pages` 分支，也支持手动触发。
 
 ### 2. 仓库与组织权限配置（必做）
 
@@ -315,6 +335,36 @@ node ./src/build3d.ts --auto-download --out ./data-dist --reuse-dir ./prev-data 
 # 仅渲染指定样本进行调试
 node ./src/build3d.ts --auto-download --out ./preview-3d --sizes 256,128 --only block:grass_block,item:diamond_sword,entity:creeper
 ```
+
+`src/build3d.ts` 支持的主要参数：
+
+| 参数 | 说明 |
+| --- | --- |
+| `--auto-download` | 自动下载并缓存 Mojang `bedrock-samples` 与 Java `client.jar` |
+| `--bedrock-dir` / `--java-dir` / `--meta-dir` | 手动指定本地资源包、Java 资产及元数据目录 |
+| `--cache-dir <dir>` | 自定义资产下载缓存目录（默认 `.cache/mcbe-assets`） |
+| `--force-refresh` | 强制忽略缓存重新拉取官方资产 |
+| `--out <dir>` | 指定生成产物输出目录 |
+| `--reuse-dir <dir>` | 指定已有 `data` 目录用于基于 `render-hashes.json` 的增量复用 |
+| `--size <px>` / `--sizes <list>` | 指定输出单档或多档分辨率（默认 `128`，常用 `256,128,64,48`） |
+| `--export-bedatavalue` | 导出多语言 JSON、`meta.json`、`resolve-map.json`、`recipes.json`、SDK 与 `textures/` |
+| `--export-trims3d <dir>` | 额外导出 3D 盔甲试衣间所需贴图与调色板至指定目录 |
+| `--only <ids>` | 仅渲染指定条目（逗号分隔，支持 `block:` / `item:` / `entity:` 前缀） |
+| `--entities-only` | 仅渲染实体条目 |
+| `--dry-run` | 仅生成审计/元数据统计，不实际写入渲染 PNG |
+
+---
+
+## 架构与重构规划
+
+当前项目在 `refact` 分支推进整体架构升级，重点包括：
+
+- 抽象跨端资源包解析器 `@shulker-studio/bedrock-pack-parser`（虚拟文件系统 + 多包叠加）与纯 Three.js 渲染内核 `@shulker-studio/bedrock-renderer`（离线批渲染与网页实时 3D 预览共用）；
+- 取消顶层 `src/`，收敛为 `packages/` + `web/` + `scripts/` + `tests/` + `docs/`；
+- 规范化 `data` 分支布局（`schemaVersion: 1`、`meta.json` 自描述清单、`data/` / `sdk/` / `icons/` / `textures/` / `overlays/` / `models/`），控制全包体积远离 jsDelivr 50 MB 上限；
+- 分离轻量 `sync-sdk.yml` 与不可变快照 Tag（`v<version>` / `v<version>-r<N>`）发布流程。
+
+完整设计与分阶段路线图请参阅 [`docs/architecture.md`](./docs/architecture.md)。
 
 ---
 
