@@ -1,0 +1,169 @@
+/* ============================================================================
+ * Layout — 顶栏、页面容器与两栏栅格
+ * 拆自 classic.css。仅负责整体骨架，不含组件皮肤。
+ * ========================================================================== */
+/* ============================================================================
+ * Topbar (3 Pillars: 数据图鉴 / 工坊 / 开发者 + Settings)
+ * ========================================================================== */
+.mc-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: var(--mc-topbar);
+  border-bottom: 3px solid #000000;
+  box-shadow: inset 0 2px 0 #4a4a4a, inset 0 -2px 0 #1b1b1b, 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.mc-topbar-inner {
+  max-width: 1460px;
+  margin: 0 auto;
+  padding: 9px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.mc-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: #ffffff;
+}
+
+.mc-brand-icon {
+  width: 28px;
+  height: 28px;
+  image-rendering: pixelated;
+  display: block;
+  flex-shrink: 0;
+}
+
+.mc-brand-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 2px 2px 0 #141414;
+}
+
+.mc-ver-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  background: #484848;
+  border: 2px solid #000000;
+  box-shadow: inset 1px 1px 0 #6a6a6a, inset -1px -1px 0 #2c2c2c;
+  color: #e5e5e5;
+  font-size: 11px;
+  font-weight: 700;
+  text-shadow: 1px 1px 0 #1a1a1a;
+}
+
+.mc-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mc-nav .mc-btn {
+  min-width: 96px;
+  padding: 7px 16px;
+  font-size: 13px;
+}
+
+.mc-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ============================================================================
+ * Page Containers & Two-Column Layouts
+ * ========================================================================== */
+.mc-page {
+  max-width: 1460px;
+  margin: 0 auto;
+  padding: 16px 18px 48px;
+}
+
+.mc-sidebar-layout {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.mc-sidebar {
+  position: sticky;
+  top: 68px;
+}
+
+.mc-sidebar-group {
+  margin-bottom: 12px;
+}
+
+.mc-sidebar-group:last-child {
+  margin-bottom: 0;
+}
+
+.mc-sidebar-heading {
+  font-size: 11px;
+  font-weight: 800;
+  color: #4a4a4a;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 4px 6px;
+  border-bottom: 2px solid #969696;
+  margin-bottom: 6px;
+}
+
+.mc-sidebar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mc-side-btn {
+  width: 100%;
+  justify-content: space-between;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
+.mc-side-btn-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.mc-studio-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.mc-studio-grid {
+  display: grid;
+  grid-template-columns: 430px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.mc-banner-grid {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.mc-sticky-col {
+  position: sticky;
+  top: 68px;
+}
+

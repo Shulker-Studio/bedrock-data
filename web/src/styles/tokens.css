@@ -1,0 +1,119 @@
+/* ============================================================================
+ * Design Tokens — CSS 变量与全局元素基础样式
+ * 拆自 classic.css（Epic 4）。唯一真源：所有颜色/阴影/尺寸令牌均定义于此。
+ * ========================================================================== */
+/* ============================================================================
+ * Bedrock Data — Classic Minecraft Web Design System (`classic.css`)
+ * Authentic Classic stone/slate/grass-green pixel aesthetics + modern full-width
+ * responsive layout (Desktop sidebar + Mobile horizontal bar, identical style).
+ * ========================================================================== */
+
+:root {
+  --mc-bg: #222222;
+  --mc-topbar: #313131;
+  --mc-panel: #c6c6c6;
+  --mc-panel-alt: #b8b8b8;
+  --mc-well: #8b8b8b;
+  --mc-well-dark: #3a3a3a;
+  --mc-well-deep: #1b1b1b;
+  --mc-ink: #1f1f1f;
+  --mc-ink-muted: #4b4b4b;
+  --mc-green: #3c8527;
+  --mc-green-hi: #6cc349;
+  --mc-green-lo: #2a641c;
+  --mc-green-hover: #499b31;
+  --mc-blue: #3b6ea5;
+  --mc-blue-hi: #6da3db;
+  --mc-blue-lo: #24486e;
+  --mc-danger: #a83232;
+  --mc-danger-hi: #d65a5a;
+  --mc-danger-lo: #6e1c1c;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--mc-ink);
+  line-height: 1.45;
+  background-color: var(--mc-bg);
+  background-image:
+    linear-gradient(45deg, rgba(255, 255, 255, 0.022) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255, 255, 255, 0.022) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(0, 0, 0, 0.16) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(0, 0, 0, 0.16) 75%);
+  background-size: 32px 32px;
+  background-position: 0 0, 0 16px, 16px -16px, -16px 0;
+}
+
+body.embed {
+  background: transparent !important;
+  min-height: 100vh;
+}
+
+img.pixel { image-rendering: pixelated; }
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  background: #3a3a3a;
+  color: #fff2a8;
+  padding: 1px 5px;
+  border: 1px solid #1a1a1a;
+}
+
+code.mc-copy {
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.08s ease, border-color 0.08s ease, color 0.08s ease;
+}
+
+code.mc-copy:hover {
+  background: var(--mc-green);
+  border-color: var(--mc-green-hi);
+  color: #ffffff;
+}
+
+code.mc-copy:active {
+  background: var(--mc-green-lo);
+}
+
+.mc-copy-text {
+  cursor: pointer;
+  border: 1px solid transparent;
+  padding: 0 4px;
+  transition: background-color 0.08s ease, color 0.08s ease, border-color 0.08s ease;
+}
+
+.mc-copy-text:hover {
+  background: var(--mc-green);
+  color: #ffffff !important;
+  border-color: var(--mc-green-lo);
+}
+
+.mc-copy-icon {
+  cursor: pointer;
+  transition: outline-color 0.08s ease, transform 0.08s ease;
+}
+
+.mc-copy-icon:hover {
+  outline: 2px solid var(--mc-green-hi);
+  outline-offset: 1px;
+}
+
+pre.mc-code.mc-copy {
+  cursor: pointer;
+  transition: border-color 0.08s ease, background-color 0.08s ease;
+}
+
+pre.mc-code.mc-copy:hover {
+  border-color: var(--mc-green-hi);
+  background: #202a1e;
+}
+
