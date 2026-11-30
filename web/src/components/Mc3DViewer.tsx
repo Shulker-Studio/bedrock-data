@@ -19,6 +19,7 @@ interface Mc3DViewerProps {
   meta: MetaLike | null;
   resolveIndex: ResolveIndex | null;
   source?: CdnSourceKey;
+  onToast?: (msg: string) => void;
 }
 
 function resolveTextureSource(src: TextureSource, dataBase: string): TextureSource {
@@ -54,10 +55,24 @@ export function Mc3DViewer({
   meta,
   resolveIndex,
   source = "jsdmirror",
+  onToast,
 }: Mc3DViewerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<InteractiveViewerHandle | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
+  const [autoRotate, setAutoRotate] = useState(false);
+
+  const isDistinctPlacedBlock = cat !== "entity" && Boolean(resolveIndex?.blocks.has(namespace));
+
+  useEffect(() => {
+    setAutoRotate(false);
+  }, [cat, namespace]);
+
+  useEffect(() => {
+    if (status === "ready") {
+      handleRef.current?.setAutoRotate(autoRotate);
+    }
+  }, [status, autoRotate]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -190,6 +205,25 @@ export function Mc3DViewer({
 
       {status === "ready" && (
         <>
+          {isDistinctPlacedBlock && (
+            <div
+              title="该方块放置态 3D 外观与物品栏图标不同，当前预览的是放置态模型"
+              style={{
+                position: "absolute",
+                top: 6,
+                left: 8,
+                padding: "2px 6px",
+                fontSize: 11,
+                fontWeight: 700,
+                color: "#fff2a8",
+                background: "rgba(24, 24, 24, 0.78)",
+                border: "1px solid #4f4f4f",
+                pointerEvents: "none",
+              }}
+            >
+              放置态 3D 模型
+            </div>
+          )}
           <div
             style={{
               position: "absolute",
@@ -203,14 +237,47 @@ export function Mc3DViewer({
           >
             拖拽旋转 · 滚轮缩放
           </div>
-          <button
-            type="button"
-            className="mc-btn sm"
-            style={{ position: "absolute", top: 6, right: 6 }}
-            onClick={() => handleRef.current?.resetView()}
+          <div
+            style={{
+              position: "absolute",
+              top: 6,
+              right: 6,
+              display: "inline-flex",
+              gap: 4,
+              flexWrap: "wrap",
+              justifyContent: "flex-end",
+            }}
           >
-            重置视角
-          </button>
+            <button
+              type="button"
+              className={`mc-btn sm${autoRotate ? " active" : ""}`}
+              onClick={() => setAutoRotate((v) => !v)}
+            >
+              {autoRotate ? "停止旋转" : "自动旋转"}
+            </button>
+            <button
+              type="button"
+              className="mc-btn sm"
+              onClick={() => {
+                const dataUrl = handleRef.current?.snapshotPng(256);
+                if (!dataUrl) return;
+                const a = document.createElement("a");
+                a.href = dataUrl;
+                a.download = `${namespace}-3d.png`;
+                a.click();
+                onToast?.(`已导出 ${namespace}-3d.png (256×256)`);
+              }}
+            >
+              导出 PNG
+            </button>
+            <button
+              type="button"
+              className="mc-btn sm"
+              onClick={() => handleRef.current?.resetView()}
+            >
+              重置视角
+            </button>
+          </div>
         </>
       )}
     </div>

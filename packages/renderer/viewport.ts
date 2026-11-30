@@ -91,6 +91,8 @@ export interface InteractiveViewerOptions {
 
 export interface InteractiveViewerHandle {
   setModel(model: Block3DModel | Entity3DModel): Promise<void>;
+  setAutoRotate(enabled: boolean): void;
+  snapshotPng(size?: number): string;
   resetView(): void;
   dispose(): void;
 }
@@ -136,6 +138,9 @@ export function mountInteractiveViewer(
   let lastX = 0;
   let lastY = 0;
   let disposed = false;
+  let autoRotate = false;
+  let rafId: number | null = null;
+  let lastFrameTs = 0;
 
   const updateFrustum = () => {
     const w = Math.max(1, container.clientWidth || initialSize);
@@ -157,6 +162,28 @@ export function mountInteractiveViewer(
       applyMinecraftShading(currentEntries, scene);
     }
     renderer.render(scene, camera);
+  };
+
+  const stopAutoRotateLoop = () => {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    lastFrameTs = 0;
+  };
+
+  const tickAutoRotate = (ts: number) => {
+    if (disposed || !autoRotate) {
+      stopAutoRotateLoop();
+      return;
+    }
+    if (lastFrameTs > 0 && !dragging) {
+      const dt = Math.min(0.1, Math.max(0, (ts - lastFrameTs) / 1000));
+      orbitGroup.rotation.y += dt * 0.75;
+      renderFrame();
+    }
+    lastFrameTs = ts;
+    rafId = requestAnimationFrame(tickAutoRotate);
   };
 
   const onPointerDown = (e: PointerEvent) => {
@@ -245,6 +272,41 @@ export function mountInteractiveViewer(
       updateFrustum();
       renderFrame();
     },
+    setAutoRotate(enabled: boolean) {
+      if (disposed) return;
+      autoRotate = Boolean(enabled);
+      if (autoRotate) {
+        if (rafId === null) {
+          lastFrameTs = 0;
+          rafId = requestAnimationFrame(tickAutoRotate);
+        }
+      } else {
+        stopAutoRotateLoop();
+      }
+    },
+    snapshotPng(size = 256): string {
+      if (disposed) return "";
+      const targetSize = Math.max(16, Math.min(2048, Math.round(size)));
+      const f = baseFrustum / zoom;
+      try {
+        camera.left = -f;
+        camera.right = f;
+        camera.top = f;
+        camera.bottom = -f;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(1);
+        renderer.setSize(targetSize, targetSize, false);
+        if (typeof options.background !== "number") {
+          renderer.setClearColor(0x000000, 0);
+        }
+        renderer.clear();
+        renderFrame();
+        return canvas.toDataURL("image/png");
+      } finally {
+        updateFrustum();
+        renderFrame();
+      }
+    },
     resetView() {
       orbitGroup.rotation.set(0, 0, 0);
       zoom = 1;
@@ -254,6 +316,8 @@ export function mountInteractiveViewer(
     dispose() {
       if (disposed) return;
       disposed = true;
+      autoRotate = false;
+      stopAutoRotateLoop();
       resizeObserver?.disconnect();
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { BedrockRecipesBundle, DataValueDocument } from "@shulker-studio/bedrock-schema";
 import { CREATIVE_CATEGORIES, classifyCreativeCategory, configureMcUi } from "@shulker-studio/bedrock-ui";
 import { ClassicShell } from "../components/ClassicShell";
@@ -6,7 +6,9 @@ import { CopyCode } from "../components/CopyCode";
 import { type CatalogEntry, ItemDetailModal } from "../components/ItemDetailModal";
 import { PotionDetailModal } from "../components/PotionDetailModal";
 import { useBedrockData } from "../hooks/useBedrockData";
+import { type CatalogTab, buildCatalogUrl, parseCatalogDeepLink } from "../lib/catalogUrl";
 import { POTION_RECIPES } from "../lib/potionRecipes";
+import { buildRecipeUsageIndex } from "../lib/recipeIndex";
 import {
   type IconSize,
   type LocaleKey,
@@ -31,7 +33,6 @@ import {
 } from "../lib/cdn";
 import { useSiteSettings, useToast } from "../lib/useSite";
 
-type CatalogTab = "item" | "potion" | "block" | "entity" | "effect" | "enchant" | "biome";
 type CreativeCategoryFilter = "all" | "construction" | "nature" | "equipment" | "items";
 
 type IndexedLocaleDoc = DataValueDocument & {
@@ -54,15 +55,14 @@ export function CatalogPage() {
   const { toastMsg, showToast } = useToast();
 
   const initialCat = (() => {
-    const raw = getUrlParams().get("cat") || "item";
+    const params = getUrlParams();
+    const raw = params.get("cat") || "item";
     if (raw === "ui") {
       // Redirect legacy ?cat=ui links cleanly to dev.html
       location.replace(`./dev.html${buildPreservedQuery({ cat: null })}`);
       return "item";
     }
-    return (["item", "potion", "block", "entity", "effect", "enchant", "biome"].includes(raw)
-      ? raw
-      : "item") as CatalogTab;
+    return parseCatalogDeepLink(params).tab;
   })();
 
   const [tab, setTab] = useState<CatalogTab>(initialCat);
@@ -85,6 +85,7 @@ export function CatalogPage() {
   const [detailTarget, setDetailTarget] = useState<{ cat: "item" | "block" | "entity"; entry: CatalogEntry } | null>(null);
   const [potionDetailAux, setPotionDetailAux] = useState<number | null>(null);
   const [hoverTip, setHoverTip] = useState<HoverTipState | null>(null);
+  const deepLinkAppliedRef = useRef(false);
 
   const { loading, error } = useBedrockData({
     settings,
@@ -146,20 +147,88 @@ export function CatalogPage() {
     },
   });
 
+  const syncUrlState = (nextTab: CatalogTab, target: Parameters<typeof buildCatalogUrl>[1]["target"]) => {
+    try {
+      history.replaceState(null, "", buildCatalogUrl(location.href, { tab: nextTab, target }));
+    } catch {
+      // ignore URL update failures
+    }
+  };
+
+  const openDetailTarget = (next: { cat: "item" | "block" | "entity"; entry: CatalogEntry } | null) => {
+    setPotionDetailAux(null);
+    setDetailTarget(next);
+    if (next) {
+      syncUrlState(next.cat, { kind: "entry", cat: next.cat, namespace: next.entry.namespace });
+    } else {
+      syncUrlState(tab, null);
+    }
+  };
+
+  const openPotionDetail = (aux: number | null) => {
+    setDetailTarget(null);
+    setPotionDetailAux(aux);
+    if (aux !== null) {
+      syncUrlState("potion", { kind: "potion", aux });
+    } else {
+      syncUrlState(tab, null);
+    }
+  };
+
   const switchTab = (next: CatalogTab) => {
     setTab(next);
     setLimit(240);
     setHoverTip(null);
-    const u = new URL(location.href);
-    if (next === "item") u.searchParams.delete("cat");
-    else u.searchParams.set("cat", next);
-    history.replaceState(null, "", u.pathname + u.search);
+    setDetailTarget(null);
+    setPotionDetailAux(null);
+    syncUrlState(next, null);
   };
 
   const legacyHit = useMemo(() => resolveLegacyQuery(resolveIndex, query), [resolveIndex, query]);
   const legacyReverse = useMemo(() => buildLegacyReverseIndex(resolveMap), [resolveMap]);
+  const recipeUsageIndex = useMemo(() => buildRecipeUsageIndex(recipesData), [recipesData]);
 
   const activeDoc = docs[settings.locale];
+
+  const potionsByAux = useMemo(() => {
+    const m = new Map<number, PotionMetaEntry>();
+    for (const p of resolveMap?.potions || []) m.set(p.aux, p);
+    return m;
+  }, [resolveMap]);
+
+  useEffect(() => {
+    if (!activeDoc || deepLinkAppliedRef.current) return;
+    deepLinkAppliedRef.current = true;
+    const { target, hasExplicitCat } = parseCatalogDeepLink(getUrlParams());
+    if (!target) return;
+
+    if (target.kind === "potion") {
+      if (potionsByAux.has(target.aux)) {
+        setTab("potion");
+        setPotionDetailAux(target.aux);
+      }
+      return;
+    }
+
+    const searchCats: Array<"item" | "block" | "entity"> = hasExplicitCat
+      ? [target.cat]
+      : ["item", "block", "entity"];
+    const aliasTarget = resolveMap?.aliases?.[target.namespace];
+    const candidateIds = aliasTarget && aliasTarget !== target.namespace
+      ? [target.namespace, aliasTarget]
+      : [target.namespace];
+
+    for (const candidateId of candidateIds) {
+      for (const candidateCat of searchCats) {
+        const found = activeDoc.__byCat?.[candidateCat]?.get(candidateId);
+        if (found) {
+          setTab(candidateCat);
+          setDetailTarget({ cat: candidateCat, entry: found });
+          return;
+        }
+      }
+    }
+  }, [activeDoc, potionsByAux, resolveMap]);
 
   const counts = useMemo(
     () => ({
@@ -218,12 +287,6 @@ export function CatalogPage() {
       return false;
     });
   }, [activeDoc, docs, tab, creativeCat, blockFilter, resolveIndex, legacyReverse, query]);
-
-  const potionsByAux = useMemo(() => {
-    const m = new Map<number, PotionMetaEntry>();
-    for (const p of resolveMap?.potions || []) m.set(p.aux, p);
-    return m;
-  }, [resolveMap]);
 
   const filteredPotions = useMemo<PotionMetaEntry[]>(() => {
     const potions = resolveMap?.potions || [];
@@ -506,7 +569,7 @@ export function CatalogPage() {
                     const rec = POTION_RECIPES[p.aux];
                     const parentPot = rec?.fromAux !== null && rec?.fromAux !== undefined ? potionsByAux.get(rec.fromAux) : null;
                     return (
-                      <tr key={p.aux} style={{ cursor: "pointer" }} onClick={() => setPotionDetailAux(p.aux)}>
+                      <tr key={p.aux} style={{ cursor: "pointer" }} onClick={() => openPotionDetail(p.aux)}>
                         <td><CopyCode value={String(p.aux)} onToast={showToast} title={`点击复制数据值 ${p.aux}`} /></td>
                         <td onClick={(e) => e.stopPropagation()}>
                           <span className="mc-potion-icons">
@@ -538,7 +601,7 @@ export function CatalogPage() {
                           {p.arrowAux !== null && <> / <CopyCode value={`arrow:${p.arrowAux}`} onToast={showToast} /></>}
                         </td>
                         <td style={{ whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
-                          <button type="button" className="mc-btn sm primary" onClick={() => setPotionDetailAux(p.aux)}>
+                          <button type="button" className="mc-btn sm primary" onClick={() => openPotionDetail(p.aux)}>
                             配方与详情
                           </button>
                         </td>
@@ -637,7 +700,7 @@ export function CatalogPage() {
                     <div
                       key={it.namespace}
                       className="mc-wall-cell"
-                      onClick={() => setDetailTarget({ cat: tab, entry: it })}
+                      onClick={() => openDetailTarget({ cat: tab, entry: it })}
                       onMouseMove={(e) => setHoverTip({ title: it.name, ns: `minecraft:${it.namespace}`, idText, legacyText, x: e.clientX, y: e.clientY })}
                     >
                       <img loading="lazy" src={u} alt={it.namespace} />
@@ -661,7 +724,7 @@ export function CatalogPage() {
                   const fullId = `minecraft:${it.namespace}`;
                   const hexStr = it.Hex ? formatHex(it.Hex) : "";
                   return (
-                    <div key={it.namespace} className="mc-item-card" onClick={() => setDetailTarget({ cat: tab, entry: it })}>
+                    <div key={it.namespace} className="mc-item-card" onClick={() => openDetailTarget({ cat: tab, entry: it })}>
                       <div className="mc-item-slot-well">
                         <img loading="lazy" src={u} alt={it.namespace} />
                       </div>
@@ -747,6 +810,7 @@ export function CatalogPage() {
           legacyRefs={legacyReverse.get(detailTarget.entry.namespace)}
           locale={settings.locale}
           recipesData={recipesData}
+          recipeUsageIndex={recipeUsageIndex}
           lookupItemName={(ns) =>
             activeDoc?.__byCat?.item?.get(ns)?.name ||
             activeDoc?.__byCat?.block?.get(ns)?.name ||
@@ -755,12 +819,12 @@ export function CatalogPage() {
           onSelectItem={(ns) => {
             const foundItem = activeDoc?.__byCat?.item?.get(ns);
             if (foundItem) {
-              setDetailTarget({ cat: "item", entry: foundItem });
+              openDetailTarget({ cat: "item", entry: foundItem });
               return;
             }
             const foundBlock = activeDoc?.__byCat?.block?.get(ns);
             if (foundBlock) {
-              setDetailTarget({ cat: "block", entry: foundBlock });
+              openDetailTarget({ cat: "block", entry: foundBlock });
             }
           }}
           repo={settings.repo}
@@ -772,7 +836,7 @@ export function CatalogPage() {
           meta={meta}
           resolveIndex={resolveIndex}
           selectedSize={settings.size}
-          onClose={() => setDetailTarget(null)}
+          onClose={() => openDetailTarget(null)}
           onToast={showToast}
         />
       )}
@@ -792,8 +856,8 @@ export function CatalogPage() {
           resolveIndex={resolveIndex}
           selectedSize={settings.size}
           onChangeSize={(sz) => updateSettings({ size: sz })}
-          onSelectAux={(aux) => setPotionDetailAux(aux)}
-          onClose={() => setPotionDetailAux(null)}
+          onSelectAux={(aux) => openPotionDetail(aux)}
+          onClose={() => openPotionDetail(null)}
           onToast={showToast}
         />
       )}

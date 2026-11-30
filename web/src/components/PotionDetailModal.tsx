@@ -10,6 +10,7 @@ import {
   getResourceTexturePaths,
   iconUrlFor,
 } from "../lib/cdn";
+import { buildCatalogShareUrl } from "../lib/catalogUrl";
 import { POTION_RECIPES, getBrewingChain } from "../lib/potionRecipes";
 import { CopyCode } from "./CopyCode";
 
@@ -291,7 +292,14 @@ export function PotionDetailModal({
             ))}
           </div>
 
-          <div style={{ marginTop: 12, display: "flex", justifyContent: "flex-end", gap: 8 }}>
+          <div style={{ marginTop: 12, display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="mc-btn sm"
+              onClick={() => copyText(buildCatalogShareUrl(location.href, { kind: "potion", aux }), onToast)}
+            >
+              复制条目链接
+            </button>
             <a
               className="mc-btn sm"
               href={buildGithubIssueUrl(repo, {

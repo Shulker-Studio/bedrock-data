@@ -1,7 +1,15 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { BedrockRecipesBundle, CompactRecipe } from "@shulker-studio/bedrock-schema";
 import { calcDurability, getMaxDurability } from "@shulker-studio/bedrock-resolver/durability";
 import { CREATIVE_CATEGORIES, classifyCreativeCategory } from "@shulker-studio/bedrock-ui";
+import { buildCatalogShareUrl } from "../lib/catalogUrl";
+import {
+  type RecipeUsageEntry,
+  type RecipeUsageIndex,
+  buildRecipeUsageIndex,
+  lookupIngredientUsages,
+  lookupStationUsages,
+} from "../lib/recipeIndex";
 import { CopyCode } from "./CopyCode";
 import { Mc3DViewer } from "./Mc3DViewer";
 import {
@@ -93,6 +101,7 @@ interface ItemDetailModalProps {
   legacyRefs?: LegacyRef[];
   locale?: LocaleKey;
   recipesData?: BedrockRecipesBundle | null;
+  recipeUsageIndex?: RecipeUsageIndex | null;
   lookupItemName?: (ns: string) => string;
   onSelectItem?: (ns: string) => void;
   repo: string;
@@ -116,6 +125,7 @@ export function ItemDetailModal({
   legacyRefs,
   locale = "zh_CN",
   recipesData,
+  recipeUsageIndex,
   lookupItemName,
   onSelectItem,
   repo,
@@ -135,9 +145,27 @@ export function ItemDetailModal({
   const [damage, setDamage] = useState(0);
   const [unbreaking, setUnbreaking] = useState(0);
   const [recipeIdx, setRecipeIdx] = useState(0);
+  const [usesExpanded, setUsesExpanded] = useState(true);
+  const [usesMode, setUsesMode] = useState<"ingredient" | "station">("ingredient");
+  const [showAllUses, setShowAllUses] = useState(false);
   const dyeConfig = cat === "item" ? DYEABLE_ITEM_DEFAULTS[entry.namespace] || null : null;
   const [dyeHex, setDyeHex] = useState<string>(dyeConfig?.defaultHex || "#B02E26");
   const dyeCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const fallbackUsageIndex = useMemo(
+    () => (recipeUsageIndex ? null : buildRecipeUsageIndex(recipesData)),
+    [recipeUsageIndex, recipesData]
+  );
+  const effectiveUsageIndex = recipeUsageIndex || fallbackUsageIndex;
+
+  const ingredientUsages = useMemo<RecipeUsageEntry[]>(
+    () => (cat !== "entity" ? lookupIngredientUsages(effectiveUsageIndex, entry.namespace) : []),
+    [cat, effectiveUsageIndex, entry.namespace]
+  );
+  const stationUsages = useMemo<RecipeUsageEntry[]>(
+    () => (cat !== "entity" ? lookupStationUsages(effectiveUsageIndex, entry.namespace) : []),
+    [cat, effectiveUsageIndex, entry.namespace]
+  );
 
   useEffect(() => {
     setEnchanted(false);
@@ -145,9 +173,11 @@ export function ItemDetailModal({
     setDamage(0);
     setUnbreaking(0);
     setRecipeIdx(0);
+    setShowAllUses(false);
+    setUsesMode(ingredientUsages.length > 0 ? "ingredient" : stationUsages.length > 0 ? "station" : "ingredient");
     const cfg = cat === "item" ? DYEABLE_ITEM_DEFAULTS[entry.namespace] : null;
     setDyeHex(cfg?.defaultHex || "#B02E26");
-  }, [cat, entry.namespace]);
+  }, [cat, entry.namespace, ingredientUsages.length, stationUsages.length]);
 
   useEffect(() => {
     if (!dyeConfig) return;
@@ -337,7 +367,21 @@ export function ItemDetailModal({
   const canPreview3D =
     cat === "block" ||
     cat === "entity" ||
+    Boolean(resolveIndex?.blocks.has(entry.namespace)) ||
     texturePaths.some((tp) => tp.path.startsWith("textures/blocks/"));
+  const activeUsesMode: "ingredient" | "station" =
+    usesMode === "station" && stationUsages.length > 0
+      ? "station"
+      : ingredientUsages.length > 0
+        ? "ingredient"
+        : "station";
+  const activeUsages = activeUsesMode === "station" ? stationUsages : ingredientUsages;
+  const visibleUsages = showAllUses ? activeUsages : activeUsages.slice(0, 24);
+  const itemShareUrl = buildCatalogShareUrl(location.href, {
+    kind: "entry",
+    cat,
+    namespace: entry.namespace,
+  });
   const displayPx: Record<string, number> = { "256": 108, "128": 76, "64": 56, "48": 44 };
   const glintUrl = `${uiBase.replace(/\/+$/, "")}/overlays/glint.png`;
   const copyBase = shareBase || dataBase;
@@ -426,6 +470,7 @@ export function ItemDetailModal({
                 meta={meta}
                 resolveIndex={resolveIndex}
                 source={source}
+                onToast={onToast}
               />
             </div>
           )}
@@ -638,6 +683,127 @@ export function ItemDetailModal({
             </div>
           )}
 
+          {(ingredientUsages.length > 0 || stationUsages.length > 0) && (
+            <div className="mc-well" style={{ marginBottom: 12, fontSize: 12 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                <strong style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <span>
+                    {activeUsesMode === "station" ? "作为工作站可用于" : "作为原料可用于"}（{activeUsages.length} 个配方）
+                  </span>
+                </strong>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+                  {ingredientUsages.length > 0 && stationUsages.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        className={`mc-btn sm${activeUsesMode === "ingredient" ? " active" : ""}`}
+                        onClick={() => {
+                          setUsesMode("ingredient");
+                          setShowAllUses(false);
+                          setUsesExpanded(true);
+                        }}
+                      >
+                        作为原料 ({ingredientUsages.length})
+                      </button>
+                      <button
+                        type="button"
+                        className={`mc-btn sm${activeUsesMode === "station" ? " active" : ""}`}
+                        onClick={() => {
+                          setUsesMode("station");
+                          setShowAllUses(false);
+                          setUsesExpanded(true);
+                        }}
+                      >
+                        工作站配方 ({stationUsages.length})
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className="mc-btn sm"
+                    onClick={() => setUsesExpanded((v) => !v)}
+                  >
+                    {usesExpanded ? "收起" : "展开"}
+                  </button>
+                </div>
+              </div>
+
+              {usesExpanded && (
+                <>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fill, minmax(168px, 1fr))",
+                      gap: 6,
+                      marginTop: 8,
+                    }}
+                  >
+                    {visibleUsages.map((u) => {
+                      const outName = lookupItemName ? lookupItemName(u.outputId) : u.outputId;
+                      const outSrc = iconUrlFor(dataBase, meta, resolveIndex, "item", u.outputId, "64");
+                      const stInfo = STATION_LABELS[u.station] || { zh: u.station, icon: "crafting_table" };
+                      const stSrc = iconUrlFor(dataBase, meta, resolveIndex, "item", stInfo.icon, "48");
+                      return (
+                        <button
+                          key={`${u.outputId}::${u.recipeIndex}::${u.matchedVia}`}
+                          type="button"
+                          className="mc-btn sm"
+                          style={{
+                            justifyContent: "flex-start",
+                            alignItems: "center",
+                            gap: 7,
+                            padding: "5px 7px",
+                            textAlign: "left",
+                            minHeight: 42,
+                          }}
+                          title={`点击查看 ${outName} (${u.outputId})`}
+                          onClick={() => onSelectItem?.(u.outputId)}
+                        >
+                          <span className="mc-slot" style={{ width: 32, height: 32, flexShrink: 0 }}>
+                            <span className="mc-icon">
+                              <img src={outSrc} alt={u.outputId} />
+                            </span>
+                            {u.recipe.out > 1 && <span className="mc-count">{u.recipe.out}</span>}
+                          </span>
+                          <span style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
+                            <span
+                              style={{
+                                fontSize: 12,
+                                fontWeight: 700,
+                                whiteSpace: "nowrap",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                              }}
+                            >
+                              {outName}
+                            </span>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 10, color: "#4f4f4f" }}>
+                              <img src={stSrc} width={12} height={12} className="pixel" alt="" />
+                              <span>{stInfo.zh}</span>
+                              {u.viaTag && <span>· {u.matchedVia}</span>}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {activeUsages.length > 24 && !showAllUses && (
+                    <div style={{ textAlign: "center", marginTop: 8 }}>
+                      <button
+                        type="button"
+                        className="mc-btn sm"
+                        onClick={() => setShowAllUses(true)}
+                      >
+                        展开剩余 {activeUsages.length - 24} 个配方
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
           <div className="mc-table-wrap">
             <table className="mc-table" style={{ fontSize: 12 }}>
               <tbody>
@@ -769,6 +935,9 @@ export function ItemDetailModal({
             )}
             <button type="button" className="mc-btn" onClick={() => copyText(directUrl, onToast)}>
               复制图标直链
+            </button>
+            <button type="button" className="mc-btn" onClick={() => copyText(itemShareUrl, onToast)}>
+              复制条目链接
             </button>
             <a className="mc-btn" href={reportUrl} target="_blank" rel="noopener noreferrer" title="在 GitHub 提交该条目的图标或翻译纠错 Issue">
               反馈此条目
