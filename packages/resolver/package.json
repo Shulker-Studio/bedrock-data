@@ -1,0 +1,9 @@
+{
+  "name": "@shulker-studio/bedrock-resolver",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./durability": "./durability.ts"
+  }
+}

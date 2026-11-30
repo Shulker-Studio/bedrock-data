@@ -1,6 +1,7 @@
 import fs from "node:fs";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Connect, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
 const ROOT = path.resolve(import.meta.dirname);
@@ -16,10 +17,22 @@ const MIME: Record<string, string> = {
 };
 
 function serveLocalDataPlugin(): Plugin {
-  const attach = (middlewares: any) => {
-    middlewares.use("/data", (req: any, res: any, next: any) => {
-      const rel = decodeURIComponent((req.url || "/").split("?")[0]).replace(/^\/+/, "");
-      const file = path.join(DATA_DIST, rel);
+  const attach = (middlewares: Connect.Server) => {
+    middlewares.use("/data", (req: IncomingMessage, res: ServerResponse, next: Connect.NextFunction) => {
+      let rel: string;
+      try {
+        rel = decodeURIComponent((req.url || "/").split("?")[0]).replace(/^\/+/, "");
+      } catch {
+        res.statusCode = 400;
+        res.end("Bad Request");
+        return;
+      }
+      const file = path.resolve(DATA_DIST, rel);
+      if (file !== DATA_DIST && !file.startsWith(DATA_DIST + path.sep)) {
+        res.statusCode = 403;
+        res.end("Forbidden");
+        return;
+      }
       if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
         next();
         return;
@@ -45,6 +58,14 @@ export default defineConfig({
   root: path.join(ROOT, "web"),
   base: "./",
   publicDir: path.join(ROOT, "web", "public"),
+  resolve: {
+    alias: {
+      "@shulker-studio/bedrock-schema": path.join(ROOT, "packages", "schema", "index.ts"),
+      "@shulker-studio/bedrock-codec": path.join(ROOT, "packages", "codec", "index.ts"),
+      "@shulker-studio/bedrock-resolver/durability": path.join(ROOT, "packages", "resolver", "durability.ts"),
+      "@shulker-studio/bedrock-resolver": path.join(ROOT, "packages", "resolver", "index.ts"),
+    },
+  },
   plugins: [react(), serveLocalDataPlugin()],
   build: {
     outDir: path.join(ROOT, "site-dist"),

@@ -7,7 +7,7 @@ import {
   decodeBanner,
   encodeBanner,
   encodeBase64Url,
-} from "../../codec.js";
+} from "@shulker-studio/bedrock-codec";
 import { ClassicShell } from "../components/ClassicShell";
 import {
   buildPreservedQuery,

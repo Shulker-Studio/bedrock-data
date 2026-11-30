@@ -1,1 +1,6 @@
+* text=auto eol=lf
 *.sh text eol=lf
+*.png binary
+*.tga binary
+*.zip binary
+*.jar binary

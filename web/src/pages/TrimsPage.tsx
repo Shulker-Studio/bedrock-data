@@ -10,7 +10,7 @@ import {
   decodeTrims,
   encodeBase64Url,
   encodeTrims,
-} from "../../codec.js";
+} from "@shulker-studio/bedrock-codec";
 import { ClassicShell } from "../components/ClassicShell";
 import {
   buildPreservedQuery,

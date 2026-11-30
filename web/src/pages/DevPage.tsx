@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ITEM_DURABILITY, calcDurability } from "../../../src/assets/durability.js";
+import { ITEM_DURABILITY, calcDurability } from "@shulker-studio/bedrock-resolver/durability";
 import { configureMcUi } from "../../../src/assets/mcUi.js";
 import { ClassicShell } from "../components/ClassicShell";
 import { CopyCode } from "../components/CopyCode";

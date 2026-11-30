@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { calcDurability, getMaxDurability } from "../../../src/assets/durability.js";
+import { calcDurability, getMaxDurability } from "@shulker-studio/bedrock-resolver/durability";
 import { CREATIVE_CATEGORIES, classifyCreativeCategory } from "../../../src/assets/mcUi.js";
 import { CopyCode } from "./CopyCode";
 import {

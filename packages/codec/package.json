@@ -1,0 +1,8 @@
+{
+  "name": "@shulker-studio/bedrock-codec",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  }
+}
