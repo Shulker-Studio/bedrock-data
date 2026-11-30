@@ -4,18 +4,22 @@ import {
   formatMcText,
   startMcObfuscation,
   stripMcFormat,
-} from "../../../src/assets/mcUi.js";
+} from "@shulker-studio/bedrock-ui";
 import { ClassicShell } from "../components/ClassicShell";
 import {
   type CdnSourceKey,
+  type DataPaths,
   buildPreservedQuery,
   buildPublicIconUrl,
   buildResourceTextureUrls,
   copyText,
+  dataPathUrl,
   fetchJsonOptional,
   fetchJsonStrict,
   getResourceTexturePaths,
+  iconDirFor,
   loadWithFallback,
+  resolveDataPaths,
   resolveUiBaseUrl,
 } from "../lib/cdn";
 import {
@@ -64,6 +68,7 @@ function McFmt({ text, className = "" }: { text: string; className?: string }) {
 function FormTextureImg({
   iconPath,
   dataBase,
+  dataPaths,
   source,
   className = "",
   style,
@@ -72,6 +77,8 @@ function FormTextureImg({
 }: {
   iconPath: string;
   dataBase: string;
+  /** 当前数据分支路径真相源（缺省时按旧扁平布局回退） */
+  dataPaths?: DataPaths | null;
   source: CdnSourceKey;
   className?: string;
   style?: React.CSSProperties;
@@ -81,18 +88,18 @@ function FormTextureImg({
   const trimmed = iconPath.trim();
   const isUrl = /^https?:\/\//i.test(trimmed);
 
-  const { primary, fallback } = useMemo(() => {
+  const { primary, fallback } = useMemo<{ primary: string; fallback: string }>(() => {
     if (!trimmed) return { primary: "", fallback: "" };
     if (isUrl) {
-      // If it points to bedrock-data's own rendered images_<size>/...png, prefer local/active dataBase for instant preview
-      const ownMatch = /\/images_(?:48|64|128|256)\/((?:(?:block|entity)\/)?[^/?#]+\.png)$/i.exec(trimmed);
+      // 指向 bedrock-data 自身渲染图（icons/<size>/... 或旧 images_<size>/...）时，优先用当前数据根做即时预览
+      const ownMatch = /\/(?:icons\/(?:48|64|128|256)|images_(?:48|64|128|256))\/((?:(?:block|entity)\/)?[^/?#]+\.png)$/i.exec(trimmed);
       if (ownMatch && dataBase) {
-        return { primary: `${dataBase.replace(/\/+$/, "")}/images_128/${ownMatch[1]}`, fallback: trimmed };
+        return { primary: `${dataBase.replace(/\/+$/, "")}/${iconDirFor(dataPaths, "128")}/${ownMatch[1]}`, fallback: trimmed };
       }
       return { primary: trimmed, fallback: "" };
     }
     return buildResourceTextureUrls(trimmed, dataBase, source);
-  }, [trimmed, isUrl, dataBase, source]);
+  }, [trimmed, isUrl, dataBase, dataPaths, source]);
 
   const [stage, setStage] = useState<0 | 1 | 2>(0);
   useEffect(() => {
@@ -152,6 +159,7 @@ function moveItem<T>(arr: T[], idx: number, dir: -1 | 1): T[] {
 
 export function FormPage() {
   const { settings, updateSettings } = useSiteSettings();
+  const dataPaths = settings.dataPaths;
   const { toastMsg, showToast } = useToast();
 
   const [form, setForm] = useState<FormStudioState>(() => clonePreset(FORM_PRESETS[0].state));
@@ -179,18 +187,19 @@ export function FormPage() {
       source: settings.source,
       customBase: settings.customBase,
       loader: async (base): Promise<any> => {
-        const [metaDoc, rmap, locDoc] = await Promise.all([
-          fetchJsonStrict(`${base}/meta.json`),
-          fetchJsonOptional(`${base}/resolve-map.json`),
-          fetchJsonOptional(`${base}/${settings.locale}.json`),
+        const metaDoc = await fetchJsonStrict<any>(`${base}/meta.json`);
+        const paths = resolveDataPaths(metaDoc);
+        const [rmap, locDoc] = await Promise.all([
+          fetchJsonOptional(dataPathUrl(base, paths.resolveMap)),
+          fetchJsonOptional(dataPathUrl(base, paths.locales[settings.locale])),
         ]);
-        return { metaDoc, rmap, locDoc };
+        return { metaDoc, paths, rmap, locDoc };
       },
     })
       .then(({ base, source, result }) => {
         if (cancelled) return;
         const uiBase = resolveUiBaseUrl(settings.repo, source, settings.customBase);
-        configureMcUi({ baseUrl: base, uiBaseUrl: uiBase, size: "64", imageDirs: result?.metaDoc?.imageDirs });
+        configureMcUi({ baseUrl: base, uiBaseUrl: uiBase, size: "64", imageDirs: result?.paths?.icons });
         setResolveMap(result?.rmap || null);
         const names: Record<string, string> = {};
         for (const cat of ["item", "block"]) {
@@ -202,7 +211,7 @@ export function FormPage() {
         const ver = result?.metaDoc?.bedrockVersion && result.metaDoc.bedrockVersion !== "local"
           ? `Bedrock ${result.metaDoc.bedrockVersion}`
           : settings.ref;
-        updateSettings({ dataBase: base, uiBase, source, versionText: ver });
+        updateSettings({ dataBase: base, uiBase, source, versionText: ver, dataPaths: result?.paths ?? null });
       })
       .catch(console.error);
     return () => { cancelled = true; };
@@ -645,6 +654,7 @@ export function FormPage() {
                                   <FormTextureImg
                                     iconPath={fc.path}
                                     dataBase={settings.dataBase}
+                                    dataPaths={dataPaths}
                                     source={settings.source}
                                     style={{ width: 14, height: 14, objectFit: "contain" }}
                                   />
@@ -689,7 +699,7 @@ export function FormPage() {
                             />
                             <div className="mc-icon-picker-grid">
                               {pickerMatches.map((ic) => {
-                                const urlForItem = buildPublicIconUrl(settings, ic.ns, "128");
+                                const urlForItem = buildPublicIconUrl({ ...settings, meta: { paths: dataPaths } }, ic.ns, "128");
                                 const isActive =
                                   iconPickerMode === "url"
                                     ? item.iconPath.trim() === urlForItem
@@ -714,7 +724,7 @@ export function FormPage() {
                                     {iconPickerMode === "url" ? (
                                       settings.dataBase && (
                                         <img
-                                          src={`${settings.dataBase}/images_64/${ic.ns}.png`}
+                                          src={`${settings.dataBase}/${iconDirFor(dataPaths, "64")}/${ic.ns}.png`}
                                           alt={ic.label}
                                           style={{ imageRendering: "auto" }}
                                         />
@@ -723,6 +733,7 @@ export function FormPage() {
                                       <FormTextureImg
                                         iconPath={ic.path}
                                         dataBase={settings.dataBase}
+                                        dataPaths={dataPaths}
                                         source={settings.source}
                                         alt={ic.label}
                                       />
@@ -968,6 +979,7 @@ export function FormPage() {
                             <FormTextureImg
                               iconPath={item.iconPath}
                               dataBase={settings.dataBase}
+                              dataPaths={dataPaths}
                               source={settings.source}
                               className="mc-form-row-icon"
                               showPlaceholder

@@ -4,8 +4,10 @@ import {
   type CdnSourceKey,
   type IconSize,
   type LocaleKey,
+  type DataPaths,
   buildGithubIssueUrl,
   buildPreservedQuery,
+  iconDirFor,
 } from "../lib/cdn";
 
 const FEEDBACK_KINDS = [
@@ -36,6 +38,8 @@ export interface SiteSettingsState {
   uiBase: string;
   versionText: string;
   tags: string[];
+  /** 当前数据分支的路径真相源（由 `meta.json` 归一而来，未加载完成时为空） */
+  dataPaths: DataPaths | null;
 }
 
 interface ClassicShellProps {
@@ -106,7 +110,9 @@ export function ClassicShell({
     size: settings.size === "128" ? null : settings.size,
   });
 
-  const logoSrc = settings.dataBase ? `${settings.dataBase.replace(/\/+$/, "")}/images_64/grass_block.png` : "";
+  const logoSrc = settings.dataBase
+    ? `${settings.dataBase.replace(/\/+$/, "")}/${iconDirFor(settings.dataPaths, "64")}/grass_block.png`
+    : "";
 
   return (
     <>
@@ -232,10 +238,10 @@ export function ClassicShell({
                     value={settings.size}
                     onChange={(e) => onChangeSettings({ size: e.target.value as IconSize })}
                   >
-                    <option value="256">256px (images_256/)</option>
-                    <option value="128">128px (images_128/)</option>
-                    <option value="64">64px (images_64/)</option>
-                    <option value="48">48px (images_48/)</option>
+                    <option value="256">256px (icons/256/)</option>
+                    <option value="128">128px (icons/128/)</option>
+                    <option value="64">64px (icons/64/)</option>
+                    <option value="48">48px (icons/48/)</option>
                   </select>
                 </label>
               </div>
@@ -300,7 +306,7 @@ export function ClassicShell({
                   当前数据根地址：<code>{settings.dataBase || "..."}/</code>
                 </div>
                 <div>
-                  需要下载 JSON / <code>mc-ui.js</code> / 查看 CDN 接入代码？请前往「
+                  需要下载 JSON / <code>sdk/ui.js</code> / 查看 CDN 接入代码？请前往「
                   <a href={`./dev.html${qs}#cdn`} style={{ color: "#1d4ed8", fontWeight: 700 }}>
                     开发者 → CDN 与文件下载
                   </a>

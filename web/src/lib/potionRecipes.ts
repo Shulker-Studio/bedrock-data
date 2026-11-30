@@ -1,6 +1,6 @@
 /**
  * Canonical Minecraft Bedrock Edition brewing recipe definitions for all 47 potion aux values (0..46).
- * Every ingredient ID is verified against `data-dist/images_64/<id>.png`.
+ * Every ingredient ID is verified against `data-dist/icons/64/<id>.png`.
  */
 
 export interface BrewIngredient {

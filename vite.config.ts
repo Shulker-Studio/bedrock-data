@@ -57,7 +57,6 @@ function serveLocalDataPlugin(): Plugin {
 export default defineConfig({
   root: path.join(ROOT, "web"),
   base: "./",
-  publicDir: path.join(ROOT, "web", "public"),
   resolve: {
     alias: {
       "@shulker-studio/bedrock-schema": path.join(ROOT, "packages", "schema", "index.ts"),
@@ -66,6 +65,9 @@ export default defineConfig({
       "@shulker-studio/bedrock-resolver": path.join(ROOT, "packages", "resolver", "index.ts"),
       "@shulker-studio/bedrock-renderer": path.join(ROOT, "packages", "renderer", "index.ts"),
       "@shulker-studio/bedrock-pack-parser": path.join(ROOT, "packages", "pack-parser", "index.ts"),
+      "@shulker-studio/bedrock-ui/overlays.css": path.join(ROOT, "packages", "ui", "styles", "overlays.css"),
+      "@shulker-studio/bedrock-ui/ui-components.css": path.join(ROOT, "packages", "ui", "styles", "ui-components.css"),
+      "@shulker-studio/bedrock-ui": path.join(ROOT, "packages", "ui", "index.js"),
     },
   },
   plugins: [react(), serveLocalDataPlugin()],

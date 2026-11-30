@@ -15,6 +15,11 @@ on:
         required: false
         default: false
         type: boolean
+      publish_tag:
+        description: 'When force=true and base tag exists, publish an immutable -rN revision tag'
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: update-bedrock-data
@@ -25,9 +30,11 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       should_update: ${{ steps.version.outputs.should_update }}
+      should_tag: ${{ steps.version.outputs.should_tag }}
       version: ${{ steps.version.outputs.version }}
       full_version: ${{ steps.version.outputs.full_version }}
       tag: ${{ steps.version.outputs.tag }}
+      data_revision: ${{ steps.version.outputs.data_revision }}
 
     steps:
       - name: Checkout repository
@@ -40,7 +47,8 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.version }}
           INPUT_FORCE: ${{ inputs.force }}
-        run: bash scripts/check-version.sh
+          INPUT_PUBLISH_TAG: ${{ inputs.publish_tag }}
+        run: bash scripts/ci/check-version.sh
 
   publish-data:
     needs: check-version
@@ -50,7 +58,7 @@ jobs:
       contents: write
 
     steps:
-      - name: Checkout main (generator source only)
+      - name: Checkout source branch
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -63,7 +71,7 @@ jobs:
 
       - name: Ensure Google Chrome is available
         id: chrome
-        run: bash scripts/detect-chrome.sh
+        run: bash scripts/ci/detect-chrome.sh
 
       - name: Install Chrome fallback
         if: steps.chrome.outputs.installed != 'true'
@@ -80,14 +88,20 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Unit tests
+        run: npm test
+
       - name: Fetch existing data branch for incremental icon reuse
-        run: bash scripts/fetch-prev-data.sh prev-data
+        run: bash scripts/ci/fetch-prev-data.sh prev-data
 
-      - name: Generate JSONs and multi-resolution icons (incremental)
-        run: node ./src/build3d.ts --auto-download --out ./data-dist --reuse-dir ./prev-data --sizes 256,128,64,48 --export-bedatavalue
+      - name: Generate schema v1 bundle and multi-resolution icons
+        env:
+          DATA_REVISION: ${{ needs.check-version.outputs.data_revision }}
+        run: node ./scripts/build-data.ts --auto-download --out ./data-dist --reuse-dir ./prev-data --sizes 256,128,64,48 --export-bedatavalue --data-revision "${DATA_REVISION}"
 
-      - name: Publish pure resources to data branch and tag version
+      - name: Publish resources to data branch
         env:
           TARGET_TAG: ${{ needs.check-version.outputs.tag }}
           FULL_VERSION: ${{ needs.check-version.outputs.full_version }}
-        run: bash scripts/publish-data.sh data-dist prev-data
+          SHOULD_TAG: ${{ needs.check-version.outputs.should_tag }}
+        run: bash scripts/ci/publish-data.sh data-dist prev-data

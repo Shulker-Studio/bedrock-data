@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ITEM_DURABILITY, calcDurability } from "@shulker-studio/bedrock-resolver/durability";
-import { configureMcUi } from "../../../src/assets/mcUi.js";
+import { configureMcUi } from "@shulker-studio/bedrock-ui";
 import { ClassicShell } from "../components/ClassicShell";
 import { CopyCode } from "../components/CopyCode";
 import {
@@ -10,11 +10,14 @@ import {
   buildCdnBaseUrl,
   buildPreservedQuery,
   copyText,
+  dataPathUrl,
   fetchJsonOptional,
   fetchJsonStrict,
   getResourceTexturePaths,
+  iconDirFor,
   iconUrlFor,
   loadWithFallback,
+  resolveDataPaths,
   resolveLegacyQuery,
   resolveUiBaseUrl,
 } from "../lib/cdn";
@@ -66,13 +69,14 @@ export function DevPage() {
       source: settings.source,
       customBase: settings.customBase,
       loader: async (base) => {
-        const [m, rmap, locDoc, rec] = await Promise.all([
-          fetchJsonStrict(`${base}/meta.json`),
-          fetchJsonOptional(`${base}/resolve-map.json`),
-          fetchJsonOptional(`${base}/${settings.locale}.json`),
-          fetchJsonOptional(`${base}/recipes.json`),
+        const m = await fetchJsonStrict<any>(`${base}/meta.json`);
+        const paths = resolveDataPaths(m);
+        const [rmap, locDoc, rec] = await Promise.all([
+          fetchJsonOptional(dataPathUrl(base, paths.resolveMap)),
+          fetchJsonOptional(dataPathUrl(base, paths.locales[settings.locale])),
+          fetchJsonOptional(dataPathUrl(base, paths.recipes)),
         ]);
-        return { m, rmap, locDoc, rec };
+        return { m, paths, rmap, locDoc, rec };
       },
     })
       .then(({ base, source, result }) => {
@@ -99,7 +103,7 @@ export function DevPage() {
           baseUrl: base,
           uiBaseUrl: uiBase,
           size: "64",
-          imageDirs: result.m?.imageDirs,
+          imageDirs: result.paths.icons,
           resolveIndex: rIdx,
           effectAliases: result.rmap?.overlays?.ui?.effectAliases || {},
           effects: result.rmap?.overlays?.ui?.effects || null,
@@ -110,7 +114,7 @@ export function DevPage() {
         const ver = result.m?.bedrockVersion && result.m.bedrockVersion !== "local"
           ? `Bedrock ${result.m.bedrockVersion}`
           : settings.ref;
-        updateSettings({ dataBase: base, uiBase, source, versionText: ver });
+        updateSettings({ dataBase: base, uiBase, source, versionText: ver, dataPaths: result.paths });
         setReady(true);
       })
       .catch(console.error);
@@ -119,6 +123,9 @@ export function DevPage() {
 
   const cdnOrigin = settings.uiBase || buildCdnBaseUrl(settings.repo, "data", settings.source, settings.customBase);
   const dataOrigin = settings.dataBase || buildCdnBaseUrl(settings.repo, settings.ref, settings.source, settings.customBase);
+  // 当前数据分支的路径真相源：代码示例与直链一律由它推导，避免把目录布局写死在字符串里。
+  const dp = settings.dataPaths ?? resolveDataPaths(null);
+  const dataUrl = (rel: string) => dataPathUrl(dataOrigin, rel);
 
   const componentSnippet = useMemo(() => {
     let body = "";
@@ -132,14 +139,14 @@ export function DevPage() {
     else if (uiPreset === "text") {
       body = `<mc-text shadow text="§l§g基岩版 §s钻石 §u紫水晶 §v树脂 §r§o斜体 §r§kHello§r §k乱码"></mc-text>\n<mc-tooltip title="§l§6传送菜单" lines="§7点击选择目的地|§a§l在线 32 人" muted="minecraft:ender_pearl"></mc-tooltip>`;
     } else body = `<mc-hud kind="full"></mc-hud>\n<mc-hud kind="effects"></mc-hud>\n<mc-tooltip title="下界合金剑" rarity="rare" lines="锋利 V|抢夺 III|耐久 III|经验修补" muted="耐久: 1711 / 2031"></mc-tooltip>`;
-    return `<link rel="stylesheet" href="${cdnOrigin}/mc-overlays.css" />\n<script type="module" src="${cdnOrigin}/mc-ui.js"></script>\n\n${body}`;
-  }, [uiPreset, invMode, invFilled, chestKind, wsKind, bookMode, cdnOrigin]);
+    return `<link rel="stylesheet" href="${dataUrl(dp.sdk.overlaysCss)}" />\n<link rel="stylesheet" href="${dataUrl(dp.sdk.uiComponentsCss ?? "sdk/ui-components.css")}" />\n<script type="module" src="${dataUrl(dp.sdk.ui)}"></script>\n\n${body}`;
+  }, [uiPreset, invMode, invFilled, chestKind, wsKind, bookMode, dataUrl, dp]);
 
   const integrationExamples = useMemo<Record<ExampleTab, { label: string; desc: string; code: string }>>(() => ({
     icons: {
       label: "图标 & 贴图",
       desc: "按新旧 ID / 数据值自动解析 48/64/128/256px 物品、3D 方块、实体、药水及纹饰贴图直链",
-      code: `import { createBedrockResolver } from "${dataOrigin}/resolver.js";
+      code: `import { createBedrockResolver } from "${dataUrl(dp.sdk.resolver)}";
 
 const bedrock = await createBedrockResolver();
 
@@ -172,14 +179,14 @@ const glintTex     = bedrock.glintUrl();`,
     i18n: {
       label: "中英文翻译 & ID",
       desc: "加载 zh_CN / zh_TW / en_US.json，通过新 ID、旧 ID 或数字 ID 一次查出中英文名与十六进制编码",
-      code: `import { createBedrockResolver } from "${dataOrigin}/resolver.js";
+      code: `import { createBedrockResolver } from "${dataUrl(dp.sdk.resolver)}";
 
 const BASE = "${dataOrigin}";
 const [bedrock, zhCN, zhTW, enUS] = await Promise.all([
   createBedrockResolver({ baseUrl: BASE }),
-  fetch(\`\${BASE}/zh_CN.json\`).then((r) => r.json()),
-  fetch(\`\${BASE}/zh_TW.json\`).then((r) => r.json()),
-  fetch(\`\${BASE}/en_US.json\`).then((r) => r.json()),
+  fetch(\`\${BASE}/${dp.locales.zh_CN}\`).then((r) => r.json()),
+  fetch(\`\${BASE}/${dp.locales.zh_TW}\`).then((r) => r.json()),
+  fetch(\`\${BASE}/${dp.locales.en_US}\`).then((r) => r.json()),
 ]);
 
 // 按分类建立 namespace 与数字 ID 索引（分类：item / block / entity / effect / enchant / biome）
@@ -213,7 +220,7 @@ console.log(lookupItem("black_dye"));   // { namespace: "minecraft:black_dye", z
     legacy: {
       label: "新旧 ID 双向转换",
       desc: "利用 resolve-map.json 同时支持「旧版 ID:数据值 → 新扁平化 ID」与「新 ID → 反查所有旧版 ID/数据值」",
-      code: `import { createBedrockResolver } from "${dataOrigin}/resolver.js";
+      code: `import { createBedrockResolver } from "${dataUrl(dp.sdk.resolver)}";
 
 const bedrock = await createBedrockResolver();
 const { aux = {}, aliases = {} } = bedrock.map;
@@ -251,8 +258,9 @@ console.log(reverseLegacy.get("chipped_anvil"));     // ["anvil:4", "anvil:5", "
       label: "耐久 & UI 组件",
       desc: "零依赖原生 Web Components（背包/箱子/11种工作台/HUD）与精确耐久条计算",
       code: `<!-- 1. 引入原版样式表与零依赖 Web Components（任意静态网页 / Vue / React 通用） -->
-<link rel="stylesheet" href="${cdnOrigin}/mc-overlays.css" />
-<script type="module" src="${cdnOrigin}/mc-ui.js"></script>
+<link rel="stylesheet" href="${dataUrl(dp.sdk.overlaysCss)}" />
+<link rel="stylesheet" href="${dataUrl(dp.sdk.uiComponentsCss ?? "sdk/ui-components.css")}" />
+<script type="module" src="${dataUrl(dp.sdk.ui)}"></script>
 
 <!-- 2. 直接像原生 HTML 标签一样使用（支持附魔流光、耐久度条、数量角标） -->
 <mc-slot item="netherite_sword" enchanted="true" damage="320"></mc-slot>
@@ -275,9 +283,9 @@ console.log(reverseLegacy.get("chipped_anvil"));     // ["anvil:4", "anvil:5", "
 const BASE = "${dataOrigin}";
 
 const [zhCN, enUS, resolveMap] = await Promise.all([
-  fetch(\`\${BASE}/zh_CN.json\`).then((r) => r.json()),
-  fetch(\`\${BASE}/en_US.json\`).then((r) => r.json()),
-  fetch(\`\${BASE}/resolve-map.json\`).then((r) => r.json()),
+  fetch(\`\${BASE}/${dp.locales.zh_CN}\`).then((r) => r.json()),
+  fetch(\`\${BASE}/${dp.locales.en_US}\`).then((r) => r.json()),
+  fetch(\`\${BASE}/${dp.resolveMap}\`).then((r) => r.json()),
 ]);
 
 const cnByNs = new Map(zhCN.item.map((x) => [x.namespace, x]));
@@ -300,7 +308,7 @@ export function resolveServerItem(rawName, auxVal = 0, size = 128) {
     zh_CN: zh?.name ?? canonical,
     en_US: en?.name ?? canonical,
     numericId: zh?.ID ?? null,
-    iconUrl: \`\${BASE}/images_\${size}/\${encodeURIComponent(canonical)}.png\`,
+    iconUrl: \`\${BASE}/icons/\${size}/\${encodeURIComponent(canonical)}.png\`,
   };
 }
 
@@ -330,7 +338,7 @@ console.log(resolveServerItem("minecraft:wool", 14));
     history.replaceState(null, "", `#${next}`);
   };
 
-  const sideIcon = (ns: string) => (settings.dataBase ? `${settings.dataBase}/images_48/${ns}.png` : "");
+  const sideIcon = (ns: string) => (settings.dataBase ? `${settings.dataBase}/${iconDirFor(settings.dataPaths, "48")}/${ns}.png` : "");
 
   return (
     <ClassicShell
@@ -373,7 +381,7 @@ console.log(resolveServerItem("minecraft:wool", 14));
           {tab === "components" && (
             <>
               <div className="mc-box-header">
-                <h1 className="mc-box-title">原版基岩版 UI 组件库（mc-ui.js）</h1>
+                <h1 className="mc-box-title">原版基岩版 UI 组件库（sdk/ui.js）</h1>
                 <span className="mc-box-sub">零依赖 · Light DOM 原生 Web Components · 发布于 data 分支</span>
               </div>
 
@@ -641,10 +649,10 @@ console.log(resolveServerItem("minecraft:wool", 14));
                         className="mc-icon"
                         style={{
                           ["--mc-size" as any]: "54px",
-                          ["--mc-icon" as any]: `url('${settings.dataBase}/images_128/${durItem}.png')`,
+                          ["--mc-icon" as any]: `url('${settings.dataBase}/${iconDirFor(settings.dataPaths, "128")}/${durItem}.png')`,
                         }}
                       >
-                        <img src={`${settings.dataBase}/images_128/${durItem}.png`} alt={durItem} />
+                        <img src={`${settings.dataBase}/${iconDirFor(settings.dataPaths, "128")}/${durItem}.png`} alt={durItem} />
                         {durInfo.showBar && (
                           <span
                             className="mc-durability"
@@ -706,16 +714,17 @@ console.log(resolveServerItem("minecraft:wool", 14));
               <div className="mc-sec-title" style={{ marginTop: 0 }}><span>1. 核心数据与脚本直链（点击文件名复制直链，↗ 打开文件）</span></div>
               <div className="mc-chip-grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(185px, 1fr))", marginBottom: 16 }}>
                 {[
-                  ["zh_CN.json", dataOrigin],
-                  ["zh_TW.json", dataOrigin],
-                  ["en_US.json", dataOrigin],
+                  [dp.locales.zh_CN, dataOrigin],
+                  [dp.locales.zh_TW, dataOrigin],
+                  [dp.locales.en_US, dataOrigin],
                   ["meta.json", dataOrigin],
-                  ["resolve-map.json", dataOrigin],
-                  ["recipes.json", dataOrigin],
-                  ["resolver.js", dataOrigin],
-                  ["durability.js", dataOrigin],
-                  ["mc-overlays.css", cdnOrigin],
-                  ["mc-ui.js", cdnOrigin],
+                  [dp.resolveMap, dataOrigin],
+                  [dp.recipes, dataOrigin],
+                  [dp.sdk.resolver, dataOrigin],
+                  [dp.sdk.durability, dataOrigin],
+                  [dp.sdk.overlaysCss, dataOrigin],
+                  [dp.sdk.uiComponentsCss ?? "sdk/ui-components.css", dataOrigin],
+                  [dp.sdk.ui, dataOrigin],
                 ].map(([file, origin]) => {
                   const fileUrl = `${origin}/${file}`;
                   return (

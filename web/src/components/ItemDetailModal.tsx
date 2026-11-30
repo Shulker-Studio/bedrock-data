@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { calcDurability, getMaxDurability } from "@shulker-studio/bedrock-resolver/durability";
-import { CREATIVE_CATEGORIES, classifyCreativeCategory } from "../../../src/assets/mcUi.js";
+import { CREATIVE_CATEGORIES, classifyCreativeCategory } from "@shulker-studio/bedrock-ui";
 import { CopyCode } from "./CopyCode";
 import {
   type IconSize,

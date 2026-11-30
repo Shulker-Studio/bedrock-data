@@ -244,7 +244,7 @@ export function resolveIcon(
   if (!hit) return null;
 
   const snapped = snapSize(size, map.sizes);
-  const dir = map.imageDirs?.[String(snapped)] || `images_${snapped}`;
+  const dir = map.imageDirs?.[String(snapped)] || `icons/${snapped}`;
   const encoded = encodeURIComponent(hit.target);
   const relativePath = hit.slot === "root" ? `${dir}/${encoded}.png` : `${dir}/${hit.slot}/${encoded}.png`;
   return {
@@ -340,15 +340,15 @@ export function resolveTexturePath(
  * and returns a fast synchronous icon URL resolver.
  */
 export async function createBedrockResolver(options: CreateBedrockResolverOptions = {}): Promise<BedrockResolver> {
-  const inferredBase = new URL(".", import.meta.url).href.replace(/\/+$/, "");
+  const inferredBase = new URL(".", import.meta.url).href.replace(/\/+$/, "").replace(/\/sdk$/, "");
   const baseUrl = String(options.baseUrl || inferredBase).replace(/\/+$/, "");
   const fetchImpl = options.fetch || globalThis.fetch;
 
   let map = options.map;
   if (!map) {
-    const res = await fetchImpl(`${baseUrl}/resolve-map.json`);
+    const res = await fetchImpl(`${baseUrl}/data/resolve-map.json`);
     if (!res.ok) {
-      throw new Error(`Failed to load resolve-map.json (${res.status}) from ${baseUrl}`);
+      throw new Error(`Failed to load data/resolve-map.json (${res.status}) from ${baseUrl}`);
     }
     map = (await res.json()) as ResolveMapDocument;
   }

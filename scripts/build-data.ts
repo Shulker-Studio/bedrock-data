@@ -17,11 +17,14 @@ import {
   loadBedrockMetadata,
   stripMcPrefix,
 } from "../packages/pack-parser/index.ts";
-import type { OverlayManifest, RenderSceneModel } from "../packages/schema/index.ts";
+import type { MetaSummary, OverlayManifest, RenderSceneModel, SupportedLocale } from "../packages/schema/index.ts";
+import { buildSdkToDir } from "./build-sdk.ts";
 import { ThreeBatchRenderer } from "./data/batch-renderer.ts";
 import { ensureOfficialAssets } from "./data/download-assets.ts";
+import { exportLightweightModels } from "./data/export-models.ts";
 import { exportBedrockTextures, exportCssOverlays, exportTrims3dAssets } from "./data/export-overlays.ts";
 import { RENDERER_VERSION, type RenderHashManifest, computeJobHash } from "./data/incremental.ts";
+import { optimizePngBuffer } from "./data/png-optimize.ts";
 import { type EntryAuditRecord, buildCoverageReport } from "./data/report.ts";
 
 export interface CliOptions {
@@ -37,6 +40,7 @@ export interface CliOptions {
   sizes: number[];
   exportBeDataValue: boolean;
   exportTrims3dDir?: string;
+  dataRevision: number;
   onlyIds?: string[];
   entitiesOnly: boolean;
   dryRun: boolean;
@@ -50,6 +54,7 @@ function parseCliArgs(argv: string[]): CliOptions {
     size: 128,
     sizes: [],
     exportBeDataValue: false,
+    dataRevision: 1,
     entitiesOnly: false,
     dryRun: false,
   };
@@ -93,6 +98,12 @@ function parseCliArgs(argv: string[]): CliOptions {
     } else if (arg === "--export-trims3d" && next) {
       opts.exportTrims3dDir = next;
       i++;
+    } else if (arg === "--data-revision" && next) {
+      const rev = parseInt(next, 10);
+      if (Number.isFinite(rev) && rev >= 1) {
+        opts.dataRevision = rev;
+      }
+      i++;
     } else if (arg === "--only" && next) {
       opts.onlyIds = next
         .split(",")
@@ -108,7 +119,7 @@ function parseCliArgs(argv: string[]): CliOptions {
 
   if (!opts.outDir || (!opts.autoDownload && (!opts.bedrockDir || !opts.javaDir))) {
     console.error(
-      "Usage: node ./scripts/build-data.ts (--auto-download | --bedrock-dir <rp> --java-dir <assets/minecraft> [--meta-dir <meta>]) --out <outDir> [--reuse-dir <prevDataDir>] [--sizes 256,128,64,48] [--export-bedatavalue] [--only id1,id2] [--dry-run]"
+      "Usage: node ./scripts/build-data.ts (--auto-download | --bedrock-dir <rp> --java-dir <assets/minecraft> [--meta-dir <meta>]) --out <outDir> [--reuse-dir <prevDataDir>] [--sizes 256,128,64,48] [--export-bedatavalue] [--data-revision 1] [--only id1,id2] [--dry-run]"
     );
     process.exit(1);
   }
@@ -137,7 +148,6 @@ async function main(): Promise<void> {
   let metaDir = opts.metaDir;
   let recipesDir: string | undefined;
   let bedrockVersion = "local";
-  let javaVersion = "local";
 
   if (opts.autoDownload) {
     const prepared = await ensureOfficialAssets({
@@ -149,7 +159,6 @@ async function main(): Promise<void> {
     recipesDir = prepared.bedrockRecipesDir;
     javaDir = prepared.javaAssetsDir;
     bedrockVersion = prepared.bedrockVersion;
-    javaVersion = prepared.javaVersion;
   } else if (metaDir) {
     const autoRecipesDir = path.join(metaDir, "..", "..", "behavior_pack", "recipes");
     if (fs.existsSync(autoRecipesDir)) {
@@ -272,12 +281,9 @@ async function main(): Promise<void> {
 
   const isFullRender = !opts.onlyIds?.length && !opts.entitiesOnly;
   const primarySize = opts.sizes[0];
-  const imageFolderForSize = (sizeVal: number): string => {
-    if (opts.exportBeDataValue) {
-      return `images_${sizeVal}`;
-    }
-    return sizeVal === primarySize ? "icons" : `icons_${sizeVal}`;
-  };
+  // 图标目录恒为 `icons/<size>`，与 schemaVersion: 1 的 data 分支布局保持一致。
+  // 旧扁平布局（`images_<size>`）仅作为前端读取历史 data 分支时的回退，不再由本脚本产出。
+  const imageFolderForSize = (sizeVal: number): string => `icons/${sizeVal}`;
   const resolveRelFileForEntry = (slot: "root" | "block" | "entity", id: string): string =>
     slot === "root" ? `${id}.png` : `${slot}/${id}.png`;
   const resolveHashKeyForEntry = (slot: "root" | "block" | "entity", id: string): string =>
@@ -375,7 +381,7 @@ async function main(): Promise<void> {
     const prevRelByHash = new Map<string, string>();
     const prevRelByKey = new Map<string, { hash: string; relFile: string }>();
     if (opts.reuseDir) {
-      const prevManifestPath = path.join(opts.reuseDir, "render-hashes.json");
+      const prevManifestPath = path.join(opts.reuseDir, "data", "render-hashes.json");
       if (fs.existsSync(prevManifestPath)) {
         try {
           prevManifest = JSON.parse(fs.readFileSync(prevManifestPath, "utf8")) as RenderHashManifest;
@@ -490,8 +496,12 @@ async function main(): Promise<void> {
         let doneCount = 0;
         for (const { job, items: groupItems } of uniqueRenderGroups) {
           const buffersBySize = await renderer.renderJobMultiSize(job, opts.sizes);
+          const optimizedBySize = new Map<number, Buffer>();
+          for (const [s, png] of buffersBySize.entries()) {
+            optimizedBySize.set(s, optimizePngBuffer(png));
+          }
           for (const em of groupItems) {
-            for (const [s, png] of buffersBySize.entries()) {
+            for (const [s, png] of optimizedBySize.entries()) {
               const dst = path.join(opts.outDir, imageFolderForSize(s), em.relFile);
               fs.mkdirSync(path.dirname(dst), { recursive: true });
               fs.writeFileSync(dst, png);
@@ -528,10 +538,18 @@ async function main(): Promise<void> {
   });
 
   if (opts.exportBeDataValue && metaDir) {
+    const dataDir = path.join(opts.outDir, "data");
+    const localesDir = path.join(dataDir, "locales");
+    fs.mkdirSync(localesDir, { recursive: true });
+
     const docs = buildAllLocaleDataValueDocs(bedrock, metaDir);
+    const localePaths = {} as Record<SupportedLocale, string>;
     for (const [locale, doc] of Object.entries(docs)) {
-      fs.writeFileSync(path.join(opts.outDir, `${locale}.json`), JSON.stringify(doc, null, 2), "utf8");
+      const rel = `data/locales/${locale}.json`;
+      localePaths[locale as SupportedLocale] = rel;
+      fs.writeFileSync(path.join(opts.outDir, rel), JSON.stringify(doc), "utf8");
     }
+
     const imageDirsMap = Object.fromEntries(
       opts.sizes.map((s) => [String(s), imageFolderForSize(s)])
     );
@@ -546,22 +564,17 @@ async function main(): Promise<void> {
         javaDir,
         outDir: opts.outDir,
       });
-      fs.copyFileSync(
-        new URL("../src/assets/mc-overlays.css", import.meta.url),
-        path.join(opts.outDir, "mc-overlays.css")
-      );
       console.log(
         `Exported CSS overlays: glint=${Boolean(overlaysManifest.glint)}, trims=${overlaysManifest.trims.slots.length}x${overlaysManifest.trims.palettes.length}, bannerPatterns=${overlaysManifest.banner.patterns.length}, ui=${overlaysManifest.ui.assets.length}, effects=${overlaysManifest.ui.effects.length}`
       );
-      if (opts.exportTrims3dDir) {
-        const t3d = exportTrims3dAssets({
-          bedrockDir,
-          outDir: opts.exportTrims3dDir,
-        });
-        console.log(
-          `Exported 3D Armor Studio assets to ${opts.exportTrims3dDir}: patterns=${t3d.patterns.length}, armors=${t3d.armorMaterials.length}, wearables=${t3d.wearables.length}`
-        );
-      }
+      const trims3dOut = opts.exportTrims3dDir ?? path.join(opts.outDir, "overlays", "trims3d");
+      const t3d = exportTrims3dAssets({
+        bedrockDir,
+        outDir: trims3dOut,
+      });
+      console.log(
+        `Exported 3D Armor Studio assets to ${trims3dOut}: patterns=${t3d.patterns.length}, armors=${t3d.armorMaterials.length}, wearables=${t3d.wearables.length}`
+      );
     }
 
     const texturePathIds = [
@@ -593,33 +606,89 @@ async function main(): Promise<void> {
       overlays: overlaysManifest,
       textures: texturePaths,
     });
-    fs.writeFileSync(path.join(opts.outDir, "resolve-map.json"), JSON.stringify(resolveMap), "utf8");
+    fs.writeFileSync(path.join(dataDir, "resolve-map.json"), JSON.stringify(resolveMap), "utf8");
+
     const recipesBundle = recipesDir ? buildBedrockRecipes(recipesDir, bedrockVersion) : null;
-    if (recipesBundle && recipesBundle.totalRecipes > 0) {
-      fs.writeFileSync(path.join(opts.outDir, "recipes.json"), JSON.stringify(recipesBundle), "utf8");
+    const hasRecipes = Boolean(recipesBundle && recipesBundle.totalRecipes > 0);
+    if (hasRecipes && recipesBundle) {
+      fs.writeFileSync(path.join(dataDir, "recipes.json"), JSON.stringify(recipesBundle), "utf8");
       console.log(
         `Exported Bedrock recipes.json: ${recipesBundle.totalRecipes} recipes across ${recipesBundle.outputCount} outputs`
       );
     }
-    fs.copyFileSync(new URL("../src/assets/resolverClient.js", import.meta.url), path.join(opts.outDir, "resolver.js"));
-    fs.copyFileSync(new URL("../src/assets/durability.js", import.meta.url), path.join(opts.outDir, "durability.js"));
-    fs.copyFileSync(new URL("../src/assets/mcUi.js", import.meta.url), path.join(opts.outDir, "mc-ui.js"));
 
-    const metaSummary = {
-      generatedAt: report.generatedAt,
+    if (!opts.dryRun) {
+      const modelStats = exportLightweightModels({
+        jobs,
+        bedrockDir,
+        outDir: opts.outDir,
+      });
+      console.log(
+        `Exported lightweight 3D models: blocks=${modelStats.blocks}, entities=${modelStats.entities}, extraTextures=${modelStats.extraTextures}`
+      );
+    }
+
+    const sdkDir = path.join(opts.outDir, "sdk");
+    const sdkFiles = await buildSdkToDir(sdkDir);
+    console.log(`Built SDK bundles into ${sdkDir}: ${sdkFiles.join(", ")}`);
+
+    if (!opts.dryRun && Object.keys(nextIconsHashes).length > 0) {
+      const sortedIcons = Object.fromEntries(
+        Object.entries(nextIconsHashes).sort(([a], [b]) => a.localeCompare(b))
+      );
+      const hashManifest: RenderHashManifest = {
+        rendererVersion: RENDERER_VERSION,
+        sizes: opts.sizes,
+        imageDirs: imageDirsMap,
+        icons: sortedIcons,
+      };
+      fs.writeFileSync(
+        path.join(dataDir, "render-hashes.json"),
+        JSON.stringify(hashManifest),
+        "utf8"
+      );
+    }
+
+    const metaSummary: MetaSummary & {
+      renderedIcons: {
+        root: number;
+        distinctBlock: number;
+        blockSharedInRoot: number;
+        entity: number;
+        reused: number;
+        rendered: number;
+        deduped: number;
+        bedrockFaceHitRate: string;
+      };
+    } = {
+      schemaVersion: 1,
       bedrockVersion,
-      javaGeometryVersion: javaVersion,
+      dataRevision: opts.dataRevision,
       rendererVersion: RENDERER_VERSION,
-      layout: "flat",
-      imageSizes: opts.sizes,
-      imageDirs: imageDirsMap,
-      locales: Object.keys(docs),
-      resolveMap: "resolve-map.json",
-      recipesFile: recipesBundle && recipesBundle.totalRecipes > 0 ? "recipes.json" : undefined,
-      resolverScript: "resolver.js",
-      durabilityScript: "durability.js",
-      overlaysCss: "mc-overlays.css",
-      uiScript: "mc-ui.js",
+      generatedAt: report.generatedAt,
+      paths: {
+        locales: localePaths,
+        resolveMap: "data/resolve-map.json",
+        ...(hasRecipes ? { recipes: "data/recipes.json" } : {}),
+        ...(!opts.dryRun && Object.keys(nextIconsHashes).length > 0 ? { renderHashes: "data/render-hashes.json" } : {}),
+        icons: imageDirsMap,
+        textures: "textures",
+        overlays: "overlays",
+        trims3d: "overlays/trims3d",
+        models: {
+          blocks: "models/blocks",
+          entities: "models/entities",
+        },
+        sdk: {
+          resolver: "sdk/resolver.js",
+          durability: "sdk/durability.js",
+          codec: "sdk/codec.js",
+          ui: "sdk/ui.js",
+          overlaysCss: "sdk/overlays.css",
+          uiComponentsCss: "sdk/ui-components.css",
+          renderer: "sdk/renderer.js",
+        },
+      },
       counts: {
         block: docs.zh_CN.block.length,
         item: docs.zh_CN.item.length,
@@ -643,24 +712,8 @@ async function main(): Promise<void> {
       },
     };
     fs.writeFileSync(path.join(opts.outDir, "meta.json"), JSON.stringify(metaSummary, null, 2), "utf8");
-    if (!opts.dryRun && Object.keys(nextIconsHashes).length > 0) {
-      const sortedIcons = Object.fromEntries(
-        Object.entries(nextIconsHashes).sort(([a], [b]) => a.localeCompare(b))
-      );
-      const hashManifest: RenderHashManifest = {
-        rendererVersion: RENDERER_VERSION,
-        sizes: opts.sizes,
-        imageDirs: imageDirsMap,
-        icons: sortedIcons,
-      };
-      fs.writeFileSync(
-        path.join(opts.outDir, "render-hashes.json"),
-        JSON.stringify(hashManifest, null, 2),
-        "utf8"
-      );
-    }
     console.log(
-      `Exported BEDataValue JSONs (${Object.keys(docs).join(", ")}) + meta.json + resolve-map.json + render-hashes.json to ${opts.outDir}`
+      `Exported schemaVersion=1 bundle (meta.json + data/ + sdk/ + icons/ + overlays/ + models/) to ${opts.outDir}`
     );
   } else {
     fs.writeFileSync(path.join(opts.outDir, "coverage-report.json"), JSON.stringify(report, null, 2), "utf8");

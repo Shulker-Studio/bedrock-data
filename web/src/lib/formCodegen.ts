@@ -1,4 +1,4 @@
-import { stripMcFormat } from "../../../src/assets/mcUi.js";
+import { stripMcFormat } from "../../../packages/ui/index.js";
 
 export type FormKind = "action" | "message" | "modal";
 
@@ -7,7 +7,7 @@ export interface ActionButtonItem {
   kind: "button" | "header" | "label" | "divider";
   text: string;
   iconPath: string; // e.g. "textures/items/compass_item" or "https://..."
-  previewNs: string; // bedrock-data images_64/<ns>.png for crisp preview
+  previewNs: string; // bedrock-data icons/64/<ns>.png for crisp preview
 }
 
 export type ModalFieldKind =

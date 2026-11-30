@@ -19,7 +19,10 @@
       "@shulker-studio/bedrock-resolver/durability": ["./packages/resolver/durability.ts"],
       "@shulker-studio/bedrock-resolver": ["./packages/resolver/index.ts"],
       "@shulker-studio/bedrock-renderer": ["./packages/renderer/index.ts"],
-      "@shulker-studio/bedrock-pack-parser": ["./packages/pack-parser/index.ts"]
+      "@shulker-studio/bedrock-pack-parser": ["./packages/pack-parser/index.ts"],
+      "@shulker-studio/bedrock-ui/overlays.css": ["./packages/ui/styles/overlays.css"],
+      "@shulker-studio/bedrock-ui/ui-components.css": ["./packages/ui/styles/ui-components.css"],
+      "@shulker-studio/bedrock-ui": ["./packages/ui/index.js"]
     }
   },
   "include": ["web/src/**/*.ts", "web/src/**/*.tsx", "packages/**/*.ts"]

@@ -1,0 +1,10 @@
+{
+  "name": "@shulker-studio/bedrock-ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./overlays.css": "./styles/overlays.css",
+    "./ui-components.css": "./styles/ui-components.css"
+  }
+}

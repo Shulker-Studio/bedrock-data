@@ -374,7 +374,6 @@ export function buildResolveMap(params: BuildResolveMapParams): ResolveMapDocume
     return {
         version: params.version,
         generatedAt: params.generatedAt,
-        layout: "flat",
         sizes: [...params.sizes].sort((a, b) => b - a),
         imageDirs: params.imageDirs,
         icons: [...iconSet].sort(),

@@ -12,8 +12,11 @@ import { ClassicShell } from "../components/ClassicShell";
 import {
   buildPreservedQuery,
   copyText,
+  dataPathUrl,
+  fetchJsonStrict,
   getUrlParams,
   loadWithFallback,
+  resolveDataPaths,
   resolveUiBaseUrl,
 } from "../lib/cdn";
 import { useSiteSettings, useToast } from "../lib/useSite";
@@ -89,21 +92,24 @@ export function BannerPage() {
       source: settings.source,
       customBase: settings.customBase,
       loader: async (base) => {
-        const res = await fetch(`${base}/resolve-map.json`);
+        const meta = await fetchJsonStrict<any>(`${base}/meta.json`).catch(() => null);
+        const paths = resolveDataPaths(meta);
+        const res = await fetch(dataPathUrl(base, paths.resolveMap));
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const map = await res.json();
-        return map?.overlays?.banner ? map : null;
+        return map?.overlays?.banner ? { map, paths } : null;
       },
     })
       .then((loaded) => {
         if (cancelled) return;
         const uiBase = resolveUiBaseUrl(settings.repo, loaded.source, settings.customBase);
-        setOverlays(loaded.result.overlays);
+        setOverlays(loaded.result.map.overlays);
         updateSettings({
           dataBase: loaded.base,
           uiBase,
           source: loaded.source,
-          versionText: loaded.result.version ? `Bedrock ${loaded.result.version}` : settings.ref,
+          versionText: loaded.result.map.version ? `Bedrock ${loaded.result.map.version}` : settings.ref,
+          dataPaths: loaded.result.paths,
         });
       })
       .catch(console.error);
@@ -118,8 +124,9 @@ export function BannerPage() {
     history.replaceState(null, "", u.pathname + u.search);
   }, [overlays, isEmbed, baseColor, layers, fabric, enchanted]);
 
-  const bannerDir = settings.uiBase ? `${settings.uiBase}/overlays/banner` : "";
-  const glintUrl = settings.uiBase ? `${settings.uiBase}/overlays/glint.png` : "";
+  const paths = settings.dataPaths ?? resolveDataPaths(null);
+  const bannerDir = settings.uiBase ? dataPathUrl(settings.uiBase, `${paths.overlays}/banner`) : "";
+  const glintUrl = settings.uiBase ? dataPathUrl(settings.uiBase, `${paths.overlays}/glint.png`) : "";
   const colorMap = BANNER_COLOR_HEX as Record<string, string>;
   const colorOrder = [...BANNER_COLORS].reverse();
   const patterns: string[] = overlays?.banner?.patterns || BANNER_PATTERNS;
@@ -201,7 +208,7 @@ export function BannerPage() {
     showToast("已导出 200×400 PNG");
   };
 
-  const cssSnippet = `<link rel="stylesheet" href="${settings.uiBase}/mc-overlays.css" />\n<span class="mc-banner${enchanted ? " enchanted" : ""}" style="--mc-banner-width:64px;--mc-banner-base:${colorMap[baseColor]}">\n${layers.map((ly) => `  <i style="--mc-layer-color:${colorMap[ly.color]};--mc-layer-mask:url('${bannerDir}/${ly.pattern}.png')"></i>`).join("\n")}\n</span>`;
+  const cssSnippet = `<link rel="stylesheet" href="${dataPathUrl(settings.uiBase, paths.sdk.overlaysCss)}" />\n<span class="mc-banner${enchanted ? " enchanted" : ""}" style="--mc-banner-width:64px;--mc-banner-base:${colorMap[baseColor]}">\n${layers.map((ly) => `  <i style="--mc-layer-color:${colorMap[ly.color]};--mc-layer-mask:url('${bannerDir}/${ly.pattern}.png')"></i>`).join("\n")}\n</span>`;
   const javaGive = `/give @p minecraft:${baseColor}_banner[minecraft:banner_patterns=[${layers.map((ly) => `{pattern:"minecraft:${ly.pattern}",color:"${ly.color}"}`).join(",")}]] 1`;
   const payload = buildBannerPayload({ baseColor, layers, fabric, enchanted });
   const b64 = encodeBase64Url(payload);

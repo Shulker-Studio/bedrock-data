@@ -1,0 +1,168 @@
+/*
+ * Pure-CSS Minecraft Bedrock overlays（零 JS，可直接单独使用）
+ * Enchantment Glint / Armor Trim 叠加 / Durability Bar / Stack Count / Banner Patterns
+ *
+ * 用法：
+ *   <link rel="stylesheet" href="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/sdk/overlays.css" />
+ *
+ * 注意：.mc-slot / .mc-panel / Tooltip / HUD 等组件样式位于 ui-components.css；
+ * 使用 <mc-slot> 等 Web Components 时需同时加载两份样式表（先 overlays.css 再 ui-components.css）。
+ */
+
+.mc-icon {
+  position: relative;
+  display: inline-block;
+  width: var(--mc-size, 64px);
+  height: var(--mc-size, 64px);
+  vertical-align: middle;
+  isolation: isolate;
+}
+
+.mc-icon > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.mc-icon > img.mc-trim {
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Official two-pass scrolling enchantment glint masked strictly to opaque item pixels */
+.mc-icon.enchanted::before,
+.mc-icon.enchanted::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  -webkit-mask: var(--mc-icon) center / contain no-repeat;
+  mask: var(--mc-icon) center / contain no-repeat;
+  background-image: var(--mc-glint-url, url("../overlays/glint.png"));
+  background-repeat: repeat;
+  mix-blend-mode: screen;
+}
+
+.mc-icon.enchanted::before {
+  background-size: 165% 165%;
+  opacity: 0.82;
+  animation: mc-glint-a 6.4s linear infinite;
+}
+
+.mc-icon.enchanted::after {
+  background-size: 125% 125%;
+  opacity: 0.52;
+  animation: mc-glint-b 4.6s linear infinite;
+}
+
+@keyframes mc-glint-a {
+  from { background-position: 0% 0%; }
+  to   { background-position: 165% 165%; }
+}
+
+@keyframes mc-glint-b {
+  from { background-position: 125% 0%; }
+  to   { background-position: 0% 125%; }
+}
+
+/* Pure-CSS Vanilla Durability Bar (exact 13x2 px track on 16x16 slot grid, green -> yellow -> red) */
+.mc-icon > .mc-durability {
+  position: absolute;
+  left: 12.5%;
+  bottom: 6.25%;
+  width: 81.25%;
+  height: 12.5%;
+  min-height: 2px;
+  background: #000000;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.mc-icon > .mc-durability::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 50%;
+  min-height: 1px;
+  width: var(--mc-durability-pct, 100%);
+  background: var(--mc-durability-color, #00FF00);
+}
+
+.mc-icon > .mc-durability[hidden] {
+  display: none;
+}
+
+/* Pure-CSS Vanilla Stack Count Badge (bottom-right with classic Minecraft 1px drop shadow) */
+.mc-icon > .mc-count {
+  position: absolute;
+  right: 4%;
+  bottom: 2%;
+  z-index: 5;
+  pointer-events: none;
+  font-family: "Minecraftia", "Minecraft", ui-monospace, "Cascadia Mono", "Consolas", monospace;
+  font-size: calc(var(--mc-size, 64px) * 0.28);
+  font-weight: 700;
+  line-height: 1;
+  color: #FFFFFF;
+  text-shadow: 0.08em 0.08em 0 #3F3F3F;
+  user-select: none;
+}
+
+/* Pure-CSS multi-layer Banner (authentic 1:2 aspect ratio, 20x40 pixel masks + woven cloth shading) */
+.mc-banner {
+  position: relative;
+  display: inline-block;
+  width: var(--mc-banner-width, 32px);
+  height: calc(var(--mc-banner-width, 32px) * 2);
+  background-color: var(--mc-banner-base, #F9FFFE);
+  vertical-align: middle;
+  overflow: hidden;
+  image-rendering: pixelated;
+  isolation: isolate;
+}
+
+.mc-banner > i {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background-color: var(--mc-layer-color, #1D1D21);
+  -webkit-mask: var(--mc-layer-mask) 0 0 / 100% 100% no-repeat;
+  mask: var(--mc-layer-mask) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* Woven cloth texture multiply pass over all banner layers */
+.mc-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: var(--mc-banner-fabric, url("../overlays/banner/base.png")) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  mix-blend-mode: multiply;
+  opacity: 0.92;
+}
+
+.mc-banner.enchanted::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background-image: var(--mc-glint-url, url("../overlays/glint.png"));
+  background-repeat: repeat;
+  background-size: 200% 100%;
+  mix-blend-mode: screen;
+  opacity: 0.65;
+  animation: mc-glint-a 5.5s linear infinite;
+}

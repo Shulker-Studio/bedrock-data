@@ -86,10 +86,13 @@ bedrock-data/ (main 分支)
 │   │   ├── shading.ts               #     Minecraft GUI 方向着色（静态烘焙 + 交互旋转实时更新）
 │   │   ├── viewport.ts              #     WebGLRenderer / 相机 / 自动取景 / 拖拽旋转 / 多尺寸离屏输出 / dispose
 │   │   └── index.ts
-│   └── mc-ui/                       #   Classic UI Web Components + CSS（按组件拆分）
-│       ├── components/              #     slot / grid / tooltip / text / inventory / chest / workstation / book / hud / hotbar
-│       ├── styles/                  #     overlays.css + ui-components.css
-│       └── index.ts
+│   └── ui/                          #   Classic UI Web Components + CSS（按组件拆分）
+│       ├── components/              #     10 个 Web Component 各一文件（slot / grid / tooltip / text / inventory /
+│       │                            #     chest / workstation / book / hud / hotbar），仅依赖 lib/
+│       ├── lib/                     #     config / runtime / format / dom / icons / slot / creative / recipes /
+│       │                            #     samples / inventory-engine（共享可变状态集中在 config.js 与 inventory-engine.js）
+│       ├── styles/                  #     overlays.css（纯 CSS 叠加）+ ui-components.css（组件布局）
+│       └── index.js                 #     唯一公开入口：重导出全部公共 API 并注册自定义元素
 │
 ├── web/                             # 【在线预览站层】Vite + React + TS 多页站点
 │   ├── index.html                   #   数据图鉴
@@ -110,7 +113,8 @@ bedrock-data/ (main 分支)
 │
 ├── scripts/                         # 【构建与运维脚本层】数据生成、SDK 打包与 CI 脚本统一收口
 │   ├── build-data.ts                #   CLI 主入口：拉取资源 -> 解析 -> 增量渲染 -> 导出 data-dist/
-│   ├── build-sdk.ts                 #   将 packages/{resolver,codec,mc-ui,renderer} 打包为单文件 ESM/CSS
+│   │                                #   （data/locales、resolve-map、recipes、meta.json 的导出内联在本文件）
+│   ├── build-sdk.ts                 #   将 packages/{resolver,codec,ui,renderer} 打包为单文件 ESM/CSS
 │   ├── data/                        #   build-data.ts 内部流水线模块
 │   │   ├── node-vfs.ts              #     基于 node:fs 的 PackFileSystem 实现
 │   │   ├── download-assets.ts       #     下载与缓存 Mojang/bedrock-samples 及 Java client.jar
@@ -119,8 +123,7 @@ bedrock-data/ (main 分支)
 │   │   ├── incremental.ts           #     确定性 SHA-256 哈希计算与 prev-data 字节级复用
 │   │   ├── export-overlays.ts       #     导出 glint / trims / trims3d / banner / ui 与原始 textures
 │   │   ├── export-models.ts         #     导出轻量纯几何 JSON（models/blocks 与 models/entities）
-│   │   ├── export-data.ts           #     导出 locales / resolve-map / recipes / meta.json
-│   │   ├── png-optimize.ts          #     PNG 无损压缩优化
+│   │   ├── png-optimize.ts          #     PNG 无损压缩优化（RGBA / RGB / 调色板三选一，均为无损）
 │   │   └── report.ts                #     覆盖率与审计统计
 │   └── ci/                          #   GitHub Actions 辅助脚本
 │       ├── check-version.sh         #     版本检测与不可变 Tag（v<ver> / v<ver>-r<N>）计算
@@ -160,7 +163,7 @@ flowchart TD
     Resolver["@shulker-studio/bedrock-resolver (ID解析与耐久)"]
     Renderer["@shulker-studio/bedrock-renderer (Three.js 渲染内核)"]
     Parser["@shulker-studio/bedrock-pack-parser (资源包与几何解析)"]
-    McUi["@shulker-studio/bedrock-ui (Web Components + CSS)"]
+    Ui["@shulker-studio/bedrock-ui (Web Components + CSS)"]
     Scripts["scripts/build-data.ts & build-sdk.ts"]
     Web["web/ (Vite + React 预览站)"]
 
@@ -169,26 +172,26 @@ flowchart TD
     Renderer --> Schema
     Parser --> Schema
     Parser --> Codec
-    McUi --> Resolver
+    Ui --> Resolver
 
     Scripts --> Parser
     Scripts --> Renderer
     Scripts --> Resolver
     Scripts --> Codec
-    Scripts --> McUi
+    Scripts --> Ui
 
     Web --> Schema
     Web --> Codec
     Web --> Resolver
     Web --> Renderer
-    Web --> McUi
+    Web --> Ui
 ```
 
 ### 2.3 目标 `package.json` 脚本清单
 
 | 脚本名 | 命令 | 用途 |
 | --- | --- | --- |
-| `build:sdk` | `node ./scripts/build-sdk.ts` | 将 `packages/{resolver,codec,mc-ui,renderer}` 编译打包为零依赖浏览器 ESM/CSS 产物 |
+| `build:sdk` | `node ./scripts/build-sdk.ts` | 将 `packages/{resolver,codec,ui,renderer}` 编译打包为零依赖浏览器 ESM/CSS 产物 |
 | `build:data` | `node ./scripts/build-data.ts --auto-download --out ./data-dist --sizes 256,128,64,48` | 执行完整增量数据与多分辨率图标构建 |
 | `dev:web` | `vite` | 启动前端热更新开发服务器（自动挂载本地 `/data`） |
 | `build:web` | `vite build` | 构建前端多页站点至 `site-dist/` |
@@ -221,9 +224,10 @@ data 分支/
 │   ├── resolver.js
 │   ├── durability.js
 │   ├── codec.js
-│   ├── mc-ui.js
-│   ├── mc-overlays.css
-│   └── mc-renderer.js               # 纯 Three.js 渲染内核 ESM（external: three）
+│   ├── ui.js
+│   ├── overlays.css              # 纯 CSS 叠加（glint / trims / durability / stack / banner）
+│   ├── ui-components.css         # 组件布局（背包/面板/Tooltip/HUD），需在 overlays.css 之后加载
+│   └── renderer.js               # 纯 Three.js 渲染内核 ESM（external: three）
 │
 ├── icons/                           # 预渲染成品 PNG（四档分辨率，统一扁平命名空间布局）
 │   ├── 256/                         #   <ns>.png | block/<ns>.png | entity/<ns>.png
@@ -285,9 +289,10 @@ data 分支/
       "resolver": "sdk/resolver.js",
       "durability": "sdk/durability.js",
       "codec": "sdk/codec.js",
-      "mcUi": "sdk/mc-ui.js",
-      "overlaysCss": "sdk/mc-overlays.css",
-      "renderer": "sdk/mc-renderer.js"
+      "ui": "sdk/ui.js",
+      "overlaysCss": "sdk/overlays.css",
+      "uiComponentsCss": "sdk/ui-components.css",
+      "renderer": "sdk/renderer.js"
     }
   },
   "counts": {
@@ -306,11 +311,25 @@ data 分支/
 
 ### 3.3 体积预算与 jsDelivr 50 MB 上限控制
 
-当前实测未压缩全量输出已达 ~46.1 MB，距离 jsDelivr 单仓库/Tag 50 MB 上限仅余 ~3.9 MB。重构后通过以下三项策略将整包体积压低至 **~32–37 MB**：
+旧扁平布局（`images_<size>/` + 根目录平铺 JSON）实测文件总字节为 **46.27 MB**，距 jsDelivr 50 MB 上限仅余 ~3.7 MB。`schemaVersion: 1` 新布局实测（MC 1.26.60.5，四档 48/64/128/256）：
 
-1. **PNG 无损压缩**：在 `scripts/data/png-optimize.ts` 中对新渲染 PNG 执行高压缩优化（仅在像素输入哈希变更时触发，不破坏增量复用）。
-2. **紧凑 JSON**：`data/locales/*.json`、`resolve-map.json`、`recipes.json` 均输出无缩进紧凑 JSON。
-3. **几何按需最小化导出**：标准六面体方块不额外落盘 `models/blocks/<id>.json`，由前端/消费者直接读取 `resolve-map.json` 的贴图映射合成；`models/blocks/` 仅存异形方块几何，配合 `models/entities/` 预计仅占 ~1.5–2.5 MB。
+| 目录 | 体积 | 说明 |
+| --- | --- | --- |
+| `icons/` | 29.21 MB → **25.5 MB** | 9,256 张 PNG；调色板编码上线后 256 档再降 ~30% |
+| `models/` | 2.44 MB | 952 个异形方块 + 112 个实体骨骼几何（紧凑 JSON） |
+| `data/` | 1.25 MB | locales / resolve-map / recipes / render-hashes（无缩进紧凑 JSON） |
+| `textures/` | 0.85 MB | 1,861 张原版贴图 |
+| `overlays/` | 0.12 MB | glint / trims / trims3d / banner / ui |
+| `sdk/` | 0.26 MB | 6 个零依赖 ESM/CSS 产物 |
+| **合计** | 34.14 MB → **约 30.5 MB** | 预算 32–37 MB 内，对 50 MB 上限余量充足 |
+
+三项压缩策略：
+
+1. **PNG 无损压缩**：`scripts/data/png-optimize.ts` 对每张 PNG 同时尝试 RGBA、RGB（完全不透明时省掉 alpha 通道）与索引调色板（1/2/4/8 bit + tRNS）三种编码，取最小者；仅在像素哈希变更时触发，不破坏增量复用。
+2. **紧凑 JSON**：`data/locales/*.json`、`resolve-map.json`、`recipes.json`、`models/**` 均输出无缩进紧凑 JSON。
+3. **几何按需最小化导出**：标准六面体方块不额外落盘 `models/blocks/<id>.json`，由前端/消费者直接读取 `resolve-map.json` 的贴图映射合成；`models/blocks/` 仅存异形方块几何。
+
+> 注：`du` 统计会因 4 KB 块分配把小文件放大近一倍（旧布局 `du` 显示 72 MB、新布局 59 MB），体积预算一律以文件字节总数为准。
 
 ---
 
@@ -336,7 +355,7 @@ data 分支/
 | 工作流 | 触发条件 | 执行内容 | 预计耗时 |
 | --- | --- | --- | --- |
 | **`update-data.yml`** | 每日 `UTC 02:00` 定时检测 MC 新版；或 `workflow_dispatch`（可选 `version` / `force` / `publish_tag`） | 运行 `typecheck` + `test` + `scripts/build-data.ts`（增量复用），推送至 `data` 分支并按规则打不可变 Tag | 无图变更 ~30–60 秒；新版本增量约数分钟 |
-| **`sync-sdk.yml`** | `main` 上仅改动 `packages/{mc-ui,resolver,codec,renderer}/**` 或 `scripts/build-sdk.ts` | 不下载 Mojang 资源、不启动 Chrome，拉取 `data` 分支后执行 `npm run build:sdk` 覆盖 `sdk/*` 并推送 | ~15 秒 |
+| **`sync-sdk.yml`** | `main` 上仅改动 `packages/{ui,resolver,codec,renderer}/**` 或 `scripts/build-sdk.ts` | 不下载 Mojang 资源、不启动 Chrome，拉取 `data` 分支后执行 `npm run build:sdk` 覆盖 `sdk/*` 并推送 | ~15 秒 |
 | **`deploy-web.yml`** | `main` 上改动 `web/**`、`packages/**`、`vite.config.ts`、`package.json` 或部署脚本 | 运行 `npm run typecheck`、`npm test`、`npm run build:web`，同步 `site-dist/` 至 `gh-pages` | ~30 秒 |
 
 ---
@@ -378,12 +397,13 @@ data 分支/
 - 将原 `src/` 构建逻辑迁移重构为 `scripts/build-data.ts` 与 `scripts/data/*`，落地单次 CDP 多尺寸出图与纯 Node `sprite2d` 处理；
 - 使用 `--only` 样本验证离线渲染产出视觉一致。
 
-### 阶段 3：`mc-ui` 模块化、`data` 新布局与 CI/Release 改造
-- 将原 `src/assets/mcUi.js` 与 `mc-overlays.css` 拆分迁移至 `packages/mc-ui/`；
-- 实现 `scripts/build-sdk.ts` 编译产出零依赖单文件 `sdk/*`；
-- 落地 `data` 分支新目录结构（`meta.json` `schemaVersion: 1`、`data/`、`sdk/`、`icons/`、`textures/`、`overlays/trims3d/`、`models/`）与 PNG 无损压缩；
-- 将原 `web/public/assets/trims3d/` 移出 `main`，由构建期自动导出至 `overlays/trims3d/`；
-- 升级 `scripts/ci/*` 与 `.github/workflows/`（新增 `sync-sdk.yml`，落地不可变 `-rN` Tag 逻辑）。
+### 阶段 3：`ui` 包整合、`data` 新布局与 CI/Release 改造（已完成）
+- [x] 将原 `src/assets/mcUi.js` 按组件拆分迁移至 `packages/ui/`（`components/` 10 个组件 + `lib/` 10 个共享模块 + 唯一入口 `index.js`），`overlays.css` 按职责拆为 `overlays.css` + `ui-components.css`；
+- [x] 实现 `scripts/build-sdk.ts` 编译产出零依赖单文件 `sdk/*`（含两份 CSS）；
+- [x] 落地 `data` 分支新目录结构（`meta.json` `schemaVersion: 1`、`data/`、`sdk/`、`icons/<size>/`、`textures/`、`overlays/trims3d/`、`models/`）与 PNG 无损压缩（RGBA/RGB/调色板三选一）；
+- [x] 将原 `web/public/assets/trims3d/` 移出 `main`，改由构建期导出至 `overlays/trims3d/`，前端经 `meta.paths.trims3d` 读取；
+- [x] 升级 `scripts/ci/*` 与 `.github/workflows/`（新增 `sync-sdk.yml`，落地不可变 `-rN` Tag 逻辑）；
+- [x] 图标目录命名统一为 `icons/<size>/`，删除无法运行的 `build:3d` 脚本，`resolve-map.json` 移除过时的 `layout: "flat"` 字段。
 
 ### 阶段 4：前端适配、网页实时 3D 预览与文档定稿
 - `web/src/lib/cdn.ts` 全面切换至基于 `meta.json` `paths` 清单读取数据，抽取 `useBedrockData` Hook 消除 6 页重复代码，清理剩余 `any`；

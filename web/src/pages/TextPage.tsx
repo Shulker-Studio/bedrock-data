@@ -7,14 +7,16 @@ import {
   parseMcFormat,
   startMcObfuscation,
   stripMcFormat,
-} from "../../../src/assets/mcUi.js";
+} from "@shulker-studio/bedrock-ui";
 import { ClassicShell } from "../components/ClassicShell";
 import {
   buildPreservedQuery,
   copyText,
   fetchJsonStrict,
   getUrlParams,
+  iconDirFor,
   loadWithFallback,
+  resolveDataPaths,
   resolveUiBaseUrl,
 } from "../lib/cdn";
 import { useSiteSettings, useToast } from "../lib/useSite";
@@ -118,9 +120,10 @@ export function TextPage() {
       .then(({ base, source, result }) => {
         if (cancelled) return;
         const uiBase = resolveUiBaseUrl(settings.repo, source, settings.customBase);
-        configureMcUi({ baseUrl: base, uiBaseUrl: uiBase, size: "64", imageDirs: result?.imageDirs });
+        const paths = resolveDataPaths(result);
+        configureMcUi({ baseUrl: base, uiBaseUrl: uiBase, size: "64", imageDirs: paths.icons });
         const ver = result?.bedrockVersion && result.bedrockVersion !== "local" ? `Bedrock ${result.bedrockVersion}` : settings.ref;
-        updateSettings({ dataBase: base, uiBase, source, versionText: ver });
+        updateSettings({ dataBase: base, uiBase, source, versionText: ver, dataPaths: paths });
         setReady(true);
       })
       .catch(console.error);
@@ -195,7 +198,7 @@ export function TextPage() {
 
   const qs = buildPreservedQuery({ t: null });
   const signTex = settings.uiBase ? `url('${settings.uiBase}/overlays/ui/sign_${wood}.png')` : "none";
-  const iconUrl = settings.dataBase ? `${settings.dataBase}/images_64/ender_pearl.png` : "";
+  const iconUrl = settings.dataBase ? `${settings.dataBase}/${iconDirFor(settings.dataPaths, "64")}/ender_pearl.png` : "";
   const signLines = text.split("\n").slice(0, 4);
   const styleSample = (k: string) => (k === "r" ? "§c§l红粗§r普通" : `§${k}Aa 文字`);
 

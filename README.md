@@ -28,17 +28,17 @@
 
 | 分支 / Tag | 定位 | 内容 |
 | --- | --- | --- |
-| **`main`** | 纯生成器源码 | `src/`（Node.js 22.18+ 原生 TypeScript 渲染管线）、`web/`（静态预览页源码）、`scripts/`（CI 脚本）、`.github/workflows/` |
+| **`main`** | 纯生成器源码 | `packages/`（schema / codec / resolver / pack-parser / renderer / ui 六个跨端核心包）、`web/`（Vite + React 预览站源码）、`scripts/`（数据管线与 CI 脚本）、`tests/`、`docs/`、`.github/workflows/` |
 | **`refact`** | 统一架构重构分支 | 正在分阶段推进 `packages/` 核心包拆解、`@shulker-studio/bedrock-pack-parser`、`@shulker-studio/bedrock-renderer` 与 `data` 新目录规范，详见 [`docs/architecture.md`](./docs/architecture.md) |
-| **`data`** | 纯资源产物分支 | `zh_CN.json`、`zh_TW.json`、`en_US.json`、`meta.json`、`resolve-map.json`、`recipes.json`、`resolver.js`、`durability.js`、`mc-overlays.css`、`mc-ui.js`（原生 Web Components 组件库）、`textures/`（原版 2D 贴图）、`overlays/`（附魔/纹饰/旗帜/UI 纯 CSS 叠加素材）、`render-hashes.json` 及四档分辨率图标目录（`images_256/` ~ `images_48/`） |
+| **`data`** | 纯资源产物分支（`schemaVersion: 1`） | 根目录仅 `meta.json`（路径真相源）；`data/`（locales / `resolve-map.json` / `recipes.json` / `render-hashes.json`）、`sdk/`（`resolver.js`、`durability.js`、`codec.js`、`ui.js`、`renderer.js`、`overlays.css`、`ui-components.css`）、`icons/48|64|128|256/`（四档图标）、`textures/`（原版 2D 贴图）、`overlays/`（glint / trims / trims3d / banner / ui）、`models/`（`blocks/` 异形方块与 `entities/` 骨骼几何，纯 IR 零 Base64） |
 | **`v*` Tag** | 版本快照 | 所有版本标签（如 `v1.26.60`）均直接打在 `data` 分支对应提交上，不额外发布 GitHub Release |
-| **`gh-pages`** | 在线预览分支 | 基于 Vite + React + TypeScript 构建的经典 Minecraft Classic 风格多页站点，分为三大板块：**数据图鉴**（`index.html`，物品/药水/方块/实体/状态效果/魔咒/生物群系）、**工坊**（`trims.html` Three.js 3D 盔甲与旗帜盾试衣间、`banner.html` 旗帜工坊、`text.html` 基岩版 § 颜色代码多界面预览、`form.html` Script API & LSE 表单工坊）与**开发者**（`dev.html`，`mc-ui.js` 1:1 原版 UI 组件展厅、109 张 UI 贴图库、ID 解析与耐久调试台、CDN 镜像下载），全站桌面与移动端视觉统一，并保留 `codec.js` 与 `?embed=1` 嵌入模式 |
+| **`gh-pages`** | 在线预览分支 | 基于 Vite + React + TypeScript 构建的经典 Minecraft Classic 风格多页站点，分为三大板块：**数据图鉴**（`index.html`，物品/药水/方块/实体/状态效果/魔咒/生物群系）、**工坊**（`trims.html` Three.js 3D 盔甲与旗帜盾试衣间、`banner.html` 旗帜工坊、`text.html` 基岩版 § 颜色代码多界面预览、`form.html` Script API & LSE 表单工坊）与**开发者**（`dev.html`，`ui.js` 1:1 原版 UI 组件展厅、109 张 UI 贴图库、ID 解析与耐久调试台、CDN 镜像下载），全站桌面与移动端视觉统一，并保留 `codec.js` 与 `?embed=1` 嵌入模式 |
 
 ---
 
 ## 数据内容与分辨率规格
 
-### 1. 数据分类（`zh_CN.json` / `zh_TW.json` / `en_US.json`）
+### 1. 数据分类（`data/locales/zh_CN.json` / `zh_TW.json` / `en_US.json`）
 
 | 分类键 | 说明 | 图标 |
 | --- | --- | --- |
@@ -64,18 +64,18 @@
 
 | 目录 | 尺寸 | 推荐场景 |
 | --- | --- | --- |
-| `images_48/` | 48×48 | 紧凑表格、移动端小图标 |
-| `images_64/` | 64×64 | 通用列表、机器人卡片、常规网页网格 |
-| `images_128/` | 128×128 | 高清卡片、Retina 屏幕展示 |
-| `images_256/` | 256×256 | 详情弹窗、高清素材、Wiki 信息框级展示 |
+| `icons/48/` | 48×48 | 紧凑表格、移动端小图标 |
+| `icons/64/` | 64×64 | 通用列表、机器人卡片、常规网页网格 |
+| `icons/128/` | 128×128 | 高清卡片、Retina 屏幕展示 |
+| `icons/256/` | 256×256 | 详情弹窗、高清素材、Wiki 信息框级展示 |
 
 ### 3. 统一命名空间目录结构（去重、不区分方块/物品）
 
-为了无需猜测某个 ID 算方块还是物品、同时去除 3,500+ 张重复 PNG（总体积控制在 50 MB 以内），每个分辨率目录 `images_<size>/` 采用三层精简布局：
+为了无需猜测某个 ID 算方块还是物品、同时去除 3,500+ 张重复 PNG（总体积控制在 50 MB 以内），每个分辨率目录 `icons/<size>/` 采用三层精简布局：
 
-- **`images_<size>/<namespace>.png`**（**主目录，优先物品栏外观**）：直接按命名空间即可获取**所有物品、所有常规 3D 方块（如 `grass_block`、`stone`）、所有纯方块（如 `water`、`lava`）以及全量药水/药箭/床变体**，无需区分 `item/` 或 `block/`。
-- **`images_<size>/block/<namespace>.png`**（**仅存差异放置态**）：**只放同时存在物品栏和放置态且外观确实不同的方块**（约 220 个，如 3D 放置态门 `oak_door`、火把 `torch`、灯笼 `lantern`、钟 `bell`、蜡烛、铁轨、花、树苗）。
-- **`images_<size>/entity/<namespace>.png`**（**实体目录**）：所有实体 3D/2D 图标（独立存放避免与 `tnt`、`boat`、`arrow`、`painting` 等同名物品冲突）。
+- **`icons/<size>/<namespace>.png`**（**主目录，优先物品栏外观**）：直接按命名空间即可获取**所有物品、所有常规 3D 方块（如 `grass_block`、`stone`）、所有纯方块（如 `water`、`lava`）以及全量药水/药箭/床变体**，无需区分 `item/` 或 `block/`。
+- **`icons/<size>/block/<namespace>.png`**（**仅存差异放置态**）：**只放同时存在物品栏和放置态且外观确实不同的方块**（约 221 个，如 3D 放置态门 `wooden_door`、火把 `torch`、灯笼 `lantern`、钟 `bell`、蜡烛、铁轨、花、树苗）。
+- **`icons/<size>/entity/<namespace>.png`**（**实体目录**）：所有实体 3D/2D 图标（独立存放避免与 `tnt`、`boat`、`arrow`、`painting` 等同名物品冲突）。
 
 ---
 
@@ -99,47 +99,49 @@
 
 | 资源 | URL 模板 |
 | --- | --- |
-| 简体中文 JSON | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/zh_CN.json` |
-| 繁體中文 JSON | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/zh_TW.json` |
-| English JSON | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/en_US.json` |
+| 简体中文 JSON | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/data/locales/zh_CN.json` |
+| 繁體中文 JSON | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/data/locales/zh_TW.json` |
+| English JSON | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/data/locales/en_US.json` |
 | 版本元信息 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/meta.json` |
-| 旧版 ID / 数据值映射表 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/resolve-map.json` |
-| 合成与配方表 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/recipes.json` |
-| 零依赖 JS 解析脚本（ESM） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/resolver.js` |
-| 零依赖耐久计算脚本（ESM） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/durability.js` |
-| 原生基岩版 UI 组件库（ESM） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/mc-ui.js` |
-| 纯 CSS 叠加与 UI 样式表 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/mc-overlays.css` |
+| 旧版 ID / 数据值映射表 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/data/resolve-map.json` |
+| 合成与配方表 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/data/recipes.json` |
+| 零依赖 JS 解析脚本（ESM） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/sdk/resolver.js` |
+| 零依赖耐久计算脚本（ESM） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/sdk/durability.js` |
+| 原生基岩版 UI 组件库（ESM） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/sdk/ui.js` |
+| 纯 CSS 叠加样式表 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/sdk/overlays.css` |
+| 组件布局样式表（背包/面板/Tooltip/HUD） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/sdk/ui-components.css` |
 | 原版 2D 材质包贴图 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/textures/blocks/grass_side_carried.png` |
-| 通用物品 / 方块图标（直接按命名空间） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/images_128/grass_block.png` |
-| 药水变体图标 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/images_128/potion_wind_charged.png` |
-| 差异 3D 放置态方块（如门/火把/蜡烛等） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/images_128/block/oak_door.png` |
-| 实体图标 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/images_256/entity/creeper.png` |
+| 异形方块 / 实体轻量几何 IR | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/models/blocks/wooden_door.json` |
+| 通用物品 / 方块图标（直接按命名空间） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/icons/128/grass_block.png` |
+| 药水变体图标 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/icons/128/potion_wind_charged.png` |
+| 差异 3D 放置态方块（如门/火把/蜡烛等） | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/icons/128/block/wooden_door.png` |
+| 实体图标 | `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@<ref>/icons/256/entity/creeper.png` |
 
 ---
 
-## 按命名空间 ID + 数据值 + 尺寸解析图标（`resolver.js` + `resolve-map.json`）
+## 按命名空间 ID + 数据值 + 尺寸解析图标（`sdk/resolver.js` + `data/resolve-map.json`）
 
-`data` 分支内置约 100 KB 的 **`resolve-map.json`** 以及开箱即用的零依赖 ES Module **`resolver.js`**，并已完整渲染全部 47 个基岩版药水数据值（`potion` / `splash_potion` / `lingering_potion` `0..46`）、全部药箭数据值（`arrow` `1..47`）以及 16 色床（`bed` `0..15`），同时包含 1.16–1.26 官方扁平化与近期改名映射（如 `wool:14` → `red_wool`、`planks:1` → `spruce_planks`、`dye:15` → `bone_meal`、`spawn_egg:33` → `creeper_spawn_egg`、`grass` → `grass_block`、`scute` → `turtle_scute`、`chain` → `iron_chain`）。
+`data` 分支内置 **`data/resolve-map.json`** 以及开箱即用的零依赖 ES Module **`sdk/resolver.js`**，并已完整渲染全部 47 个基岩版药水数据值（`potion` / `splash_potion` / `lingering_potion` `0..46`）、全部药箭数据值（`arrow` `1..47`）以及 16 色床（`bed` `0..15`），同时包含 1.16–1.26 官方扁平化与近期改名映射（如 `wool:14` → `red_wool`、`planks:1` → `spruce_planks`、`dye:15` → `bone_meal`、`spawn_egg:33` → `creeper_spawn_egg`、`grass` → `grass_block`、`scute` → `turtle_scute`、`chain` → `iron_chain`）。
 
-前端或机器人**无需任何后端服务**，只需引入 `resolver.js`（或直接读取 `resolve-map.json`），即可本地 O(1) 拼出优先物品栏外观（根目录 `images_<size>/<namespace>.png`）的 CDN 图片直链：
+前端或机器人**无需任何后端服务**，只需引入 `sdk/resolver.js`（或直接读取 `data/resolve-map.json`），即可本地 O(1) 拼出优先物品栏外观（`icons/<size>/<namespace>.png`）的 CDN 图片直链：
 
-### 方式 1：直接引入 `resolver.js`（浏览器 / Node.js，推荐）
+### 方式 1：直接引入 `sdk/resolver.js`（浏览器 / Node.js，推荐）
 
 ```html
 <script type="module">
-  import { createBedrockResolver } from "https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/resolver.js";
+  import { createBedrockResolver } from "https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/sdk/resolver.js";
 
-  // 自动跟随当前 CDN 域名拉取一次 resolve-map.json 并缓存
+  // 自动跟随当前 CDN 域名拉取一次 data/resolve-map.json 并缓存
   const bedrock = await createBedrockResolver();
 
-  bedrock.iconUrl("minecraft:wool", 14, 128);         // .../images_128/red_wool.png
-  bedrock.iconUrl("minecraft:potion", 43, 128);       // .../images_128/potion_wind_charged.png
-  bedrock.iconUrl("minecraft:splash_potion", 21, 64); // .../images_64/splash_potion_healing.png
-  bedrock.iconUrl("minecraft:bed", 14, 128);          // .../images_128/red_bed.png
-  bedrock.iconUrl("minecraft:grass", 0, 128);         // .../images_128/grass_block.png
-  bedrock.iconUrl("minecraft:water", 0, 128);         // .../images_128/water.png
-  bedrock.iconUrl("minecraft:oak_door", 0, 128);      // .../images_128/oak_door.png (物品栏 2D)
-  bedrock.iconUrl("minecraft:oak_door", 0, 128, { type: "block" }); // .../images_128/block/oak_door.png (放置态 3D)
+  bedrock.iconUrl("minecraft:wool", 14, 128);         // .../icons/128/red_wool.png
+  bedrock.iconUrl("minecraft:potion", 43, 128);       // .../icons/128/potion_wind_charged.png
+  bedrock.iconUrl("minecraft:splash_potion", 21, 64); // .../icons/64/splash_potion_healing.png
+  bedrock.iconUrl("minecraft:bed", 14, 128);          // .../icons/128/red_bed.png
+  bedrock.iconUrl("minecraft:grass", 0, 128);         // .../icons/128/grass_block.png
+  bedrock.iconUrl("minecraft:water", 0, 128);         // .../icons/128/water.png
+  bedrock.iconUrl("minecraft:wooden_door", 0, 128);    // .../icons/128/wooden_door.png (物品栏 2D)
+  bedrock.iconUrl("minecraft:wooden_door", 0, 128, { type: "block" }); // .../icons/128/block/wooden_door.png (放置态 3D)
 
   // 查询原版材质包贴图路径（可直接用于基岩版表单 ActionFormData / LSE 按钮图标）
   bedrock.texturePath("minecraft:compass");           // "textures/items/compass_item"
@@ -151,13 +153,13 @@
 </script>
 ```
 
-### 方式 2：自行读取 `resolve-map.json`（Python 机器人等）
+### 方式 2：自行读取 `data/resolve-map.json`（Python 机器人等）
 
 ```python
 import requests
 
 BASE = "https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data"
-rmap = requests.get(f"{BASE}/resolve-map.json", timeout=10).json()
+rmap = requests.get(f"{BASE}/data/resolve-map.json", timeout=10).json()
 ICONS, BLOCKS = set(rmap["icons"]), set(rmap["blocks"])
 
 def resolve_icon_url(raw_id: str, data: int = 0, size: int = 128, prefer_block: bool = False) -> str | None:
@@ -169,7 +171,7 @@ def resolve_icon_url(raw_id: str, data: int = 0, size: int = 128, prefer_block: 
         target = ns if (ns in ICONS or ns in BLOCKS) else aliases.get(ns)
     if not target:
         return None
-    folder = rmap["imageDirs"].get(str(size), "images_128")
+    folder = rmap["imageDirs"].get(str(size), f"icons/{size}")
     if prefer_block and target in BLOCKS:
         return f"{BASE}/{folder}/block/{target}.png"
     if target in ICONS:
@@ -181,9 +183,9 @@ def resolve_icon_url(raw_id: str, data: int = 0, size: int = 128, prefer_block: 
 
 ---
 
-## 纯 CSS 动态样式：附魔流光 / 盔甲纹饰 / 旗帜图案（`mc-overlays.css` + `overlays/`）
+## 纯 CSS 动态样式：附魔流光 / 盔甲纹饰 / 旗帜图案（`sdk/overlays.css` + `overlays/`）
 
-`data` 分支直接附带了开箱即用的纯 CSS 样式表 **`mc-overlays.css`** 及精简官方素材目录 **`overlays/`**（合计仅 ~35 KB）：
+`data` 分支直接附带了开箱即用的纯 CSS 样式表 **`sdk/overlays.css`**（叠加效果）与 **`sdk/ui-components.css`**（背包/面板/Tooltip/HUD），以及精简官方素材目录 **`overlays/`**（合计仅 ~35 KB）：
 
 - `overlays/glint.png`：官方无缝附魔紫色流光贴图
 - `overlays/trims/`：4 盔甲部位 × 16 矿石调色板（含同材质深色版 `*_darker`）、18 种 3D 纹饰贴图与可染色皮革底图
@@ -192,11 +194,11 @@ def resolve_icon_url(raw_id: str, data: int = 0, size: int = 128, prefer_block: 
 前端只需引入一行 CSS，无需 Canvas、无需后端：
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/mc-overlays.css" />
+<link rel="stylesheet" href="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/sdk/overlays.css" />
 
 <!-- 1. 附魔物品 / 盔甲 + 纹饰 + 附魔流光 -->
-<span class="mc-icon enchanted" style="--mc-size:64px;--mc-icon:url('https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/images_128/diamond_chestplate.png')">
-  <img src="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/images_128/diamond_chestplate.png" />
+<span class="mc-icon enchanted" style="--mc-size:64px;--mc-icon:url('https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/icons/128/diamond_chestplate.png')">
+  <img src="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/icons/128/diamond_chestplate.png" />
   <img class="mc-trim" src="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/overlays/trims/chestplate_gold.png" />
 </span>
 
@@ -218,13 +220,14 @@ const layers = bedrock.bannerLayers([
 ]);
 ```
 
-### 原生基岩版 Classic UI 组件库（`mc-ui.js`）
+### 原生基岩版 Classic UI 组件库（`sdk/ui.js`）
 
-`data` 分支同时发布了零依赖、Light DOM 原生 Web Components 组件库 **`mc-ui.js`**，开箱提供 10 个组件：`<mc-slot>`、`<mc-grid>`、`<mc-tooltip>`、`<mc-text>`、`<mc-inventory>`、`<mc-chest>`、`<mc-workstation>`（11 种操作台）、`<mc-book>`、`<mc-hud>`、`<mc-hotbar-nav>`：
+`data` 分支同时发布了零依赖、Light DOM 原生 Web Components 组件库 **`sdk/ui.js`**，开箱提供 10 个组件：`<mc-slot>`、`<mc-grid>`、`<mc-tooltip>`、`<mc-text>`、`<mc-inventory>`、`<mc-chest>`、`<mc-workstation>`（11 种操作台）、`<mc-book>`、`<mc-hud>`、`<mc-hotbar-nav>`：
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/mc-overlays.css" />
-<script type="module" src="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/mc-ui.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/sdk/overlays.css" />
+<link rel="stylesheet" href="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/sdk/ui-components.css" />
+<script type="module" src="https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@data/sdk/ui.js"></script>
 
 <!-- 单个槽位（支持纹饰、附魔流光、自动耐久条、堆叠数） -->
 <mc-slot item="netherite_sword" damage="320" enchanted></mc-slot>
@@ -241,8 +244,8 @@ const layers = bedrock.bannerLayers([
 
 ### 2. GitHub Raw（备用源，实时无 CDN 缓存延迟）
 
-- JSON：`https://raw.githubusercontent.com/Shulker-Studio/bedrock-data/<ref>/zh_CN.json`
-- 图标：`https://raw.githubusercontent.com/Shulker-Studio/bedrock-data/<ref>/images_128/entity/creeper.png`
+- JSON：`https://raw.githubusercontent.com/Shulker-Studio/bedrock-data/<ref>/data/locales/zh_CN.json`
+- 图标：`https://raw.githubusercontent.com/Shulker-Studio/bedrock-data/<ref>/icons/128/entity/creeper.png`
 
 ### 3. 整包离线下载
 
@@ -258,9 +261,9 @@ https://github.com/Shulker-Studio/bedrock-data/archive/refs/tags/v1.26.60.zip
 const REF = "v1.26.60"; // 或 "data" 获取最新
 const BASE = `https://cdn.jsdmirror.com/gh/Shulker-Studio/bedrock-data@${REF}`;
 
-const data = await fetch(`${BASE}/zh_CN.json`).then((r) => r.json());
+const data = await fetch(`${BASE}/data/locales/zh_CN.json`).then((r) => r.json());
 const iconUrl = (namespace, size = 128) =>
-  `${BASE}/images_${size}/${namespace}.png`;
+  `${BASE}/icons/${size}/${namespace}.png`;
 
 console.log(data.block[0], iconUrl("grass_block", 128));
 ```
@@ -286,10 +289,10 @@ console.log(data.block[0], iconUrl("grass_block", 128));
 - **`.github/workflows/update-data.yml`**（`Update Bedrock Data`）
   - **定时触发**：每天 `UTC 02:00`（北京时间 `10:00`）自动检查 Mojang 官方最新基岩版版本；
   - **自动跳过**：若对应版本的 `v<version>` Tag 已存在，直接跳过后续构建与渲染；
-  - **增量发布**：检测到新版本时执行增量渲染，通过 `scripts/publish-data.sh` 推送至 `data` 分支并在该提交上打 `v<version>` Tag；
+  - **增量发布**：检测到新版本时执行增量渲染，通过 `scripts/ci/publish-data.sh` 推送至 `data` 分支并在该提交上打 `v<version>` Tag；
   - **手动触发**：支持在 Actions 页面使用 `workflow_dispatch`，可选填 `version`（手动指定版本号）或勾选 `force`（即使 Tag 已存在也强制重跑）。
 - **`.github/workflows/deploy-web.yml`**（`Deploy Web Preview`）
-  - 监听 `main` 分支的 `web/**`、`src/assets/{mcUi.js,mc-overlays.css,durability.js}`、`vite.config.ts`、`package.json`、`package-lock.json`、`scripts/deploy-web.sh` 及工作流自身变更，自动通过 `scripts/deploy-web.sh` 同步静态网页到 `gh-pages` 分支，也支持手动触发。
+  - 监听 `main` 分支的 `web/**`、`packages/**`、`vite.config.ts`、`package.json`、`package-lock.json`、`scripts/ci/deploy-web.sh` 及工作流自身变更，自动通过 `scripts/ci/deploy-web.sh` 同步静态网页到 `gh-pages` 分支，也支持手动触发。
 
 ### 2. 仓库与组织权限配置（必做）
 
@@ -347,7 +350,7 @@ node ./src/build3d.ts --auto-download --out ./preview-3d --sizes 256,128 --only 
 | `--out <dir>` | 指定生成产物输出目录 |
 | `--reuse-dir <dir>` | 指定已有 `data` 目录用于基于 `render-hashes.json` 的增量复用 |
 | `--size <px>` / `--sizes <list>` | 指定输出单档或多档分辨率（默认 `128`，常用 `256,128,64,48`） |
-| `--export-bedatavalue` | 导出多语言 JSON、`meta.json`、`resolve-map.json`、`recipes.json`、SDK 与 `textures/` |
+| `--export-bedatavalue` | 导出 `schemaVersion: 1` 产物：`meta.json` + `data/` + `sdk/` + `icons/<size>/` + `textures/` + `overlays/` + `models/` |
 | `--export-trims3d <dir>` | 额外导出 3D 盔甲试衣间所需贴图与调色板至指定目录 |
 | `--only <ids>` | 仅渲染指定条目（逗号分隔，支持 `block:` / `item:` / `entity:` 前缀） |
 | `--entities-only` | 仅渲染实体条目 |

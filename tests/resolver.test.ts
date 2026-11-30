@@ -11,13 +11,12 @@ import {
 const MOCK_MAP: ResolveMapDocument = {
   version: "1.26.60.5",
   generatedAt: "2026-11-30T00:00:00.000Z",
-  layout: "flat",
   sizes: [256, 128, 64, 48],
   imageDirs: {
-    "48": "images_48",
-    "64": "images_64",
-    "128": "images_128",
-    "256": "images_256",
+    "48": "icons/48",
+    "64": "icons/64",
+    "128": "icons/128",
+    "256": "icons/256",
   },
   icons: [
     "red_wool",
@@ -72,13 +71,13 @@ const MOCK_MAP: ResolveMapDocument = {
 
 describe("resolver", () => {
   it("resolves legacy aux IDs, silver aliases, placed block priority, entities, and size snapping", () => {
-    assert.equal(resolveIcon(MOCK_MAP, "minecraft:wool", 14, 128)?.relativePath, "images_128/red_wool.png");
-    assert.equal(resolveIcon(MOCK_MAP, "potion:43", 0, 64)?.relativePath, "images_64/potion_wind_charged.png");
-    assert.equal(resolveIcon(MOCK_MAP, "silver_wool", 0, 120)?.relativePath, "images_128/light_gray_wool.png");
-    assert.equal(resolveIcon(MOCK_MAP, "oak_door", 0, 128)?.relativePath, "images_128/oak_door.png");
-    assert.equal(resolveIcon(MOCK_MAP, "oak_door", 0, 128, { type: "block" })?.relativePath, "images_128/block/oak_door.png");
-    assert.equal(resolveIcon(MOCK_MAP, "stone", 0, 128, { type: "block" })?.relativePath, "images_128/stone.png");
-    assert.equal(resolveIcon(MOCK_MAP, "creeper", 0, 256, { type: "entity" })?.relativePath, "images_256/entity/creeper.png");
+    assert.equal(resolveIcon(MOCK_MAP, "minecraft:wool", 14, 128)?.relativePath, "icons/128/red_wool.png");
+    assert.equal(resolveIcon(MOCK_MAP, "potion:43", 0, 64)?.relativePath, "icons/64/potion_wind_charged.png");
+    assert.equal(resolveIcon(MOCK_MAP, "silver_wool", 0, 120)?.relativePath, "icons/128/light_gray_wool.png");
+    assert.equal(resolveIcon(MOCK_MAP, "oak_door", 0, 128)?.relativePath, "icons/128/oak_door.png");
+    assert.equal(resolveIcon(MOCK_MAP, "oak_door", 0, 128, { type: "block" })?.relativePath, "icons/128/block/oak_door.png");
+    assert.equal(resolveIcon(MOCK_MAP, "stone", 0, 128, { type: "block" })?.relativePath, "icons/128/stone.png");
+    assert.equal(resolveIcon(MOCK_MAP, "creeper", 0, 256, { type: "entity" })?.relativePath, "icons/256/entity/creeper.png");
   });
 
   it("resolves resource-pack texture paths and face aliases", () => {
@@ -94,7 +93,7 @@ describe("resolver", () => {
       map: MOCK_MAP,
     });
 
-    assert.equal(bedrock.iconUrl("wool", 14, 128), "https://cdn.example.com/bedrock-data@data/images_128/red_wool.png");
+    assert.equal(bedrock.iconUrl("wool", 14, 128), "https://cdn.example.com/bedrock-data@data/icons/128/red_wool.png");
     assert.equal(
       bedrock.textureUrl("furnace", 0, "top"),
       "https://cdn.example.com/bedrock-data@data/textures/blocks/furnace_top.png"

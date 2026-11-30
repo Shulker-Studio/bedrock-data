@@ -76,7 +76,6 @@ export interface PotionMetaEntry {
 export interface ResolveMapDocument {
   version: string;
   generatedAt: string;
-  layout: "flat";
   sizes: number[];
   imageDirs: Record<string, string>;
   icons: string[];
@@ -159,8 +158,10 @@ export interface MetaPathsV1 {
     resolver: string;
     durability: string;
     codec: string;
-    mcUi: string;
+    ui: string;
     overlaysCss: string;
+    /** 组件布局样式（.mc-slot / .mc-panel / Tooltip / HUD 等），需在 overlaysCss 之后加载 */
+    uiComponentsCss?: string;
     renderer?: string;
   };
 }

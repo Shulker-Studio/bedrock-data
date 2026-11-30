@@ -39,6 +39,7 @@ export function useSiteSettings() {
     uiBase: "",
     versionText: "加载中...",
     tags: ["data"],
+    dataPaths: null,
   });
 
   useEffect(() => {

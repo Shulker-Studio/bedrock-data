@@ -15,8 +15,13 @@ import { ClassicShell } from "../components/ClassicShell";
 import {
   buildPreservedQuery,
   copyText,
+  dataPathUrl,
+  fetchJsonStrict,
   getUrlParams,
+  iconDirFor,
+  loadTrims3dAssets,
   loadWithFallback,
+  resolveDataPaths,
   resolveUiBaseUrl,
 } from "../lib/cdn";
 import { useSiteSettings, useToast } from "../lib/useSite";
@@ -238,6 +243,8 @@ export function TrimsPage() {
 
   const [trims3d, setTrims3d] = useState<any>(null);
   const [palettesData, setPalettesData] = useState<any>(null);
+  /** `overlays/trims3d` 的绝对 URL（与数据分支同一 CDN 源） */
+  const [trims3dBase, setTrims3dBase] = useState<string>("");
   const [overlays, setOverlays] = useState<any>(null);
   const [editSlot, setEditSlot] = useState<EditSlot>("all");
   const [bodyMode, setBodyMode] = useState<BodyMode>("stand");
@@ -297,45 +304,42 @@ export function TrimsPage() {
     if (threeRef.current) threeRef.current.autoRotate = autoRotate;
   }, [autoRotate]);
 
-  // Load trims3d assets & resolve-map
+  // 从数据分支加载 trims3d 素材与 resolve-map（同一次 loadWithFallback，保证同源）
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      (async () => {
-        const mRes = await fetch("./assets/trims3d/manifest.json");
-        const m = await mRes.json();
-        const pRes = await fetch(`./assets/trims3d/${m.palettesJson}`);
-        const p = await pRes.json();
-        return { m, p };
-      })(),
-      loadWithFallback({
-        repo: settings.repo,
-        ref: settings.ref,
-        source: settings.source,
-        customBase: settings.customBase,
-        loader: async (base) => {
-          const res = await fetch(`${base}/resolve-map.json`);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const map = await res.json();
-          return map?.overlays?.trims ? map : null;
-        },
-      }),
-    ])
-      .then(([local3d, loaded]) => {
+    loadWithFallback({
+      repo: settings.repo,
+      ref: settings.ref,
+      source: settings.source,
+      customBase: settings.customBase,
+      loader: async (base) => {
+        const meta = await fetchJsonStrict<any>(`${base}/meta.json`).catch(() => null);
+        const paths = resolveDataPaths(meta);
+        const res = await fetch(dataPathUrl(base, paths.resolveMap));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const map = await res.json();
+        if (!map?.overlays?.trims) return null;
+        const t3d = await loadTrims3dAssets(base, paths);
+        return { map, paths, t3d };
+      },
+    })
+      .then((loaded) => {
         if (cancelled) return;
         const uiBase = resolveUiBaseUrl(settings.repo, loaded.source, settings.customBase);
-        setTrims3d(local3d.m);
-        setPalettesData(local3d.p);
-        setOverlays(loaded.result.overlays);
+        setTrims3d(loaded.result.t3d.manifest);
+        setPalettesData(loaded.result.t3d.palettes);
+        setTrims3dBase(loaded.result.t3d.baseUrl);
+        setOverlays(loaded.result.map.overlays);
         updateSettings({
           dataBase: loaded.base,
           uiBase,
           source: loaded.source,
-          versionText: loaded.result.version ? `Bedrock ${loaded.result.version}` : settings.ref,
+          versionText: loaded.result.map.version ? `Bedrock ${loaded.result.map.version}` : settings.ref,
+          dataPaths: loaded.result.paths,
         });
       })
       .catch((err) => {
-        console.error(err);
+        console.error("[trims3d] 加载数据分支素材失败", err);
       });
     return () => {
       cancelled = true;
@@ -663,7 +667,7 @@ export function TrimsPage() {
     const buildSheet = async (pc: PieceState, layer: 1 | 2) => {
       if (!pc.armor || pc.armor === "none" || NON_TRIMMABLE_WEARABLES.has(pc.armor)) return null;
       if (pc.armor === "turtle" && layer === 2) return null;
-      const baseImg = await loadImage(`./assets/trims3d/${trims3d.armorDir}/${pc.armor}_${layer}.png`);
+      const baseImg = await loadImage(`${trims3dBase}/${trims3d.armorDir}/${pc.armor}_${layer}.png`);
       const c = document.createElement("canvas");
       c.width = baseImg.width;
       c.height = baseImg.height;
@@ -672,7 +676,7 @@ export function TrimsPage() {
       if (pc.pattern && pc.pattern !== "none" && pc.ore) {
         const suffix = layer === 2 ? "_leggings.png" : ".png";
         try {
-          const trimImg = await loadImage(`./assets/trims3d/${trims3d.patternsDir}/${pc.pattern}${suffix}`);
+          const trimImg = await loadImage(`${trims3dBase}/${trims3d.patternsDir}/${pc.pattern}${suffix}`);
           g.drawImage(recolorTrim(trimImg, resolvePaletteName(pc.armor, pc.ore)), 0, 0, c.width, c.height);
         } catch {}
       }
@@ -680,7 +684,7 @@ export function TrimsPage() {
     };
 
     const buildBannerShield = async (banner: any) => {
-      const shieldImg = await loadImage(`./assets/trims3d/${trims3d.armorDir}/shield.png`);
+      const shieldImg = await loadImage(`${trims3dBase}/${trims3d.armorDir}/shield.png`);
       const c = document.createElement("canvas");
       c.width = 128;
       c.height = 128;
@@ -768,7 +772,7 @@ export function TrimsPage() {
       grp.add(headPivot, rightArmPivot, leftArmPivot, rightLegPivot, leftLegPivot);
 
       if (isPlayer) {
-        const defaultSkinPath = `./assets/trims3d/${trims3d.armorDir}/${isSlim ? "alex.png" : "steve.png"}`;
+        const defaultSkinPath = `${trims3dBase}/${trims3d.armorDir}/${isSlim ? "alex.png" : "steve.png"}`;
         const skinImg = await loadImage(customSkinUrl || defaultSkinPath);
         const isModern64 = skinImg.height >= skinImg.width;
         const scale = skinImg.width / 64;
@@ -802,7 +806,7 @@ export function TrimsPage() {
           }
         }
       } else {
-        const standImg = await loadImage(`./assets/trims3d/${trims3d.armorDir}/armor_stand.png`);
+        const standImg = await loadImage(`${trims3dBase}/${trims3d.armorDir}/armor_stand.png`);
         // Static base plate & torso frame
         for (const p of [
           { x: 0, y: 16.5, z: 0, w: 12, h: 1, d: 12, u: 0, v: 32 },
@@ -831,7 +835,7 @@ export function TrimsPage() {
         headPivot.add(createBox(helmSheet, { x: 0, y: -4, z: 0, w: 9.2, h: 9.2, d: 9.2, u: 0, v: 0, uw: 8, uh: 8, ud: 8, enchanted }));
       } else if (SPECIAL_BY_ID[pieces.helmet.armor]?.slot === "helmet") {
         const hid = pieces.helmet.armor;
-        const img = await loadImage(`./assets/trims3d/${trims3d.armorDir}/${hid === "player_head" ? "steve.png" : `${hid}.png`}`);
+        const img = await loadImage(`${trims3dBase}/${trims3d.armorDir}/${hid === "player_head" ? "steve.png" : `${hid}.png`}`);
         const cy = -4.2, k = 9.5 / 8;
         if (hid === "carved_pumpkin") {
           headPivot.add(createBox(img, { x: 0, y: cy, z: 0, w: 9.6, h: 9.6, d: 9.6, u: 0, v: 0, uw: 16, uh: 16, ud: 16, enchanted }));
@@ -862,7 +866,7 @@ export function TrimsPage() {
         rightArmPivot.add(createBox(chestSheet, { x: -sleeveOffset, y: 4, z: 0, w: 5.05, h: 13.06, d: 5.32, u: 40, v: 16, uw: 4, uh: 12, ud: 4, enchanted }));
         leftArmPivot.add(createBox(chestSheet, { x: sleeveOffset, y: 4, z: 0, w: 5.05, h: 13.06, d: 5.34, u: 40, v: 16, uw: 4, uh: 12, ud: 4, mirrorX: true, enchanted }));
       } else if (pieces.chestplate.armor === "elytra") {
-        const img = await loadImage(`./assets/trims3d/${trims3d.armorDir}/elytra.png`);
+        const img = await loadImage(`${trims3dBase}/${trims3d.armorDir}/elytra.png`);
         const rw = pivot(-0.1, -7.8, -2.3, -13, -5, 11);
         rw.add(createBox(img, { x: -4.6, y: 10, z: -1, w: 10, h: 20, d: 2, u: 22, v: 0, uw: 10, uh: 20, ud: 2, enchanted }));
         const lw = pivot(0.1, -7.8, -2.3, -13, 5, -11);
@@ -893,7 +897,7 @@ export function TrimsPage() {
         } catch {}
       } else if (offhand === "totem" && settings.dataBase) {
         try {
-          const img = await loadImage(`${settings.dataBase}/images_128/totem_of_undying.png`);
+          const img = await loadImage(`${settings.dataBase}/${iconDirFor(settings.dataPaths, "128")}/totem_of_undying.png`);
           const tg = pivot(0, 9.4, isPlayer ? 2.4 : 1.6, -34, 8, 0);
           tg.add(createExtrudedItemMesh(img, 7.6, 0.55));
           leftArmPivot.add(tg);
@@ -906,7 +910,7 @@ export function TrimsPage() {
     })();
 
     return () => { cancelled = true; };
-  }, [trims3d, palettesData, overlays, settings.uiBase, settings.dataBase, bodyMode, pose, customSkinUrl, skinOverlay, enchanted, pieces, offhand, offhandBanner]);
+  }, [trims3d, trims3dBase, palettesData, overlays, settings.uiBase, settings.dataBase, bodyMode, pose, customSkinUrl, skinOverlay, enchanted, pieces, offhand, offhandBanner]);
 
   // Dyed 2D leather icon cache
   useEffect(() => {
@@ -917,12 +921,12 @@ export function TrimsPage() {
       const key = `${slot}:${p.dye.toUpperCase()}`;
       if (leatherIcons[key]) return;
       try {
-        const img = await loadImage(`./assets/trims3d/${trims3d.armorDir}/leather_item_${slot}.png`);
+        const img = await loadImage(`${trims3dBase}/${trims3d.armorDir}/leather_item_${slot}.png`);
         const url = tintBedrockLeather(img, p.dye || DEFAULT_LEATHER_DYE).toDataURL("image/png");
         setLeatherIcons((prev) => ({ ...prev, [key]: url }));
       } catch {}
     });
-  }, [trims3d, pieces]);
+  }, [trims3d, trims3dBase, pieces]);
 
   // Sync `?t=` URL
   useEffect(() => {
@@ -1117,7 +1121,7 @@ export function TrimsPage() {
                 ? p.armor === "leather" && leatherIcons[dyeKey]
                   ? leatherIcons[dyeKey]
                   : settings.dataBase
-                    ? `${settings.dataBase}/images_128/${itemId}.png`
+                    ? `${settings.dataBase}/${iconDirFor(settings.dataPaths, "128")}/${itemId}.png`
                     : ""
                 : "";
               const hasTrim = !special && itemId && p.pattern !== "none" && p.ore && settings.uiBase;
@@ -1176,7 +1180,7 @@ export function TrimsPage() {
                     ))}
                   </span>
                 ) : settings.dataBase ? (
-                  <img src={`${settings.dataBase}/images_128/${offhand === "totem" ? "totem_of_undying" : "shield"}.png`} alt={offhand} />
+                  <img src={`${settings.dataBase}/${iconDirFor(settings.dataPaths, "128")}/${offhand === "totem" ? "totem_of_undying" : "shield"}.png`} alt={offhand} />
                 ) : null}
               </span>
               <span>副手</span>
@@ -1311,7 +1315,7 @@ export function TrimsPage() {
                     applyToTargets((p, slot) => (m.id === "turtle" && slot !== "helmet" ? p : { ...p, armor: m.id }))
                   }
                 >
-                  {itemId && settings.dataBase && <img src={`${settings.dataBase}/images_64/${itemId}.png`} alt="" />}
+                  {itemId && settings.dataBase && <img src={`${settings.dataBase}/${iconDirFor(settings.dataPaths, "64")}/${itemId}.png`} alt="" />}
                   <span>{m.label}</span>
                 </button>
               );
@@ -1372,7 +1376,7 @@ export function TrimsPage() {
               { id: "totem" as OffhandKind, label: "不死图腾", icon: "totem_of_undying" },
             ].map((o) => (
               <button key={o.id} type="button" className={`mc-btn mc-chip${offhand === o.id ? " active" : ""}`} onClick={() => setOffhand(o.id)}>
-                {o.icon && settings.dataBase && <img src={`${settings.dataBase}/images_64/${o.icon}.png`} alt="" />}
+                {o.icon && settings.dataBase && <img src={`${settings.dataBase}/${iconDirFor(settings.dataPaths, "64")}/${o.icon}.png`} alt="" />}
                 <span>{o.label}</span>
               </button>
             ))}
@@ -1387,7 +1391,7 @@ export function TrimsPage() {
                 className={`mc-btn mc-chip${pieces[w.slot].armor === w.id ? " active" : ""}`}
                 onClick={() => setPieces((prev) => ({ ...prev, [w.slot]: { ...prev[w.slot], armor: w.id, pattern: "none" } }))}
               >
-                {settings.dataBase && <img src={`${settings.dataBase}/images_64/${w.itemId}.png`} alt="" />}
+                {settings.dataBase && <img src={`${settings.dataBase}/${iconDirFor(settings.dataPaths, "64")}/${w.itemId}.png`} alt="" />}
                 <span>{w.label}</span>
               </button>
             ))}
@@ -1404,7 +1408,7 @@ export function TrimsPage() {
                   className={`mc-btn mc-chip${refPiece.pattern === pat ? " active" : ""}`}
                   onClick={() => applyToTargets((p) => (NON_TRIMMABLE_WEARABLES.has(p.armor) ? p : { ...p, pattern: pat }))}
                 >
-                  {tpl && settings.dataBase && <img src={`${settings.dataBase}/images_64/${tpl}.png`} alt="" />}
+                  {tpl && settings.dataBase && <img src={`${settings.dataBase}/${iconDirFor(settings.dataPaths, "64")}/${tpl}.png`} alt="" />}
                   <span>{PATTERN_ZH[pat] || pat}</span>
                 </button>
               );
@@ -1429,7 +1433,7 @@ export function TrimsPage() {
                   }
                 >
                   <span className="mc-ore-dot" style={{ background: info.color }} />
-                  {settings.dataBase && <img src={`${settings.dataBase}/images_64/${info.itemId}.png`} alt="" />}
+                  {settings.dataBase && <img src={`${settings.dataBase}/${iconDirFor(settings.dataPaths, "64")}/${info.itemId}.png`} alt="" />}
                   <span>{info.label}</span>
                 </button>
               );

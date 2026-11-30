@@ -1,17 +1,19 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { CREATIVE_CATEGORIES, classifyCreativeCategory, configureMcUi } from "../../../src/assets/mcUi.js";
+import { CREATIVE_CATEGORIES, classifyCreativeCategory, configureMcUi } from "@shulker-studio/bedrock-ui";
 import { ClassicShell } from "../components/ClassicShell";
 import { CopyCode } from "../components/CopyCode";
 import { type CatalogEntry, ItemDetailModal, type RecipesBundle } from "../components/ItemDetailModal";
 import { PotionDetailModal } from "../components/PotionDetailModal";
 import { POTION_RECIPES } from "../lib/potionRecipes";
 import {
+  type DataPaths,
   type IconSize,
   type LocaleKey,
   type ResolveIndex,
   buildLegacyReverseIndex,
   buildPreservedQuery,
   copyText,
+  dataPathUrl,
   effectIconUrlFor,
   fetchJsonOptional,
   fetchJsonStrict,
@@ -21,6 +23,7 @@ import {
   getUrlParams,
   iconUrlFor,
   loadWithFallback,
+  resolveDataPaths,
   resolveLegacyQuery,
   resolveUiBaseUrl,
 } from "../lib/cdn";
@@ -84,15 +87,17 @@ export function CatalogPage() {
       source: settings.source,
       customBase: settings.customBase,
       loader: async (base) => {
-        const [m, zhCN, zhTW, enUS, rmap, rec] = await Promise.all([
-          fetchJsonStrict(`${base}/meta.json`),
-          fetchJsonStrict(`${base}/zh_CN.json`),
-          fetchJsonStrict(`${base}/zh_TW.json`),
-          fetchJsonStrict(`${base}/en_US.json`),
-          fetchJsonOptional(`${base}/resolve-map.json`),
-          fetchJsonOptional(`${base}/recipes.json`),
+        // meta.json 是路径真相源：先取它，其余资源一律走由它推导出的 DataPaths。
+        const m = await fetchJsonStrict<any>(`${base}/meta.json`);
+        const paths = resolveDataPaths(m);
+        const [zhCN, zhTW, enUS, rmap, rec] = await Promise.all([
+          fetchJsonStrict(dataPathUrl(base, paths.locales.zh_CN)),
+          fetchJsonStrict(dataPathUrl(base, paths.locales.zh_TW)),
+          fetchJsonStrict(dataPathUrl(base, paths.locales.en_US)),
+          fetchJsonOptional(dataPathUrl(base, paths.resolveMap)),
+          fetchJsonOptional(dataPathUrl(base, paths.recipes)),
         ]);
-        return { m, zhCN, zhTW, enUS, rmap, rec };
+        return { m, paths, zhCN, zhTW, enUS, rmap, rec };
       },
     })
       .then(({ base, source, result }) => {
@@ -129,7 +134,7 @@ export function CatalogPage() {
           baseUrl: base,
           uiBaseUrl: uiBase,
           size: settings.size,
-          imageDirs: result.m?.imageDirs,
+          imageDirs: result.paths.icons,
           resolveIndex: rIdx,
           effectAliases: result.rmap?.overlays?.ui?.effectAliases || {},
           effects: result.rmap?.overlays?.ui?.effects || null,
@@ -139,7 +144,7 @@ export function CatalogPage() {
         const ver = result.m?.bedrockVersion && result.m.bedrockVersion !== "local"
           ? `Bedrock ${result.m.bedrockVersion}`
           : settings.ref;
-        updateSettings({ dataBase: base, uiBase, source, versionText: ver });
+        updateSettings({ dataBase: base, uiBase, source, versionText: ver, dataPaths: result.paths as DataPaths });
         setLoading(false);
       })
       .catch((err) => {

@@ -6,13 +6,11 @@ on:
       - main
     paths:
       - 'web/**'
-      - 'src/assets/mcUi.js'
-      - 'src/assets/mc-overlays.css'
-      - 'src/assets/durability.js'
+      - 'packages/**'
       - 'vite.config.ts'
       - 'package.json'
       - 'package-lock.json'
-      - 'scripts/deploy-web.sh'
+      - 'scripts/ci/deploy-web.sh'
       - '.github/workflows/deploy-web.yml'
   workflow_dispatch:
 
@@ -41,8 +39,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
       - name: Build web preview site
         run: npm run build:web
 
       - name: Publish site-dist/ to gh-pages branch
-        run: bash scripts/deploy-web.sh site-dist
+        run: bash scripts/ci/deploy-web.sh site-dist

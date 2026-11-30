@@ -1,0 +1,53 @@
+name: Sync SDK Bundles
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'packages/ui/**'
+      - 'packages/resolver/**'
+      - 'packages/codec/**'
+      - 'packages/renderer/**'
+      - 'packages/schema/**'
+      - 'scripts/build-sdk.ts'
+      - 'scripts/ci/sync-sdk.sh'
+      - '.github/workflows/sync-sdk.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-sdk-bundles
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build standalone SDK bundles
+        run: npm run build:sdk
+
+      - name: Sync sdk-dist/ to data branch
+        run: bash scripts/ci/sync-sdk.sh sdk-dist

@@ -134,6 +134,115 @@ export interface ResolveIndex {
   entities: Set<string>;
 }
 
+/**
+ * 数据分支路径真相源。`schemaVersion: 1` 的 data 分支通过 `meta.json` 的 `paths` 自描述资源位置；
+ * 历史扁平布局（无 `paths`）在此降级为等价路径，页面与组件只读本接口，不再各自拼路径。
+ */
+export interface DataPaths {
+  schemaVersion: number;
+  icons: Record<string, string>;
+  locales: Record<LocaleKey, string>;
+  resolveMap: string;
+  recipes: string;
+  renderHashes: string;
+  textures: string;
+  overlays: string;
+  trims3d: string;
+  models: { blocks: string; entities: string };
+  sdk: Record<string, string>;
+}
+
+const LEGACY_ICON_DIRS: Record<string, string> = {
+  "48": "images_48",
+  "64": "images_64",
+  "128": "images_128",
+  "256": "images_256",
+};
+
+const LEGACY_DATA_PATHS: DataPaths = {
+  schemaVersion: 0,
+  icons: LEGACY_ICON_DIRS,
+  locales: { zh_CN: "zh_CN.json", zh_TW: "zh_TW.json", en_US: "en_US.json" },
+  resolveMap: "resolve-map.json",
+  recipes: "recipes.json",
+  renderHashes: "render-hashes.json",
+  textures: "textures",
+  overlays: "overlays",
+  trims3d: "overlays/trims3d",
+  models: { blocks: "models/blocks", entities: "models/entities" },
+  // 旧扁平 data 分支（schemaVersion 缺省）的根目录文件名，仅用于回退，新布局一律走 meta.paths
+  sdk: {
+    resolver: "resolver.js",
+    durability: "durability.js",
+    codec: "codec.js",
+    ui: "mc-ui.js",
+    overlaysCss: "mc-overlays.css",
+    renderer: "renderer.js",
+  },
+};
+
+/** 将 `meta.json`（新或旧布局）归一为统一的 `DataPaths`。 */
+export function resolveDataPaths(meta: any): DataPaths {
+  const legacyIcons =
+    meta?.imageDirs && typeof meta.imageDirs === "object" ? meta.imageDirs : LEGACY_ICON_DIRS;
+  const legacy: DataPaths = {
+    ...LEGACY_DATA_PATHS,
+    icons: { ...LEGACY_ICON_DIRS, ...legacyIcons },
+  };
+  const v1 = meta?.paths;
+  if (!v1 || typeof v1 !== "object") return legacy;
+  return {
+    schemaVersion: Number(meta?.schemaVersion) || 1,
+    icons: { ...legacy.icons, ...(v1.icons || {}) },
+    locales: { ...legacy.locales, ...(v1.locales || {}) },
+    resolveMap: v1.resolveMap || legacy.resolveMap,
+    recipes: v1.recipes || legacy.recipes,
+    renderHashes: v1.renderHashes || legacy.renderHashes,
+    textures: v1.textures || legacy.textures,
+    overlays: v1.overlays || legacy.overlays,
+    trims3d: v1.trims3d || legacy.trims3d,
+    models: {
+      blocks: v1.models?.blocks || legacy.models.blocks,
+      entities: v1.models?.entities || legacy.models.entities,
+    },
+    sdk: { ...legacy.sdk, ...(v1.sdk || {}) },
+  };
+}
+
+/** 某一档分辨率的图标目录（相对数据根），如 `icons/128`。 */
+export function iconDirFor(meta: any, size: IconSize | string = "128"): string {
+  const paths = resolveDataPaths(meta);
+  return paths.icons[String(size)] || "icons/" + size;
+}
+
+/** 拼接数据根地址与 `DataPaths` 相对路径。 */
+export function dataPathUrl(base: string, rel: string): string {
+  const b = (base || "").replace(/\/+$/, "");
+  const r = (rel || "").replace(/^\/+/, "");
+  return r ? `${b}/${r}` : b;
+}
+
+export interface Trims3dBundle {
+  manifest: any;
+  palettes: any;
+  /** `overlays/trims3d` 的绝对 URL，用于拼接 armor/patterns/palettes 资源 */
+  baseUrl: string;
+}
+
+/** 从数据分支的 `paths.trims3d` 加载 3D 盔甲工坊素材清单与调色板（保证与数据同一 CDN 源）。 */
+export async function loadTrims3dAssets(
+  base: string,
+  paths: DataPaths,
+  timeoutMs = 10000
+): Promise<Trims3dBundle> {
+  const baseUrl = dataPathUrl(base, paths.trims3d);
+  const manifest = await fetchJsonStrict<any>(`${baseUrl}/manifest.json`, timeoutMs);
+  const palettes = manifest?.palettesJson
+    ? await fetchJsonStrict<any>(`${baseUrl}/${manifest.palettesJson}`, timeoutMs)
+    : null;
+  return { manifest, palettes, baseUrl };
+}
+
 export interface LegacyResolveHit {
   category: "item" | "block" | "entity";
   target: string;
@@ -246,7 +355,7 @@ export function iconUrlFor(
   ns: string,
   size: IconSize = "128"
 ): string {
-  const dir = meta?.imageDirs?.[size] || `images_${size}`;
+  const dir = iconDirFor(meta, size);
   const enc = encodeURIComponent(ns);
   const b = base.replace(/\/+$/, "");
   if (cat === "entity") return `${b}/${dir}/entity/${enc}.png`;
@@ -359,7 +468,7 @@ export function buildResourceTextureUrls(
  * safe to embed directly into Bedrock form code even when previewing against local `/data`.
  */
 export function buildPublicIconUrl(
-  opts: { repo: string; ref: string; source: CdnSourceKey; customBase?: string },
+  opts: { repo: string; ref: string; source: CdnSourceKey; customBase?: string; meta?: any },
   ns: string,
   size: IconSize = "128"
 ): string {
@@ -368,7 +477,7 @@ export function buildPublicIconUrl(
   const base = useCustom
     ? custom
     : buildCdnBaseUrl(opts.repo, opts.ref, opts.source, "");
-  return `${base}/images_${size}/${encodeURIComponent(ns)}.png`;
+  return `${base}/${iconDirFor(opts.meta, size)}/${encodeURIComponent(ns)}.png`;
 }
 
 export async function copyText(text: string, onToast?: (msg: string) => void): Promise<void> {
