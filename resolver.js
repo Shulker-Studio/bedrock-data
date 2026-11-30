@@ -27,11 +27,63 @@ export {
 
 const DEFAULT_SIZE = 128;
 
+const TEXTURE_FACE_PRIORITY = [
+    "default",
+    "item",
+    "front",
+    "up",
+    "up_down",
+    "side",
+    "back",
+    "down",
+    "north",
+    "south",
+    "east",
+    "west",
+    "pot",
+    "block",
+];
+
+const TEXTURE_FACE_ALIASES = {
+    top: ["up", "up_down"],
+    up: ["up", "up_down"],
+    bottom: ["down", "up_down"],
+    down: ["down", "up_down"],
+    front: ["front", "north"],
+    north: ["north", "front", "side"],
+    back: ["back", "south"],
+    side: ["side", "east", "west", "south"],
+};
+
 function normalizeId(raw) {
     return String(raw ?? "")
         .trim()
         .toLowerCase()
         .replace(/^minecraft:/, "");
+}
+
+function parseIdAndData(rawId, data = 0) {
+    let cleanId = normalizeId(rawId);
+    let dataVal = data;
+
+    // Support `wool:14` / `minecraft:potion:43` shorthand
+    if (cleanId.includes(":")) {
+        const i = cleanId.lastIndexOf(":");
+        const tail = cleanId.slice(i + 1);
+        if (/^-?\d+$/.test(tail)) {
+            if (dataVal === undefined || dataVal === null || dataVal === "" || dataVal === 0) {
+                dataVal = tail;
+            }
+            cleanId = cleanId.slice(0, i);
+        }
+    }
+
+    const dv = dataVal === undefined || dataVal === null || dataVal === "" ? "0" : String(dataVal).trim();
+    const candidates = cleanId.startsWith("silver_")
+        ? [cleanId, cleanId.replace(/^silver_/, "light_gray_")]
+        : [cleanId];
+
+    return { cleanId, dv, candidates };
 }
 
 function snapSize(requested, availableSizes) {
@@ -76,23 +128,9 @@ export function resolveIcon(indexOrMap, rawId, data = 0, size = DEFAULT_SIZE, op
     const idx = indexOrMap.icons instanceof Set ? indexOrMap : buildLookupIndex(indexOrMap);
     const { map, icons, blocks, entities } = idx;
 
-    let cleanId = normalizeId(rawId);
-    let dataVal = data;
-
-    // Support `wool:14` / `minecraft:potion:43` shorthand
-    if (cleanId.includes(":")) {
-        const i = cleanId.lastIndexOf(":");
-        const tail = cleanId.slice(i + 1);
-        if (/^-?\d+$/.test(tail)) {
-            if (dataVal === undefined || dataVal === null || dataVal === "" || dataVal === 0) {
-                dataVal = tail;
-            }
-            cleanId = cleanId.slice(0, i);
-        }
-    }
+    const { cleanId, dv, candidates } = parseIdAndData(rawId, data);
     if (!cleanId) return null;
 
-    const dv = dataVal === undefined || dataVal === null || dataVal === "" ? "0" : String(dataVal).trim();
     const prefType = String(options.type || "item").trim().toLowerCase();
     const aliases = map.aliases || {};
     const aux = map.aux || {};
@@ -112,10 +150,6 @@ export function resolveIcon(indexOrMap, rawId, data = 0, size = DEFAULT_SIZE, op
         if (entities.has(candidate)) return { slot: "entity", target: candidate };
         return null;
     };
-
-    const candidates = cleanId.startsWith("silver_")
-        ? [cleanId, cleanId.replace(/^silver_/, "light_gray_")]
-        : [cleanId];
 
     let hit = null;
     // 1. Check `(id, data)` table (legacy flattened IDs, potions 0..46, arrows 6..47, beds 0..15)
@@ -158,6 +192,80 @@ export function resolveIcon(indexOrMap, rawId, data = 0, size = DEFAULT_SIZE, op
 }
 
 /**
+ * Resolves `(id, data)` to its official Bedrock resource-pack texture path map
+ * (e.g. `{ default: "textures/items/compass_item" }` or `{ front, up, side, down }` for multi-face blocks),
+ * or `null` if the item/block has no standard 2D resource-pack icon texture (e.g. 3D-only mob heads/banners/shield).
+ */
+export function resolveTexturePaths(indexOrMap, rawId, data = 0) {
+    const map = indexOrMap?.map || indexOrMap;
+    const textures = map?.textures;
+    if (!textures) return null;
+
+    const { cleanId, dv, candidates } = parseIdAndData(rawId, data);
+    if (!cleanId) return null;
+
+    const aliases = map.aliases || {};
+    const aux = map.aux || {};
+
+    const pick = (candidate) => {
+        if (!candidate) return null;
+        const entry = textures[candidate];
+        if (!entry) return null;
+        if (typeof entry === "string") return { default: entry };
+        if (typeof entry === "object") return { ...entry };
+        return null;
+    };
+
+    for (const cand of candidates) {
+        const auxTarget = aux[cand]?.[dv] ?? aux[aliases[cand]]?.[dv];
+        if (auxTarget) {
+            const hit = pick(auxTarget) ?? pick(aliases[auxTarget]);
+            if (hit) return hit;
+        }
+    }
+    for (const cand of candidates) {
+        const hit = pick(cand);
+        if (hit) return hit;
+    }
+    for (const cand of candidates) {
+        if (aliases[cand]) {
+            const hit = pick(aliases[cand]);
+            if (hit) return hit;
+        }
+    }
+    return null;
+}
+
+/**
+ * Resolves `(id, data, face?)` to a single official Bedrock resource-pack texture path string
+ * (e.g. `"textures/items/compass_item"` or `"textures/blocks/furnace_front_off"`),
+ * ready for use in `ActionFormData.button(text, iconPath)` / LSE `addButton(text, iconPath)`.
+ */
+export function resolveTexturePath(indexOrMap, rawId, data = 0, face = undefined) {
+    const paths = resolveTexturePaths(indexOrMap, rawId, data);
+    if (!paths) return null;
+
+    if (face !== undefined && face !== null && String(face).trim() !== "") {
+        const cleanFace = String(face).trim().toLowerCase();
+        if (paths[cleanFace]) return paths[cleanFace];
+        const fallbacks = TEXTURE_FACE_ALIASES[cleanFace];
+        if (fallbacks) {
+            for (const key of fallbacks) {
+                if (paths[key]) return paths[key];
+            }
+        }
+        if (paths.default) return paths.default;
+        return null;
+    }
+
+    for (const key of TEXTURE_FACE_PRIORITY) {
+        if (paths[key]) return paths[key];
+    }
+    const firstKey = Object.keys(paths)[0];
+    return firstKey ? paths[firstKey] : null;
+}
+
+/**
  * Loads `resolve-map.json` once from the same CDN base as `resolver.js` (or a custom `baseUrl`)
  * and returns a fast synchronous icon URL resolver.
  */
@@ -196,6 +304,21 @@ export async function createBedrockResolver(options = {}) {
         iconUrl(id, data = 0, size = DEFAULT_SIZE, opts = {}) {
             const r = resolveIcon(index, id, data, size, opts);
             return r ? `${baseUrl}/${r.relativePath}` : null;
+        },
+        /** Resolves official Bedrock resource-pack texture path (e.g. `textures/items/compass_item`), with optional `face` (`front`/`top`/`bottom`/`side`/`item`) */
+        texturePath(id, data = 0, face = undefined) {
+            return resolveTexturePath(index, id, data, face);
+        },
+        /** Resolves all official Bedrock resource-pack texture faces for an item/block (`{ default }` or `{ front, up, side, ... }`) */
+        texturePaths(id, data = 0) {
+            return resolveTexturePaths(index, id, data);
+        },
+        /** Resolves a direct PNG URL to the exported raw 2D Bedrock resource-pack texture (`textures/...png`) */
+        textureUrl(id, data = 0, face = undefined) {
+            const p = resolveTexturePath(index, id, data, face);
+            if (!p) return null;
+            const encoded = p.replace(/^\/+/, "").replace(/\.(png|tga)$/i, "").split("/").map(encodeURIComponent).join("/");
+            return `${baseUrl}/${encoded}.png`;
         },
         /** Official seamless purple enchantment glint texture (`overlays/glint.png`) */
         glintUrl() {

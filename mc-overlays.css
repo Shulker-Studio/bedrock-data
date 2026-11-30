@@ -1173,6 +1173,11 @@
 /* ============================================================================
  * Bedrock Book & Quill / Written Book / Sign Screen
  * ========================================================================== */
+mc-book {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
 .mc-book-wrap {
   display: inline-flex;
   flex-direction: column;
@@ -1187,7 +1192,7 @@
   display: grid;
   grid-template-columns: 1fr 12px 1fr;
   width: 560px;
-  max-width: 100%;
+  box-sizing: border-box;
   min-height: 360px;
   padding: 10px 12px 12px;
   background: #7A4B2A;
@@ -1572,3 +1577,283 @@ mc-tooltip.mc-tooltip-floating,
   color: #FFF2A8;
   margin-bottom: 4px;
 }
+
+/* ============================================================================
+ * Bedrock `§` formatted text (`formatMcText()` / `<mc-text>`)
+ * Drop shadow = text color at 25% brightness, offset by 1 font pixel (1/8 em).
+ * ========================================================================== */
+.mc-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+  --mc-fmt-shadow: #3F3F3F;
+}
+
+.mc-fmt-l { font-weight: 700; }
+.mc-fmt-o { font-style: italic; }
+.mc-fmt-k { display: inline; }
+
+/* Width-locked Mojang `default8.png` obfuscated glyph slots (1..8 px) */
+.mc-k-ch {
+  display: inline-block;
+  text-align: center;
+  line-height: 1;
+  vertical-align: baseline;
+}
+.mc-kw-1 { width: 0.24em; }
+.mc-kw-2 { width: 0.34em; }
+.mc-kw-3 { width: 0.46em; }
+.mc-kw-4 { width: 0.56em; }
+.mc-kw-5 { width: 0.66em; }
+.mc-kw-6 { width: 0.76em; }
+.mc-kw-7 { width: 0.88em; }
+.mc-kw-8 { width: 1.0em; }
+
+.mc-text-shadow,
+.mc-text-shadow .mc-fmt {
+  text-shadow: 0.125em 0.125em 0 var(--mc-fmt-shadow);
+}
+
+/* Colored runs inside the existing tooltip use their own 25% shadow */
+.mc-tooltip .mc-fmt[style] {
+  text-shadow: 2px 2px 0 var(--mc-fmt-shadow);
+}
+
+/* ----------------------------------------------------------------------------
+ * Bedrock "light" text button — used by server forms (ActionFormData / MessageFormData).
+ * Colors sampled from `textures/ui/button_borderless_light*.png`, `disabledButtonNoBorder.png`
+ * and `ui/_global_variables.json` ($light_button_*_text_color, $light_border_*_color).
+ * State classes: .is-hover / .is-pressed / .is-locked (real :hover / :active also work).
+ * -------------------------------------------------------------------------- */
+.mc-form-btn {
+  --mc-btn-face: #C6C6C6;
+  --mc-btn-hi: #F7F7F7;
+  --mc-btn-lo: #656465;
+  --mc-btn-border: #131313;
+  --mc-btn-px: 2px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+  height: var(--mc-form-btn-h, 52px);
+  padding: 4px 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: var(--mc-btn-px) solid var(--mc-btn-border);
+  background: var(--mc-btn-face);
+  box-shadow:
+    inset var(--mc-btn-px) var(--mc-btn-px) 0 var(--mc-btn-hi),
+    inset calc(var(--mc-btn-px) * -1) calc(var(--mc-btn-px) * -1) 0 var(--mc-btn-lo);
+  color: #4D4D4D;
+  font-family: "Minecraft", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  font-size: var(--mc-form-btn-fs, 14px);
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.mc-form-btn > .mc-form-btn-icon {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+/* Bedrock ActionFormData dynamic_button row (server_form.json: 32x32 icon beside fill x 32 button) */
+.mc-form-row {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  width: 100%;
+  height: var(--mc-form-btn-h, 52px);
+}
+
+.mc-form-row > .mc-form-row-icon {
+  width: var(--mc-form-btn-h, 52px);
+  height: var(--mc-form-btn-h, 52px);
+  flex: none;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+.mc-form-row > .mc-form-btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.mc-form-btn > .mc-text { flex: 1; }
+
+.mc-form-btn.is-hover,
+.mc-form-btn:not(.is-locked):not(.is-static):hover {
+  --mc-btn-face: #218306;
+  --mc-btn-hi: #17CD07;
+  --mc-btn-lo: #004E00;
+  --mc-btn-border: #FFFFFF;
+  color: #FFFFFF;
+}
+
+.mc-form-btn.is-pressed,
+.mc-form-btn:not(.is-locked):not(.is-static):active {
+  --mc-btn-face: #218306;
+  --mc-btn-hi: #004E00;
+  --mc-btn-lo: #17CD07;
+  --mc-btn-border: #FFFFFF;
+  color: #FFFFFF;
+}
+
+.mc-form-btn.is-pressed > *,
+.mc-form-btn:not(.is-locked):not(.is-static):active > * {
+  transform: translateY(var(--mc-btn-px));
+}
+
+.mc-form-btn.is-locked {
+  --mc-btn-face: #757575;
+  --mc-btn-hi: #757575;
+  --mc-btn-lo: #757575;
+  --mc-btn-border: #131313;
+  color: #4D4D4D;
+  cursor: not-allowed;
+}
+
+/* Dark variant (`button_borderless_dark*`, $dark_button_*_text_color) */
+.mc-form-btn.dark {
+  --mc-btn-face: #3A3A3A;
+  --mc-btn-hi: #4E4E4E;
+  --mc-btn-lo: #212121;
+  color: #FFFFFF;
+}
+
+.mc-form-btn.dark.is-hover,
+.mc-form-btn.dark:not(.is-locked):not(.is-static):hover {
+  --mc-btn-face: #004D04;
+  --mc-btn-hi: #52A055;
+  --mc-btn-lo: #005804;
+  --mc-btn-border: #FFFFFF;
+}
+
+.mc-form-btn.dark.is-pressed,
+.mc-form-btn.dark:not(.is-locked):not(.is-static):active {
+  --mc-btn-face: #007305;
+  --mc-btn-hi: #005804;
+  --mc-btn-lo: #52A055;
+  --mc-btn-border: #FFFFFF;
+}
+
+.mc-form-btn.dark.is-locked {
+  --mc-btn-face: #757575;
+  --mc-btn-hi: #757575;
+  --mc-btn-lo: #757575;
+  --mc-btn-border: #131313;
+  color: #B3B3B3;
+}
+
+/* ----------------------------------------------------------------------------
+ * Sign edit screen (`textures/ui/sign*.png`, 24x12 wood). Default text is black, no shadow.
+ * Glow ink approximation: bright text + darker outline.
+ * -------------------------------------------------------------------------- */
+.mc-sign {
+  --mc-sign-wood: #A3854F;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 288px;
+  aspect-ratio: 2 / 1;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  background-color: var(--mc-sign-wood);
+  background-image: var(--mc-sign-texture, none);
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25), 0 6px 14px rgba(0, 0, 0, 0.35);
+  color: #000000;
+  font-family: "Minecraft", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.mc-sign > .mc-text { width: 100%; overflow: hidden; white-space: pre; }
+
+.mc-sign.glow { color: #F0EBCC; --mc-fmt-shadow: #000000; }
+
+.mc-sign.glow .mc-text,
+.mc-sign.glow .mc-fmt {
+  text-shadow:
+    1px 0 0 var(--mc-fmt-shadow), -1px 0 0 var(--mc-fmt-shadow),
+    0 1px 0 var(--mc-fmt-shadow), 0 -1px 0 var(--mc-fmt-shadow),
+    1px 1px 0 var(--mc-fmt-shadow), -1px -1px 0 var(--mc-fmt-shadow),
+    1px -1px 0 var(--mc-fmt-shadow), -1px 1px 0 var(--mc-fmt-shadow);
+}
+
+/* ----------------------------------------------------------------------------
+ * HUD text: chat line, title / subtitle, actionbar, scoreboard sidebar.
+ * Chat/HUD text is white ($chat_text_color / $tool_tip_text) with drop shadow.
+ * -------------------------------------------------------------------------- */
+.mc-hud-text {
+  font-family: "Minecraft", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  color: #FFFFFF;
+  --mc-fmt-shadow: #3F3F3F;
+}
+
+.mc-chat-line {
+  display: block;
+  padding: 2px 6px;
+  background: rgba(0, 0, 0, var(--mc-hud-bg-alpha, 0.5));
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.mc-title-text {
+  display: block;
+  font-size: clamp(24px, 7vw, 40px);
+  line-height: 1.15;
+  text-align: center;
+}
+
+.mc-subtitle-text {
+  display: block;
+  margin-top: 6px;
+  font-size: clamp(14px, 4vw, 18px);
+  line-height: 1.3;
+  text-align: center;
+}
+
+.mc-actionbar-text {
+  display: inline-block;
+  padding: 3px 8px;
+  background: rgba(0, 0, 0, var(--mc-hud-bg-alpha, 0.6));
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.mc-scoreboard {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 150px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.mc-scoreboard-title {
+  padding: 2px 8px;
+  background: rgba(0, 0, 0, 0.6);
+  text-align: center;
+}
+
+.mc-scoreboard-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 0 8px;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.mc-scoreboard-score { color: #FF5555; --mc-fmt-shadow: #3F1515; }
