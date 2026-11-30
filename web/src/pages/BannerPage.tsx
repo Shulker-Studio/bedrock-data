@@ -255,6 +255,7 @@ export function BannerPage() {
           <a className="mc-btn active" href={`./banner.html${qs}`}>旗帜工坊</a>
           <a className="mc-btn" href={`./text.html${qs}`}>文本颜色代码</a>
           <a className="mc-btn" href={`./form.html${qs}`}>表单工坊</a>
+          <a className="mc-btn" href={`./pack.html${qs}`}>材质包工坊</a>
         </div>
         <span className="mc-box-sub">42 种官方图案 · 无限叠加 · 支持导入到 3D 旗帜盾</span>
       </div>

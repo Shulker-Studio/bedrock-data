@@ -423,6 +423,7 @@ export function FormPage() {
           <a className="mc-btn" href={`./banner.html${qs}`}>旗帜工坊</a>
           <a className="mc-btn" href={`./text.html${qs}`}>文本颜色代码</a>
           <a className="mc-btn active" href={`./form.html${qs}`}>表单工坊</a>
+          <a className="mc-btn" href={`./pack.html${qs}`}>材质包工坊</a>
         </div>
         <span className="mc-box-sub">基岩版 3 类原版表单实时预览 · 同步生成 Script API (@minecraft/server-ui) 与 LSE 代码</span>
       </div>

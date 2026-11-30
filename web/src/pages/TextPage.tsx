@@ -202,6 +202,7 @@ export function TextPage() {
           <a className="mc-btn" href={`./banner.html${qs}`}>旗帜工坊</a>
           <a className="mc-btn active" href={`./text.html${qs}`}>文本颜色代码</a>
           <a className="mc-btn" href={`./form.html${qs}`}>表单工坊</a>
+          <a className="mc-btn" href={`./pack.html${qs}`}>材质包工坊</a>
         </div>
         <span className="mc-box-sub">基岩版 § 格式码 · {COLOR_CODES.length} 种颜色 · 多界面实时预览</span>
       </div>

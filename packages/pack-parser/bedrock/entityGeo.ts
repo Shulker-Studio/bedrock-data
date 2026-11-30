@@ -4,50 +4,30 @@ import type {
   EntityBoneSpec,
   EntityCubeFaceUvSpec,
   EntityCubeSpec,
-  FaceDir,
 } from "../../schema/index.ts";
+import {
+  type BedrockCubeFaceUv,
+  type BedrockRawBone,
+  type BedrockRawCube,
+  type BonePoseOverride,
+  type ParsedBedrockGeo,
+  buildBoxFaces,
+  convertGeoBonesToEntitySpec,
+  parseBedrockGeoJson,
+  readImageDimensionsFromBytes,
+  resolveGeoInheritance,
+} from "./geoCore.ts";
 import { BedrockPack, readJsonWithComments, type ResolvedBedrockTexture, stripMcPrefix } from "./pack.ts";
 
-export type { EntityBoneSpec, EntityCubeFaceUvSpec, EntityCubeSpec };
-
-export interface BedrockCubeFaceUv {
-    uv: [number, number];
-    uv_size: [number, number];
-    uv_rotation?: number;
-}
-
-export interface BedrockRawCube {
-    origin?: [number, number, number];
-    size?: [number, number, number];
-    uv?: [number, number] | Partial<Record<FaceDir, BedrockCubeFaceUv>>;
-    inflate?: number;
-    mirror?: boolean;
-    pivot?: [number, number, number];
-    rotation?: [number, number, number];
-}
-
-export interface BedrockRawBone {
-    name: string;
-    parent?: string;
-    pivot?: [number, number, number];
-    rotation?: [number, number, number];
-    bind_pose_rotation?: [number, number, number];
-    inflate?: number;
-    mirror?: boolean;
-    neverRender?: boolean;
-    reset?: boolean;
-    cubes?: BedrockRawCube[];
-}
-
-export interface ParsedBedrockGeo {
-    identifier: string;
-    parentId?: string;
-    textureWidth: number;
-    textureHeight: number;
-    /** False when legacy 1.8 JSON omitted texturewidth/textureheight (should match actual texture file dimensions) */
-    explicitTextureSize: boolean;
-    bones: BedrockRawBone[];
-}
+export type {
+  BedrockCubeFaceUv,
+  BedrockRawBone,
+  BedrockRawCube,
+  EntityBoneSpec,
+  EntityCubeFaceUvSpec,
+  EntityCubeSpec,
+  ParsedBedrockGeo,
+};
 
 export interface LoadedBedrockEntity {
     entityId: string;
@@ -167,18 +147,10 @@ const HIDDEN_BONES_BY_ENTITY: Record<string, Set<string>> = {
     ender_dragon: new Set(["rearlegtip", "rearlegtip1", "frontlegtip", "frontlegtip1", "rearfoot", "rearfoot1", "frontfoot", "frontfoot1"]),
 };
 
-interface BonePoseOverride {
-    rotation?: [number, number, number];
-    bindPoseRotation?: [number, number, number];
-    positionOffset?: [number, number, number];
-    scale?: [number, number, number];
-}
-
 const GUARDIAN_POSE: Record<string, BonePoseOverride> = {
     eye: { positionOffset: [0, 0, -8.25] },
     tailpart1: { positionOffset: [-1.5, 0, 14] },
     tailpart2: { positionOffset: [0.5, 0, 6] },
-    // 12 radial spikes around the Guardian body (derived from official `animation.guardian.setup` & `spikes`)
     spikepart0: { positionOffset: [0, -9, 7], rotation: [-45, 0, 0] },
     spikepart1: { positionOffset: [0, -9, -7], rotation: [45, 0, 0] },
     spikepart2: { positionOffset: [7, -9, 0], rotation: [0, 0, -45] },
@@ -204,7 +176,6 @@ const CAT_POSE: Record<string, BonePoseOverride> = {
 };
 
 const SPIDER_POSE: Record<string, BonePoseOverride> = {
-    // Classic crouched 8-leg pose from `animation.spider.default_leg_pose`
     leg0: { rotation: [0, -42, 38] },
     leg1: { rotation: [0, 42, -38] },
     leg2: { rotation: [0, -18, 30] },
@@ -216,7 +187,6 @@ const SPIDER_POSE: Record<string, BonePoseOverride> = {
 };
 
 const BLAZE_POSE: Record<string, BonePoseOverride> = {
-    // 3 concentric floating rod rings derived from `animation.blaze.move`
     upperBodyParts0: { positionOffset: [7.2, 2.0, 2.8] },
     upperBodyParts1: { positionOffset: [-4.8, 1.5, 7.2] },
     upperBodyParts2: { positionOffset: [-9.2, 2.5, -4.8] },
@@ -231,11 +201,6 @@ const BLAZE_POSE: Record<string, BonePoseOverride> = {
     upperBodyParts11: { positionOffset: [1.3, -10.8, -5.5] },
 };
 
-/**
- * Static setup poses derived directly from Mojang's official `resource_pack/animations/*.animation.json`
- * for entities whose `.geo.json` relies on runtime animation setup (quadruped horizontal torso, crossed arms,
- * Enderman head/arms alignment, Guardian spikes, Ender Crystal floating rotation, Ender Dragon wings, Tripod legs).
- */
 const ENTITY_POSE_OVERRIDES: Record<string, Record<string, BonePoseOverride>> = {
     cat: CAT_POSE,
     ocelot: CAT_POSE,
@@ -325,102 +290,10 @@ function readTexturePixelDimensions(filePath: string, format: "png" | "tga"): { 
         const buf = Buffer.alloc(24);
         fs.readSync(fd, buf, 0, 24, 0);
         fs.closeSync(fd);
-        if (format === "png") {
-            return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
-        }
-        return { width: buf[12] | (buf[13] << 8), height: buf[14] | (buf[15] << 8) };
+        return readImageDimensionsFromBytes(buf, format);
     } catch {
         return null;
     }
-}
-
-/**
- * Computes Bedrock Box UV pixel coordinates `[u1, v1, u2, v2]` for all 6 faces of a cube.
- */
-function buildBoxFaces(
-    size: [number, number, number],
-    uvOrigin: [number, number],
-    mirror: boolean
-): Partial<Record<FaceDir, EntityCubeFaceUvSpec>> {
-    const w = Math.floor(size[0]);
-    const h = Math.floor(size[1]);
-    const d = Math.floor(size[2]);
-    const [u, v] = uvOrigin;
-
-    // Official Bedrock Box UV layout:
-    // In Bedrock's coordinate system, `-X` (west) is the mob's right side (`[u, v+d]`),
-    // `+X` (east) is the mob's left side (`[u+d+w, v+d]`), and `north` (-Z) runs from `-X` (`u+d`) to `+X` (`u+d+w`).
-    // Match ThreeRenderer's face corner orientations so every seam (e.g. `skeleton_horse` outer leg bones) aligns cleanly.
-    let up: [number, number, number, number] = [u + d, v + d, u + d + w, v];
-    let down: [number, number, number, number] = [u + d + w, v, u + d + w + w, v + d];
-    let north: [number, number, number, number] = [u + d + w, v + d, u + d, v + d + h];
-    let south: [number, number, number, number] = [u + d + w + d + w, v + d, u + d + w + d, v + d + h];
-    let west: [number, number, number, number] = [u + d, v + d, u, v + d + h];
-    let east: [number, number, number, number] = [u + d + w + d, v + d, u + d + w, v + d + h];
-
-    if (mirror) {
-        const flipU = (r: [number, number, number, number]): [number, number, number, number] => [r[2], r[1], r[0], r[3]];
-        up = flipU(up);
-        down = flipU(down);
-        north = flipU(north);
-        south = flipU(south);
-        const oldEast = east;
-        east = flipU(west);
-        west = flipU(oldEast);
-    }
-
-    const faces: Partial<Record<FaceDir, EntityCubeFaceUvSpec>> = {};
-    if (w > 0 && d > 0) {
-        faces.up = { uv: up };
-        faces.down = { uv: down };
-    }
-    if (w > 0 && h > 0) {
-        faces.north = { uv: north };
-        faces.south = { uv: south };
-    }
-    if (d > 0 && h > 0) {
-        faces.east = { uv: east };
-        faces.west = { uv: west };
-    }
-    // Support 0-thickness flat planes (e.g. `parrot` feather [0,5,4], `tropicalfish` fins [0,4,6], wings, tufts)
-    // In Minecraft/Bedrock Box UV, `east` face still starts at `v + d` even when `w === 0`!
-    if (w === 0 && d > 0 && h > 0) {
-        faces.east = { uv: [u, v + d, u + d, v + d + h] };
-    }
-    if (h === 0 && w > 0 && d > 0) {
-        faces.up = { uv: [u + d + w, v + d, u + d, v] };
-    }
-    if (d === 0 && w > 0 && h > 0) {
-        faces.north = { uv: [u, v, u + w, v + h] };
-    }
-    return faces;
-}
-
-function buildPerFaceUvs(
-    perFace: Partial<Record<FaceDir, BedrockCubeFaceUv>>,
-    size: [number, number, number]
-): Partial<Record<FaceDir, EntityCubeFaceUvSpec>> {
-    const out: Partial<Record<FaceDir, EntityCubeFaceUvSpec>> = {};
-    const [sx, sy, sz] = size;
-    const dirs: FaceDir[] = ["up", "down", "north", "south", "east", "west"];
-    for (const dir of dirs) {
-        const spec = perFace[dir];
-        if (!spec || !Array.isArray(spec.uv)) continue;
-        const [u, v] = spec.uv;
-        const defaultSize: [number, number] =
-            dir === "east" || dir === "west" ? [sz, sy] : dir === "north" || dir === "south" ? [sx, sy] : [sx, sz];
-        const [uw, vh] = Array.isArray(spec.uv_size) ? spec.uv_size : defaultSize;
-        if (uw === 0 && vh === 0) continue;
-        if (dir === "up") {
-            // Bedrock per-face `up` UV aligns top edge with -Z and left edge with +X
-            out[dir] = { uv: [u + uw, v + vh, u, v], rotation: spec.uv_rotation ?? 0 };
-        } else if (dir === "down") {
-            out[dir] = { uv: [u + uw, v, u, v + vh], rotation: spec.uv_rotation ?? 0 };
-        } else {
-            out[dir] = { uv: [u, v, u + uw, v + vh], rotation: spec.uv_rotation ?? 0 };
-        }
-    }
-    return out;
 }
 
 function scoreEntityFile(entry: ClientEntityEntry): number {
@@ -448,49 +321,8 @@ export class BedrockEntityLoader {
     private indexGeoFile(filePath: string): void {
         const data = readJsonWithComments<Record<string, unknown>>(filePath);
         if (!data) return;
-
-        // Modern format (1.12.0+): `{ "minecraft:geometry": [ { description: {...}, bones: [...] } ] }`
-        const modernList = data["minecraft:geometry"];
-        if (Array.isArray(modernList)) {
-            for (const raw of modernList) {
-                if (!raw || typeof raw !== "object") continue;
-                const obj = raw as {
-                    description?: { identifier?: string; texture_width?: number; texture_height?: number };
-                    bones?: BedrockRawBone[];
-                };
-                const fullId = obj.description?.identifier;
-                if (!fullId) continue;
-                const [id, parentId] = fullId.split(":");
-                this.geometries.set(id, {
-                    identifier: id,
-                    parentId: parentId || undefined,
-                    textureWidth: obj.description?.texture_width ?? 64,
-                    textureHeight: obj.description?.texture_height ?? 64,
-                    explicitTextureSize:
-                        obj.description?.texture_width !== undefined && obj.description?.texture_height !== undefined,
-                    bones: Array.isArray(obj.bones) ? obj.bones : [],
-                });
-            }
-            return;
-        }
-
-        // Legacy format (1.8.0 / 1.10.0 / mobs.json): `{ "geometry.foo[:geometry.parent]": { texturewidth, textureheight, bones } }`
-        for (const [key, val] of Object.entries(data)) {
-            if (!key.startsWith("geometry.") || !val || typeof val !== "object") continue;
-            const obj = val as {
-                texturewidth?: number;
-                textureheight?: number;
-                bones?: BedrockRawBone[];
-            };
-            const [id, parentId] = key.split(":");
-            this.geometries.set(id, {
-                identifier: id,
-                parentId: parentId || undefined,
-                textureWidth: obj.texturewidth ?? 64,
-                textureHeight: obj.textureheight ?? 32,
-                explicitTextureSize: obj.texturewidth !== undefined && obj.textureheight !== undefined,
-                bones: Array.isArray(obj.bones) ? obj.bones : [],
-            });
+        for (const parsed of parseBedrockGeoJson(data)) {
+            this.geometries.set(parsed.identifier, parsed);
         }
     }
 
@@ -556,44 +388,7 @@ export class BedrockEntityLoader {
     }
 
     private resolveGeoWithInheritance(geoId: string, depth = 0): ParsedBedrockGeo | null {
-        if (depth > 10) return null;
-        const geo = this.geometries.get(geoId);
-        if (!geo) return null;
-        if (!geo.parentId) return geo;
-
-        const parent = this.resolveGeoWithInheritance(geo.parentId, depth + 1);
-        if (!parent) return geo;
-
-        // Merge bones: child bones override parent bones with the same name (unless reset=true replaces cleanly).
-        // For `geometry.sheep.v1.8` (wool coat inheriting `geometry.sheep.sheared.v1.8`), keep BOTH inner sheared skin cubes and outer wool cubes!
-        const appendParentCubes = geo.identifier.startsWith("geometry.sheep") && Boolean(geo.parentId?.includes("sheared"));
-        const boneMap = new Map<string, BedrockRawBone>();
-        for (const b of parent.bones) {
-            boneMap.set(b.name, { ...b });
-        }
-        for (const b of geo.bones) {
-            const existing = boneMap.get(b.name);
-            if (!existing || b.reset) {
-                boneMap.set(b.name, { ...b });
-            } else {
-                const mergedCubes =
-                    appendParentCubes && existing.cubes && b.cubes
-                        ? [...existing.cubes, ...b.cubes]
-                        : b.cubes ?? existing.cubes;
-                boneMap.set(b.name, {
-                    ...existing,
-                    ...b,
-                    cubes: mergedCubes,
-                });
-            }
-        }
-        return {
-            identifier: geo.identifier,
-            textureWidth: geo.explicitTextureSize ? geo.textureWidth : parent.textureWidth,
-            textureHeight: geo.explicitTextureSize ? geo.textureHeight : parent.textureHeight,
-            explicitTextureSize: geo.explicitTextureSize || parent.explicitTextureSize,
-            bones: [...boneMap.values()],
-        };
+        return resolveGeoInheritance(this.geometries, geoId, depth);
     }
 
     private pickFromRecord(
@@ -711,58 +506,9 @@ export class BedrockEntityLoader {
             }
         }
 
-        const bones: EntityBoneSpec[] = geo.bones.map((bone) => {
-            const boneMirror = Boolean(bone.mirror);
-            const boneInflate = bone.inflate ?? 0;
-            const pose = poseOverrides?.[bone.name];
-            const rot: [number, number, number] = pose?.rotation ?? bone.rotation ?? [0, 0, 0];
-            const bindPoseRot: [number, number, number] | undefined =
-                pose?.bindPoseRotation ?? bone.bind_pose_rotation;
-            const pivot: [number, number, number] = bone.pivot ?? [0, 0, 0];
-            const neverRender = Boolean(bone.neverRender) || Boolean(hiddenBones?.has(bone.name));
-
-            const cubes: EntityCubeSpec[] = [];
-            if (!neverRender && Array.isArray(bone.cubes)) {
-                for (const c of bone.cubes) {
-                    if (!c.origin || !c.size) continue;
-                    const inf = c.inflate ?? boneInflate;
-                    const [ox, oy, oz] = c.origin;
-                    const [sx, sy, sz] = c.size;
-                    if (sx === 0 && sy === 0 && sz === 0) continue;
-
-                    const from: [number, number, number] = [ox - inf, oy - inf, oz - inf];
-                    const to: [number, number, number] = [ox + sx + inf, oy + sy + inf, oz + sz + inf];
-
-                    let faces: Partial<Record<FaceDir, EntityCubeFaceUvSpec>> = {};
-                    if (c.uv === undefined || Array.isArray(c.uv)) {
-                        const mirror = c.mirror !== undefined ? Boolean(c.mirror) : boneMirror;
-                        faces = buildBoxFaces([sx, sy, sz], c.uv ?? [0, 0], mirror);
-                    } else if (typeof c.uv === "object") {
-                        faces = buildPerFaceUvs(c.uv, [sx, sy, sz]);
-                    }
-                    if (Object.keys(faces).length === 0) continue;
-
-                    cubes.push({
-                        from,
-                        to,
-                        pivot: c.pivot,
-                        rotation: c.rotation,
-                        faces,
-                    });
-                }
-            }
-
-            return {
-                name: bone.name,
-                parent: bone.parent,
-                pivot,
-                rotation: rot,
-                positionOffset: pose?.positionOffset,
-                scale: pose?.scale,
-                bindPoseRotation: bindPoseRot,
-                neverRender,
-                cubes,
-            };
+        const bones: EntityBoneSpec[] = convertGeoBonesToEntitySpec(geo, {
+            hiddenBones,
+            poseOverrides,
         });
 
         // Append Slime's official translucent outer gel shell (`geometry.slime.armor` `cube` bone)

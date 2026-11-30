@@ -1099,6 +1099,7 @@ export function TrimsPage() {
           <a className="mc-btn" href={`./banner.html${qs}`}>旗帜工坊</a>
           <a className="mc-btn" href={`./text.html${qs}`}>文本颜色代码</a>
           <a className="mc-btn" href={`./form.html${qs}`}>表单工坊</a>
+          <a className="mc-btn" href={`./pack.html${qs}`}>材质包工坊</a>
         </div>
         <span className="mc-box-sub">Three.js WebGL 实时渲染 · 支持 18 种纹饰 / 3D 旗帜盾 / 透明 PNG 导出</span>
       </div>
