@@ -252,6 +252,8 @@ export interface ResolveMapDocument {
     }>;
     /** Pure-CSS overlay metadata (enchantment glint, armor trims, banner pattern masks) */
     overlays?: OverlayManifest;
+    /** Official Bedrock resource-pack texture paths (string or per-face map) for items & blocks */
+    textures?: Record<string, string | Record<string, string>>;
 }
 
 export interface BuildResolveMapParams {
@@ -265,6 +267,7 @@ export interface BuildResolveMapParams {
     renderedDistinctBlocks: Iterable<string>;
     renderedEntities: Iterable<string>;
     overlays?: OverlayManifest;
+    textures?: Record<string, string | Record<string, string>>;
 }
 
 /**
@@ -415,6 +418,7 @@ export function buildResolveMap(params: BuildResolveMapParams): ResolveMapDocume
         aux: sortRecord(aux),
         potions: potionsMeta,
         ...(params.overlays ? { overlays: params.overlays } : {}),
+        ...(params.textures ? { textures: params.textures } : {}),
     };
 }
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { type IconSize, type LocaleKey, type ResolveIndex, buildGithubIssueUrl, copyText, iconUrlFor } from "../lib/cdn";
+import { type IconSize, type LocaleKey, type ResolveIndex, buildGithubIssueUrl, copyText, getResourceTexturePaths, iconUrlFor } from "../lib/cdn";
 import { POTION_RECIPES, getBrewingChain } from "../lib/potionRecipes";
 import { CopyCode } from "./CopyCode";
 
@@ -250,6 +250,17 @@ export function PotionDetailModal({
                 </span>
                 <div style={{ fontSize: 12, fontWeight: 800 }}>{f.label}</div>
                 <CopyCode value={f.cmdId} onToast={onToast} style={{ fontSize: 11 }} />
+                {(() => {
+                  const tp = getResourceTexturePaths(resolveIndex, f.itemId)[0]?.path;
+                  return tp ? (
+                    <CopyCode
+                      value={tp}
+                      onToast={onToast}
+                      style={{ fontSize: 10, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}
+                      title={`点击复制材质包路径: ${tp}`}
+                    />
+                  ) : null;
+                })()}
                 <div style={{ display: "flex", gap: 4, flexWrap: "wrap", justifyContent: "center" }}>
                   <button type="button" className="mc-btn sm" onClick={() => copyText(f.cmdId, onToast)}>
                     复制 ID

@@ -14,7 +14,7 @@
 | **`main`** | 纯生成器源码 | `src/`（Node.js 22.18+ 原生 TypeScript 渲染管线）、`web/`（静态预览页源码）、`scripts/`（CI 脚本）、`.github/workflows/` |
 | **`data`** | 纯资源产物分支 | `zh_CN.json`、`zh_TW.json`、`en_US.json`、`meta.json`、`resolve-map.json`、`resolver.js`、`durability.js`、`mc-overlays.css`、`mc-ui.js`（原生 Web Components 组件库）、`overlays/`（附魔/纹饰/旗帜/UI 纯 CSS 叠加素材）、`render-hashes.json` 及四档分辨率图标目录（`images_256/` ~ `images_48/`） |
 | **`v*` Tag** | 版本快照 | 所有版本标签（如 `v1.26.60`）均直接打在 `data` 分支对应提交上，不额外发布 GitHub Release |
-| **`gh-pages`** | 在线预览分支 | 基于 Vite + React + TypeScript 构建的经典 Minecraft Classic 风格多页站点，分为三大板块：**数据图鉴**（`index.html`，物品/药水/方块/实体/状态效果/魔咒/生物群系）、**工坊**（`trims.html` Three.js 3D 盔甲与旗帜盾试衣间、`banner.html` 旗帜工坊）与**开发者**（`dev.html`，`mc-ui.js` 1:1 原版 UI 组件展厅、109 张 UI 贴图库、ID 解析与耐久调试台、CDN 镜像下载），全站桌面与移动端视觉统一，并保留 `codec.js` 与 `?embed=1` 嵌入模式 |
+| **`gh-pages`** | 在线预览分支 | 基于 Vite + React + TypeScript 构建的经典 Minecraft Classic 风格多页站点，分为三大板块：**数据图鉴**（`index.html`，物品/药水/方块/实体/状态效果/魔咒/生物群系）、**工坊**（`trims.html` Three.js 3D 盔甲与旗帜盾试衣间、`banner.html` 旗帜工坊、`text.html` 基岩版 § 颜色代码多界面预览、`form.html` Script API & LSE 表单工坊）与**开发者**（`dev.html`，`mc-ui.js` 1:1 原版 UI 组件展厅、109 张 UI 贴图库、ID 解析与耐久调试台、CDN 镜像下载），全站桌面与移动端视觉统一，并保留 `codec.js` 与 `?embed=1` 嵌入模式 |
 
 ---
 

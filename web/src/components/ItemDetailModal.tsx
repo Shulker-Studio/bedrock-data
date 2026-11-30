@@ -11,6 +11,7 @@ import {
   copyText,
   formatHex,
   formatInt16Hex,
+  getResourceTexturePaths,
   iconUrlFor,
 } from "../lib/cdn";
 
@@ -216,6 +217,8 @@ export function ItemDetailModal({
   }, [onClose]);
 
   const fullId = `minecraft:${entry.namespace}`;
+  const texturePaths = cat !== "entity" ? getResourceTexturePaths(resolveIndex, entry.namespace) : [];
+  const primaryTexPath = texturePaths[0]?.path || "";
   const maxDur = cat === "item" ? getMaxDurability(entry.namespace) : null;
   const creativeCatId = cat === "item" ? classifyCreativeCategory(entry.namespace) : null;
   const creativeCatInfo = creativeCatId ? CREATIVE_CATEGORIES.find((c) => c.id === creativeCatId) : null;
@@ -663,6 +666,51 @@ export function ItemDetailModal({
                     </td>
                   </tr>
                 )}
+                {texturePaths.length > 0 && (
+                  <tr>
+                    <td style={{ fontWeight: 700, verticalAlign: "top" }}>材质包路径</td>
+                    <td>
+                      {texturePaths.length === 1 ? (
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                          <CopyCode
+                            value={texturePaths[0].path}
+                            onToast={onToast}
+                            title="点击复制材质包内贴图路径（可直接用作表单按钮图标）"
+                          />
+                          <span style={{ fontSize: 11, color: "#555" }}>表单图标可用</span>
+                        </div>
+                      ) : (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                          {texturePaths.map((tp) => (
+                            <div key={tp.key} style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                              <span
+                                style={{
+                                  display: "inline-block",
+                                  minWidth: 46,
+                                  padding: "1px 5px",
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  textAlign: "center",
+                                  background: "#b8b8b8",
+                                  color: "#222",
+                                  border: "1px solid #6b6b6b",
+                                }}
+                              >
+                                {tp.label}
+                              </span>
+                              <CopyCode
+                                value={tp.path}
+                                onToast={onToast}
+                                title={`点击复制${tp.label}材质路径（可直接用作表单按钮图标）`}
+                              />
+                            </div>
+                          ))}
+                          <span style={{ fontSize: 11, color: "#555" }}>点击任意面路径即可复制，可直接作为 Script API / LSE 表单按钮图标</span>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                )}
                 <tr>
                   <td style={{ fontWeight: 700 }}>图标直链</td>
                   <td style={{ wordBreak: "break-all" }}>
@@ -681,6 +729,16 @@ export function ItemDetailModal({
             <button type="button" className="mc-btn" onClick={() => copyText(fullId, onToast)}>
               复制 ID
             </button>
+            {primaryTexPath && (
+              <button
+                type="button"
+                className="mc-btn"
+                onClick={() => copyText(primaryTexPath, onToast)}
+                title={`复制材质包路径: ${primaryTexPath}`}
+              >
+                复制材质路径
+              </button>
+            )}
             <button type="button" className="mc-btn" onClick={() => copyText(directUrl, onToast)}>
               复制图标直链
             </button>

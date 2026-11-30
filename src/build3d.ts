@@ -3,12 +3,18 @@ import * as fs from "fs";
 import * as path from "path";
 import {
     BedrockPack,
+    buildBedrockTexturePaths,
     loadBedrockMetadata,
     stripMcPrefix,
 } from "./assets/bedrockPack.ts";
 import { ensureOfficialAssets } from "./assets/downloadAssets.ts";
 import { buildBedrockRecipes } from "./assets/bedrockRecipes.ts";
-import { exportCssOverlays, exportTrims3dAssets, type OverlayManifest } from "./assets/cssOverlays.ts";
+import {
+    exportBedrockTextures,
+    exportCssOverlays,
+    exportTrims3dAssets,
+    type OverlayManifest,
+} from "./assets/cssOverlays.ts";
 import { buildResolveMap, EXTRA_VARIANT_ITEMS, isExtraVariantItem } from "./assets/legacyItemMap.ts";
 import { buildAllLocaleDataValueDocs } from "./assets/vanillaMetadata.ts";
 import {
@@ -1119,6 +1125,24 @@ async function main(): Promise<void> {
             }
         }
 
+        const texturePathIds = [
+            ...rootIconIds,
+            ...distinctBlockIds,
+            ...docs.zh_CN.item.map((x) => x.namespace),
+            ...docs.zh_CN.block.map((x) => x.namespace),
+        ];
+        const texturePaths = buildBedrockTexturePaths(bedrock, texturePathIds);
+        if (!opts.dryRun) {
+            const exportedTex = exportBedrockTextures({
+                bedrockDir,
+                outDir: opts.outDir,
+                texturePaths,
+            });
+            console.log(
+                `Exported raw Bedrock textures: ${exportedTex.total} (${exportedTex.copiedPng} png + ${exportedTex.convertedTga} tga->png)`
+            );
+        }
+
         const resolveMap = buildResolveMap({
             version: bedrockVersion,
             generatedAt: report.generatedAt,
@@ -1128,6 +1152,7 @@ async function main(): Promise<void> {
             renderedDistinctBlocks: distinctBlockIds,
             renderedEntities: renderedEntityIds,
             overlays: overlaysManifest,
+            textures: texturePaths,
         });
         fs.writeFileSync(path.join(opts.outDir, "resolve-map.json"), JSON.stringify(resolveMap), "utf8");
         const recipesBundle = recipesDir ? buildBedrockRecipes(recipesDir, bedrockVersion) : null;

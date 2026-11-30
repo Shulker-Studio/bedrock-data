@@ -940,12 +940,566 @@ pre.mc-code {
 }
 
 /* ============================================================================
+ * Text Studio (text.html) — Bedrock § color code previews
+ * ========================================================================== */
+.mc-text-grid {
+  display: grid;
+  grid-template-columns: 400px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.mc-text-grid > .mc-sticky-col {
+  max-height: calc(100vh - 84px);
+  overflow-y: auto;
+}
+
+@media (max-width: 960px) {
+  .mc-text-grid > .mc-sticky-col { max-height: none; overflow: visible; }
+}
+
+.mc-textarea {
+  width: 100%;
+  min-height: 112px;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  resize: vertical;
+  background: #484848;
+  color: #ffffff;
+  border: 2px solid #1e1e1e;
+  border-right-color: #d0d0d0;
+  border-bottom-color: #d0d0d0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  outline: none;
+}
+
+.mc-textarea:focus { border-color: var(--mc-green-hi); background: #3d3d3d; }
+
+.mc-code-palette {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.mc-code-chip {
+  position: relative;
+  height: 30px;
+  border: 2px solid #000000;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.35), inset -2px -2px 0 rgba(0, 0, 0, 0.35);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0;
+}
+
+.mc-code-chip:hover { outline: 2px solid #ffffff; outline-offset: -4px; }
+
+.mc-code-chip.style {
+  background: #b8b8b8;
+  color: #1c1c1c;
+}
+
+.mc-text-stage {
+  position: relative;
+  padding: 18px;
+  border: 2px solid #000000;
+  box-shadow: inset 2px 2px 0 #101010, inset -2px -2px 0 #444444;
+  overflow: hidden;
+}
+
+.mc-text-stage.world {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.25) 100%),
+    linear-gradient(180deg, #7BA4FF 0%, #A9C7FF 52%, #5D8E3A 52%, #4B7A2C 100%);
+}
+
+.mc-text-stage.night {
+  background: linear-gradient(180deg, #0B1026 0%, #1B2147 55%, #1F2A1A 55%, #12190E 100%);
+}
+
+.mc-text-stage.form-bg {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.mc-preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.mc-btn-state-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.mc-hud-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.mc-hud-chat-col {
+  flex: 1;
+  min-width: 0;
+  max-width: 360px;
+}
+
+.mc-preview-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mc-preview-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #e8e8e8;
+  text-shadow: 1px 1px 0 #000000;
+}
+
+/* Authentic Bedrock dialog proportions (server_form.json: 225x200 panel, 32px buttons, 32x32 icons) */
+.mc-form-panel {
+  --mc-form-btn-h: 50px;
+  --mc-form-btn-fs: 14px;
+  width: 360px;
+  max-width: 100%;
+  padding: 6px 10px 10px;
+  box-sizing: border-box;
+  background: #C6C6C6;
+  border: 2px solid #131313;
+  border-radius: 5px;
+  box-shadow: inset 3px 3px 0 #FFFFFF, inset -3px -3px 0 #555555, 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+
+.mc-form-titlebar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 2px 26px 6px;
+  color: #4D4D4D;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  font-family: "Minecraft", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+}
+
+.mc-form-close {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  width: 14px;
+  height: 14px;
+  background: var(--mc-close-icon, url("./overlays/ui/close_button.png")) center / contain no-repeat;
+  image-rendering: pixelated;
+}
+
+.mc-form-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px 8px;
+  background: rgba(20, 22, 16, 0.86);
+  border: 2px solid #131313;
+  box-shadow: inset 2px 2px 0 #0A0B08, inset -1px -1px 0 #4D4D4D;
+}
+
+.mc-form-body::-webkit-scrollbar { width: 8px; }
+.mc-form-body::-webkit-scrollbar-track { background: #4A4A4A; border-left: 2px solid #131313; }
+.mc-form-body::-webkit-scrollbar-thumb {
+  background: #C6C6C6;
+  border: 1px solid #131313;
+  box-shadow: inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 #555555;
+}
+
+.mc-form-content {
+  margin-bottom: 6px;
+  color: #FFFFFF;
+  font-size: 14px;
+  line-height: 1.45;
+  font-family: "Minecraft", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+}
+
+.mc-contrast-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.mc-contrast-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  background: #d6d6d6;
+  border: 1px solid #8a8a8a;
+}
+
+.mc-contrast-item.bad { background: #f3c4c0; border-color: #a33a30; }
+.mc-contrast-item.warn { background: #f3e6b4; border-color: #9a7a14; }
+
+.mc-swatch-dot {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 1px solid #000000;
+}
+
+.mc-color-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.mc-color-table th,
+.mc-color-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid #9a9a9a;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.mc-color-table tbody tr { cursor: pointer; }
+.mc-color-table tbody tr:hover { background: rgba(255, 255, 255, 0.35); }
+.mc-color-table .mc-text { white-space: nowrap; }
+
+/* ============================================================================
+ * Form Studio (form.html) — Bedrock ActionForm / MessageForm / ModalForm
+ * ========================================================================== */
+.mc-form-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.mc-form-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 22px 16px;
+  min-height: 360px;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(72, 114, 52, 0.28), rgba(16, 22, 16, 0.85)),
+    repeating-linear-gradient(45deg, #24311c 0 12px, #1e2a17 12px 24px);
+  border: 2px solid #000000;
+  box-shadow: inset 2px 2px 0 #101010, inset -2px -2px 0 #444444;
+}
+
+/* 2x scale of official server_form.json (225x200 => 450x400, 32px buttons => 60px) */
+.mc-form-panel.wide {
+  --mc-form-btn-h: 60px;
+  --mc-form-btn-fs: 16px;
+  width: 450px;
+  max-width: 100%;
+  padding: 8px 12px 12px;
+}
+
+.mc-form-panel.wide .mc-form-titlebar {
+  min-height: 34px;
+  padding: 2px 30px 8px;
+  font-size: 18px;
+}
+
+.mc-form-panel.wide .mc-form-close {
+  top: 6px;
+  right: 4px;
+  width: 16px;
+  height: 16px;
+}
+
+.mc-form-body.scroll {
+  min-height: 336px;
+  max-height: 356px;
+  overflow-y: auto;
+}
+
+.mc-form-modal-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.mc-cf-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 4px 0;
+}
+
+.mc-cf-header {
+  font-size: 16px;
+  font-weight: 700;
+  color: #FFFFFF;
+  line-height: 1.35;
+  padding-top: 4px;
+  font-family: "Minecraft", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+}
+
+.mc-cf-label {
+  font-size: 13px;
+  color: #FFFFFF;
+  line-height: 1.4;
+  font-family: "Minecraft", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+}
+
+.mc-cf-divider {
+  height: 2px;
+  margin: 4px 0;
+  background: #4E4F51;
+  border-bottom: 1px solid #1E1E1F;
+}
+
+.mc-cf-input {
+  width: 100%;
+  height: var(--mc-form-btn-h, 52px);
+  padding: 0 12px;
+  box-sizing: border-box;
+  background: #5E5E5E;
+  color: #FFFFFF;
+  border: 2px solid #131313;
+  box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #A6A6A6;
+  font-family: "Minecraft", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  font-size: var(--mc-form-btn-fs, 14px);
+  outline: none;
+}
+
+.mc-cf-input::placeholder { color: #CFCFCF; }
+.mc-cf-input:focus { border-color: #FFFFFF; background: #4F4F4F; }
+
+.mc-cf-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.mc-cf-switch {
+  position: relative;
+  width: 46px;
+  height: 24px;
+  flex: none;
+  padding: 0;
+  border: 2px solid #131313;
+  background: #8B8B8B;
+  box-shadow: inset 2px 2px 0 #5C5C5C, inset -2px -2px 0 #B8B8B8;
+  cursor: pointer;
+}
+
+.mc-cf-switch.on {
+  background: #3C8527;
+  box-shadow: inset 2px 2px 0 #265918, inset -2px -2px 0 #5EA842;
+}
+
+.mc-cf-switch::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: 22px;
+  height: 24px;
+  box-sizing: border-box;
+  background: #C6C6C6;
+  border: 2px solid #131313;
+  box-shadow: inset 2px 2px 0 #F7F7F7, inset -2px -2px 0 #656465;
+  transition: transform 80ms linear;
+}
+
+.mc-cf-switch.on::after {
+  transform: translateX(22px);
+}
+
+.mc-cf-slider-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mc-cf-slider-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mc-cf-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  background: #8B8B8B;
+  border: 2px solid #131313;
+  outline: none;
+  cursor: pointer;
+}
+
+.mc-cf-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 22px;
+  background: #C6C6C6;
+  border: 2px solid #131313;
+  box-shadow: inset 2px 2px 0 #F7F7F7, inset -2px -2px 0 #656465;
+  cursor: pointer;
+}
+
+.mc-cf-slider::-webkit-slider-thumb:hover {
+  background: #218306;
+  border-color: #FFFFFF;
+  box-shadow: inset 2px 2px 0 #17CD07, inset -2px -2px 0 #004E00;
+}
+
+.mc-cf-slider::-moz-range-thumb {
+  width: 16px;
+  height: 22px;
+  border-radius: 0;
+  background: #C6C6C6;
+  border: 2px solid #131313;
+  box-shadow: inset 2px 2px 0 #F7F7F7, inset -2px -2px 0 #656465;
+  cursor: pointer;
+}
+
+.mc-cf-select-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: var(--mc-form-btn-h, 52px);
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 2px solid #131313;
+  background: #C6C6C6;
+  box-shadow: inset 2px 2px 0 #F7F7F7, inset -2px -2px 0 #656465;
+  color: #4D4D4D;
+  font-family: "Minecraft", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  font-size: var(--mc-form-btn-fs, 14px);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mc-cf-select-btn:hover {
+  background: #218306;
+  border-color: #FFFFFF;
+  box-shadow: inset 2px 2px 0 #17CD07, inset -2px -2px 0 #004E00;
+  color: #FFFFFF;
+}
+
+.mc-cf-dropdown-menu {
+  display: flex;
+  flex-direction: column;
+  background: #252627;
+  border: 2px solid #131313;
+  border-top: none;
+}
+
+.mc-cf-dropdown-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  color: #E6E6E6;
+  font-family: "Minecraft", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mc-cf-dropdown-opt:hover { background: #218306; color: #FFFFFF; }
+.mc-cf-dropdown-opt.active { background: #3D3E40; font-weight: 700; }
+
+.mc-cf-tooltip-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  background: #525457;
+  color: #FFFFFF;
+  border: 1px solid #131313;
+  vertical-align: middle;
+  cursor: help;
+}
+
+.mc-form-item-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: #d5d5d5;
+  border: 2px solid #4a4a4a;
+  border-right-color: #f4f4f4;
+  border-bottom-color: #f4f4f4;
+}
+
+.mc-form-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mc-form-field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mc-icon-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.mc-icon-pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 2px;
+  background: #8b8b8b;
+  border: 2px solid #373737;
+  border-right-color: #ffffff;
+  border-bottom-color: #ffffff;
+  cursor: pointer;
+}
+
+.mc-icon-pick:hover { background: #a8a8a8; }
+.mc-icon-pick.active { background: #3c8527; border-color: #ffffff; }
+.mc-icon-pick img { width: 24px; height: 24px; image-rendering: pixelated; object-fit: contain; }
+
+/* ============================================================================
  * Responsive Classic Layout (Desktop & Mobile unified Classic look!)
  * ========================================================================== */
 @media (max-width: 960px) {
   .mc-sidebar-layout,
   .mc-studio-grid,
-  .mc-banner-grid {
+  .mc-banner-grid,
+  .mc-text-grid,
+  .mc-form-studio-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .mc-sidebar,
@@ -983,4 +1537,20 @@ pre.mc-code {
   .mc-box { padding: 11px; }
   .mc-card-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
   .mc-stage-3d { height: 320px; }
+  .mc-text-stage { padding: 12px; }
+  .mc-btn-state-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mc-hud-top-row { flex-direction: column; gap: 8px; }
+  .mc-hud-chat-col { max-width: none; width: 100%; }
+  .mc-hud-top-row .mc-scoreboard { align-self: flex-end; }
+  .mc-form-stage { padding: 12px 8px; }
+  .mc-form-panel,
+  .mc-form-panel.wide {
+    --mc-form-btn-h: 48px;
+    --mc-form-btn-fs: 14px;
+    padding: 6px 8px 8px;
+  }
+  .mc-form-body.scroll {
+    min-height: 260px;
+    max-height: 320px;
+  }
 }

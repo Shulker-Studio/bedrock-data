@@ -8,6 +8,7 @@ import {
   type CdnSourceKey,
   type ResolveIndex,
   buildCdnBaseUrl,
+  buildPreservedQuery,
   copyText,
   fetchJsonOptional,
   fetchJsonStrict,
@@ -19,7 +20,7 @@ import {
 import { useSiteSettings, useToast } from "../lib/useSite";
 
 type DevTab = "components" | "sprites" | "tools" | "cdn";
-type UiPreset = "inventory" | "chests" | "workstations" | "book" | "hud";
+type UiPreset = "inventory" | "chests" | "workstations" | "book" | "hud" | "text";
 type ExampleTab = "icons" | "i18n" | "legacy" | "ui" | "node";
 
 const DURABLE_ITEMS = Object.keys(ITEM_DURABILITY).sort();
@@ -41,6 +42,7 @@ export function DevPage() {
   // Component Studio state
   const [uiPreset, setUiPreset] = useState<UiPreset>("inventory");
   const [invMode, setInvMode] = useState<"survival" | "split" | "full">("survival");
+  const [invFilled, setInvFilled] = useState(true);
   const [chestKind, setChestKind] = useState("single");
   const [wsKind, setWsKind] = useState("crafting");
   const [bookMode, setBookMode] = useState("edit");
@@ -121,14 +123,16 @@ export function DevPage() {
     let body = "";
     if (uiPreset === "inventory") {
       body = invMode === "survival"
-        ? `<mc-inventory mode="survival" filled="true"></mc-inventory>`
+        ? `<mc-inventory mode="survival" filled="${invFilled ? "true" : "false"}"></mc-inventory>`
         : `<mc-inventory mode="${invMode}" tab="construction"></mc-inventory>`;
     } else if (uiPreset === "chests") body = `<mc-chest kind="${chestKind}" show-inventory="true"></mc-chest>`;
     else if (uiPreset === "workstations") body = `<mc-workstation kind="${wsKind}" mode="${wsKind === "crafting" || wsKind === "furnace" ? "split" : "single"}" show-inventory="true"></mc-workstation>`;
     else if (uiPreset === "book") body = `<mc-book mode="${bookMode}"></mc-book>`;
-    else body = `<mc-hud kind="full"></mc-hud>\n<mc-hud kind="effects"></mc-hud>\n<mc-tooltip title="下界合金剑" rarity="rare" lines="锋利 V|抢夺 III|耐久 III|经验修补" muted="耐久: 1711 / 2031"></mc-tooltip>`;
+    else if (uiPreset === "text") {
+      body = `<mc-text shadow text="§l§g基岩版 §s钻石 §u紫水晶 §v树脂 §r§o斜体 §r§kHello§r §k乱码"></mc-text>\n<mc-tooltip title="§l§6传送菜单" lines="§7点击选择目的地|§a§l在线 32 人" muted="minecraft:ender_pearl"></mc-tooltip>`;
+    } else body = `<mc-hud kind="full"></mc-hud>\n<mc-hud kind="effects"></mc-hud>\n<mc-tooltip title="下界合金剑" rarity="rare" lines="锋利 V|抢夺 III|耐久 III|经验修补" muted="耐久: 1711 / 2031"></mc-tooltip>`;
     return `<link rel="stylesheet" href="${cdnOrigin}/mc-overlays.css" />\n<script type="module" src="${cdnOrigin}/mc-ui.js"></script>\n\n${body}`;
-  }, [uiPreset, invMode, chestKind, wsKind, bookMode, cdnOrigin]);
+  }, [uiPreset, invMode, invFilled, chestKind, wsKind, bookMode, cdnOrigin]);
 
   const integrationExamples = useMemo<Record<ExampleTab, { label: string; desc: string; code: string }>>(() => ({
     icons: {
@@ -333,7 +337,7 @@ console.log(resolveServerItem("minecraft:wool", 14));
             <div className="mc-sidebar-heading">开发者工具与资产</div>
             <div className="mc-sidebar-list">
               {[
-                { key: "components" as DevTab, label: "原版 UI 组件库", icon: "crafting_table", badge: "9" },
+                { key: "components" as DevTab, label: "原版 UI 组件库", icon: "crafting_table", badge: "10" },
                 { key: "sprites" as DevTab, label: "UI 贴图素材库", icon: "painting", badge: String(uiAssets.length) },
                 { key: "tools" as DevTab, label: "ID 解析 & 耐久调试", icon: "comparator", badge: "工具" },
                 { key: "cdn" as DevTab, label: "CDN 镜像 & 下载", icon: "ender_chest", badge: "10 文件" },
@@ -371,6 +375,7 @@ console.log(resolveServerItem("minecraft:wool", 14));
                   ["workstations", "工具操作台 (11)"],
                   ["book", "书与笔 / 成书"],
                   ["hud", "HUD & Tooltip"],
+                  ["text", "§ 文本格式化"],
                 ] as const).map(([k, lbl]) => (
                   <button
                     key={k}
@@ -388,6 +393,11 @@ console.log(resolveServerItem("minecraft:wool", 14));
                   <button type="button" className={`mc-btn sm${invMode === "survival" ? " active" : ""}`} onClick={() => setInvMode("survival")}>仅背包视图</button>
                   <button type="button" className={`mc-btn sm${invMode === "split" ? " active" : ""}`} onClick={() => setInvMode("split")}>双栏视图（配方/目录 + 背包）</button>
                   <button type="button" className={`mc-btn sm${invMode === "full" ? " active" : ""}`} onClick={() => setInvMode("full")}>全宽目录</button>
+                  {invMode === "survival" && (
+                    <label className="mc-check-btn" style={{ padding: "4px 8px", fontSize: 11 }}>
+                      <input type="checkbox" checked={invFilled} onChange={(e) => setInvFilled(e.target.checked)} /> 填充示例物品
+                    </label>
+                  )}
                 </div>
               )}
 
@@ -432,10 +442,7 @@ console.log(resolveServerItem("minecraft:wool", 14));
                   <div style={{ padding: 24 }}>正在加载组件素材...</div>
                 ) : uiPreset === "inventory" ? (
                   invMode === "survival" ? (
-                    <>
-                      <mc-inventory mode="survival" filled="true" />
-                      <mc-inventory mode="survival" filled="false" />
-                    </>
+                    <mc-inventory key={`survival-${invFilled}`} mode="survival" filled={invFilled ? "true" : "false"} />
                   ) : (
                     <mc-inventory key={invMode} mode={invMode} tab="construction" />
                   )
@@ -445,6 +452,21 @@ console.log(resolveServerItem("minecraft:wool", 14));
                   <mc-workstation key={wsKind} kind={wsKind} mode={wsKind === "crafting" || wsKind === "furnace" ? "split" : "single"} />
                 ) : uiPreset === "book" ? (
                   <mc-book key={bookMode} mode={bookMode} />
+                ) : uiPreset === "text" ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%" }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      <mc-text shadow text="§l§g基岩版 §s钻石 §u紫水晶 §v树脂 §r§o斜体 §r§kHello§r §k乱码" style={{ fontSize: 16 }} />
+                      <a className="mc-btn sm primary" href={`./text.html${buildPreservedQuery()}`}>
+                        打开完整「文本颜色代码」工坊 →
+                      </a>
+                    </div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-start" }}>
+                      <mc-tooltip title="§l§6传送菜单" lines="§7点击选择目的地|§a§l在线 32 人" muted="minecraft:ender_pearl" />
+                      <div className="mc-form-btn" style={{ width: 220 }}>
+                        <mc-text text={"§l§6传送菜单\n§7点击选择目的地"} />
+                      </div>
+                    </div>
+                  </div>
                 ) : (
                   <>
                     <mc-hud kind="full" />

@@ -17,6 +17,7 @@ import {
   fetchJsonStrict,
   formatHex,
   formatInt16Hex,
+  getResourceTexturePaths,
   getUrlParams,
   iconUrlFor,
   loadWithFallback,
@@ -216,6 +217,10 @@ export function CatalogPage() {
       for (const loc of ["zh_CN", "zh_TW", "en_US"] as LocaleKey[]) {
         const alt = docs[loc]?.__byCat?.[tab]?.get(it.namespace)?.name;
         if (alt && alt.toLowerCase().includes(q)) return true;
+      }
+      if (tab === "item" || tab === "block") {
+        const tps = getResourceTexturePaths(resolveIndex, it.namespace);
+        if (tps.some((tp) => tp.path.toLowerCase().includes(q))) return true;
       }
       return false;
     });

@@ -273,6 +273,104 @@ export function buildGithubIssueUrl(
   return u.toString();
 }
 
+export interface TextureFaceEntry {
+  key: string;
+  label: string;
+  path: string;
+}
+
+const TEXTURE_FACE_LABELS: Record<string, string> = {
+  item: "物品",
+  block: "方块",
+  front: "正面",
+  back: "背面",
+  up_down: "顶/底面",
+  up: "顶面",
+  down: "底面",
+  side: "侧面",
+  pot: "盆栽",
+  north: "正面",
+  south: "南面",
+  east: "东面",
+  west: "西面",
+};
+
+const TEXTURE_FACE_ORDER = ["item", "front", "up", "up_down", "back", "side", "down", "north", "south", "east", "west", "pot", "block"];
+
+/**
+ * Returns official Bedrock resource-pack texture path(s) (e.g. `textures/items/compass_item`
+ * or per-face paths for multi-face blocks) from `resolve-map.json`.
+ */
+export function getResourceTexturePaths(
+  resolveIndexOrMap: ResolveIndex | any | null,
+  ns: string
+): TextureFaceEntry[] {
+  const map = resolveIndexOrMap?.map ?? resolveIndexOrMap;
+  const textures = map?.textures;
+  if (!textures || !ns) return [];
+  const clean = String(ns).replace(/^minecraft:/, "");
+  const raw = textures[clean] ?? textures[map?.aliases?.[clean]];
+  if (!raw) return [];
+  if (typeof raw === "string") {
+    return [{ key: "default", label: "", path: raw }];
+  }
+  const keys = Object.keys(raw).sort((a, b) => {
+    const ia = TEXTURE_FACE_ORDER.indexOf(a);
+    const ib = TEXTURE_FACE_ORDER.indexOf(b);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+  return keys.map((k) => ({
+    key: k,
+    label: TEXTURE_FACE_LABELS[k] || k,
+    path: raw[k],
+  }));
+}
+
+export function normalizeResourceTexturePath(rawPath: string): string {
+  return String(rawPath || "")
+    .trim()
+    .replace(/^\/+/, "")
+    .replace(/\.(png|tga)$/i, "");
+}
+
+/**
+ * Resolves a Bedrock resource-pack path (e.g. `textures/blocks/furnace_front_off`)
+ * to its authentic 2D vanilla PNG URL, with automatic fallback to `Mojang/bedrock-samples@main`.
+ */
+export function buildResourceTextureUrls(
+  rawPath: string,
+  dataBase: string,
+  source: CdnSourceKey = "jsdmirror"
+): { primary: string; fallback: string } {
+  const clean = normalizeResourceTexturePath(rawPath);
+  if (!clean || /^https?:\/\//i.test(clean) || clean.includes("..")) {
+    return { primary: "", fallback: "" };
+  }
+  const encoded = clean.split("/").map(encodeURIComponent).join("/");
+  const base = (dataBase || "").replace(/\/+$/, "");
+  const primary = base ? `${base}/${encoded}.png` : "";
+  const samplesBase = buildCdnBaseUrl("Mojang/bedrock-samples", "main", source, "");
+  const fallback = `${samplesBase}/resource_pack/${encoded}.png`;
+  return { primary: primary || fallback, fallback: primary ? fallback : "" };
+}
+
+/**
+ * Builds an absolute public CDN URL for a rendered `bedrock-data` icon (`images_<size>/<ns>.png`),
+ * safe to embed directly into Bedrock form code even when previewing against local `/data`.
+ */
+export function buildPublicIconUrl(
+  opts: { repo: string; ref: string; source: CdnSourceKey; customBase?: string },
+  ns: string,
+  size: IconSize = "128"
+): string {
+  const custom = (opts.customBase || "").trim().replace(/\/+$/, "");
+  const useCustom = /^https?:\/\/(?!localhost\b|127\.0\.0\.1\b)/i.test(custom);
+  const base = useCustom
+    ? custom
+    : buildCdnBaseUrl(opts.repo, opts.ref, opts.source, "");
+  return `${base}/images_${size}/${encodeURIComponent(ns)}.png`;
+}
+
 export async function copyText(text: string, onToast?: (msg: string) => void): Promise<void> {
   try {
     await navigator.clipboard.writeText(text);

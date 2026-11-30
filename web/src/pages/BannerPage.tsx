@@ -261,6 +261,8 @@ export function BannerPage() {
           <span style={{ fontWeight: 800, fontSize: 13 }}>工坊工具：</span>
           <a className="mc-btn" href={`./trims.html${qs}`}>盔甲纹饰 3D 试衣间</a>
           <a className="mc-btn active" href={`./banner.html${qs}`}>旗帜工坊</a>
+          <a className="mc-btn" href={`./text.html${qs}`}>文本颜色代码</a>
+          <a className="mc-btn" href={`./form.html${qs}`}>表单工坊</a>
         </div>
         <span className="mc-box-sub">42 种官方图案 · 无限叠加 · 支持导入到 3D 旗帜盾</span>
       </div>

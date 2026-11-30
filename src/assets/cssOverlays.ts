@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { decodePng, encodePng, type RgbaImage } from "./pngCodec.ts";
-import { decodeTga } from "./tga.ts";
+import { compositeDyeableItemTga, compositeOverlayTga, decodeTga } from "./tga.ts";
 
 export interface OverlayManifest {
     glint: string | null;
@@ -357,6 +357,15 @@ const VANILLA_UI_FILES: Array<{ src: string; dst: string }> = [
     { src: "book_frame.png", dst: "book_frame.png" },
     { src: "book_pageedge_left.png", dst: "book_edge_left.png" },
     { src: "book_pageedge_right.png", dst: "book_edge_right.png" },
+    // Sign edit screen wood backgrounds (text studio sign preview)
+    { src: "sign.png", dst: "sign_oak.png" },
+    { src: "sign_spruce.png", dst: "sign_spruce.png" },
+    { src: "sign_birch.png", dst: "sign_birch.png" },
+    { src: "sign_jungle.png", dst: "sign_jungle.png" },
+    { src: "sign_acacia.png", dst: "sign_acacia.png" },
+    { src: "sign_darkoak.png", dst: "sign_dark_oak.png" },
+    { src: "sign_crimson.png", dst: "sign_crimson.png" },
+    { src: "sign_warped.png", dst: "sign_warped.png" },
 ];
 
 /**
@@ -764,4 +773,58 @@ export function exportTrims3dAssets(params: {
     };
     fs.writeFileSync(path.join(outDir, "manifest.json"), JSON.stringify(manifest), "utf8");
     return manifest;
+}
+
+/**
+ * Exports all referenced Bedrock resource-pack raw 2D textures (`textures/items/*.png`,
+ * `textures/blocks/*.png`, etc.) into `<outDir>/textures/...` as browser-ready PNGs
+ * (converting Mojang's `.tga` textures cleanly to `.png`).
+ */
+export function exportBedrockTextures(opts: {
+    bedrockDir: string;
+    outDir: string;
+    texturePaths: Record<string, string | Record<string, string>>;
+}): { total: number; copiedPng: number; convertedTga: number } {
+    const uniquePaths = new Set<string>();
+    for (const val of Object.values(opts.texturePaths)) {
+        if (typeof val === "string") {
+            uniquePaths.add(val);
+        } else if (val && typeof val === "object") {
+            for (const p of Object.values(val)) {
+                if (typeof p === "string") uniquePaths.add(p);
+            }
+        }
+    }
+
+    let copiedPng = 0;
+    let convertedTga = 0;
+
+    for (const rel of uniquePaths) {
+        const clean = rel.replace(/^\/+/, "").replace(/\.(png|tga)$/i, "");
+        if (!clean || clean.includes("..")) continue;
+        const parts = clean.split("/");
+        const srcPng = path.join(opts.bedrockDir, ...parts) + ".png";
+        const srcTga = path.join(opts.bedrockDir, ...parts) + ".tga";
+        const dstPng = path.join(opts.outDir, ...parts) + ".png";
+
+        if (fs.existsSync(srcPng)) {
+            fs.mkdirSync(path.dirname(dstPng), { recursive: true });
+            fs.copyFileSync(srcPng, dstPng);
+            copiedPng++;
+        } else if (fs.existsSync(srcTga)) {
+            fs.mkdirSync(path.dirname(dstPng), { recursive: true });
+            let img = decodeTga(fs.readFileSync(srcTga));
+            if (clean === "textures/blocks/grass_side") {
+                img = compositeOverlayTga(img, "#79C05A");
+            } else if (clean.startsWith("textures/items/leather_")) {
+                img = compositeDyeableItemTga(img, "#A06540");
+            } else if (clean === "textures/items/fireworks_charge") {
+                img = compositeDyeableItemTga(img, "#888888");
+            }
+            fs.writeFileSync(dstPng, encodePng({ width: img.width, height: img.height, data: img.rgba }));
+            convertedTga++;
+        }
+    }
+
+    return { total: copiedPng + convertedTga, copiedPng, convertedTga };
 }

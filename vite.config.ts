@@ -54,6 +54,8 @@ export default defineConfig({
         index: path.join(ROOT, "web", "index.html"),
         trims: path.join(ROOT, "web", "trims.html"),
         banner: path.join(ROOT, "web", "banner.html"),
+        text: path.join(ROOT, "web", "text.html"),
+        form: path.join(ROOT, "web", "form.html"),
         dev: path.join(ROOT, "web", "dev.html"),
       },
     },

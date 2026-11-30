@@ -1266,6 +1266,178 @@ export class BedrockPack {
     }
 }
 
+export type BedrockTexturePathEntry = string | Record<string, string>;
+
+const MOB_HEAD_IDS = new Set([
+    "skull",
+    "skeleton_skull",
+    "wither_skeleton_skull",
+    "zombie_head",
+    "player_head",
+    "creeper_head",
+    "dragon_head",
+    "piglin_head",
+]);
+
+const NON_ICON_ENTITY_BLOCK_IDS = new Set([
+    "banner",
+    "standing_banner",
+    "wall_banner",
+    "shield",
+]);
+
+/**
+ * Resolves official Bedrock resource-pack texture paths (without file extension,
+ * e.g. `textures/items/compass_item` or `{ up, front, side, down }`) for items and blocks,
+ * suitable for ActionFormData / LSE button icons and catalog inspection.
+ */
+export function buildBedrockTexturePaths(
+    bedrock: BedrockPack,
+    ids: Iterable<string>
+): Record<string, BedrockTexturePathEntry> {
+    const out: Record<string, BedrockTexturePathEntry> = {};
+    const norm = (p: string | undefined | null): string | null => {
+        if (!p) return null;
+        const clean = p.replace(/\\/g, "/").replace(/^\/+/, "").replace(/\.(png|tga)$/i, "");
+        return clean || null;
+    };
+
+    const sortedIds = [...new Set(ids)].sort((a, b) => a.localeCompare(b));
+    for (const rawId of sortedIds) {
+        const id = stripMcPrefix(rawId);
+
+        // Mob heads/skulls, banners, and shield are rendered from 3D entity models in Bedrock
+        // (blocks.json only assigns break-particle textures like `soul_sand` / `planks_oak`).
+        if (MOB_HEAD_IDS.has(id) || NON_ICON_ENTITY_BLOCK_IDS.has(id)) {
+            continue;
+        }
+
+        const itemPath = norm(bedrock.getItemSpriteTexture(id)?.relPath);
+        const faces = bedrock.getBlockFaceTextures(id, true);
+
+        // Beds & signs only use planks_* in blocks.json for break particles; expose their 2D item sprite cleanly.
+        const isParticleOnlyBlock =
+            id === "bed" ||
+            id.endsWith("_bed") ||
+            id === "standing_sign" ||
+            id === "wall_sign" ||
+            id.endsWith("_sign");
+        if (itemPath && isParticleOnlyBlock) {
+            out[id] = itemPath;
+            continue;
+        }
+
+        if (!faces) {
+            const fallback = itemPath ?? norm(bedrock.getInventory2DBlockSprite(id)?.relPath);
+            if (fallback && !fallback.startsWith("textures/entity/")) out[id] = fallback;
+            continue;
+        }
+
+        const up = norm(faces.up?.relPath);
+        const down = norm(faces.down?.relPath);
+        const north = norm(faces.north?.relPath);
+        const south = norm(faces.south?.relPath);
+        const east = norm(faces.east?.relPath);
+        const west = norm(faces.west?.relPath);
+        const allSix = [up, down, north, south, east, west].filter((x): x is string => Boolean(x));
+        if (allSix.length === 0) {
+            if (itemPath && !itemPath.startsWith("textures/entity/")) out[id] = itemPath;
+            continue;
+        }
+
+        const uniqueSix = new Set(allSix);
+        if (uniqueSix.size === 1) {
+            const single = allSix[0];
+            if (itemPath && itemPath !== single) {
+                out[id] = { item: itemPath, block: single };
+            } else {
+                out[id] = single;
+            }
+            continue;
+        }
+
+        const rec: Record<string, string> = {};
+        const usedPaths = new Set<string>();
+        const put = (key: string, val: string | null) => {
+            if (!val || usedPaths.has(val) || rec[key]) return;
+            rec[key] = val;
+            usedPaths.add(val);
+        };
+
+        if (itemPath && !itemPath.startsWith("textures/entity/")) put("item", itemPath);
+
+        const horiz: Array<["north" | "south" | "east" | "west", string | null]> = [
+            ["north", north],
+            ["south", south],
+            ["east", east],
+            ["west", west],
+        ];
+        const counts = new Map<string, number>();
+        for (const [, p] of horiz) {
+            if (p) counts.set(p, (counts.get(p) ?? 0) + 1);
+        }
+
+        let majPath: string | null = null;
+        let majCount = 0;
+        for (const [p, cnt] of counts.entries()) {
+            if (cnt > majCount || (cnt === majCount && majPath && /side/i.test(p) && !/side/i.test(majPath))) {
+                majPath = p;
+                majCount = cnt;
+            }
+        }
+
+        // Semantic key inference for horizontal directional faces
+        const semanticKeyFor = (dir: string, p: string, nonMajCount: number): string => {
+            const base = p.split("/").pop() || p;
+            if (/(?:^|_)(front|face)(?:_|$)/i.test(base) && !rec.front) return "front";
+            if (/(?:^|_)back(?:_|$)/i.test(base) && !rec.back) return "back";
+            if (/(?:^|_)top(?:_|$)/i.test(base) && !rec.up && !rec.up_down) return "up";
+            if (/(?:^|_)bottom(?:_|$)/i.test(base) && !rec.down && !rec.up_down) return "down";
+            if (/(?:^|_)pot(?:_|$)/i.test(base) && !rec.pot) return "pot";
+            if (nonMajCount === 1 && !rec.front) return "front";
+            return dir;
+        };
+
+        // Add vertical faces unless they duplicate the horizontal majority `side` (e.g. barrel, stained_glass_pane)
+        if (up && down && up === down) {
+            if (up !== majPath) put("up_down", up);
+        } else {
+            if (up && up !== majPath) put("up", up);
+            if (down && down !== majPath) put("down", down);
+        }
+
+        if (counts.size === 1 && majPath) {
+            put("side", majPath);
+        } else if (majPath && majCount >= 2) {
+            const nonMaj: Array<[string, string]> = [];
+            const seenNonMaj = new Set<string>();
+            for (const [dir, p] of horiz) {
+                if (p && p !== majPath && !seenNonMaj.has(p)) {
+                    seenNonMaj.add(p);
+                    nonMaj.push([dir, p]);
+                }
+            }
+            for (const [dir, p] of nonMaj) {
+                put(semanticKeyFor(dir, p, nonMaj.length), p);
+            }
+            put("side", majPath);
+        } else {
+            for (const [dir, p] of horiz) {
+                if (p) put(semanticKeyFor(dir, p, counts.size), p);
+            }
+        }
+
+        const keys = Object.keys(rec);
+        if (keys.length === 1) {
+            out[id] = rec[keys[0]];
+        } else if (keys.length > 1) {
+            out[id] = rec;
+        }
+    }
+
+    return out;
+}
+
 export function loadBedrockMetadata(metaDir: string): BedrockMetadata {
     const readList = (fileName: string, arrayKey: string): BedrockMetadataEntry[] => {
         const fp = path.join(metaDir, fileName);

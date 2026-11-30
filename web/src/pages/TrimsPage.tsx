@@ -1088,6 +1088,8 @@ export function TrimsPage() {
           <span style={{ fontWeight: 800, fontSize: 13 }}>工坊工具：</span>
           <a className="mc-btn active" href={`./trims.html${qs}`}>盔甲纹饰 3D 试衣间</a>
           <a className="mc-btn" href={`./banner.html${qs}`}>旗帜工坊</a>
+          <a className="mc-btn" href={`./text.html${qs}`}>文本颜色代码</a>
+          <a className="mc-btn" href={`./form.html${qs}`}>表单工坊</a>
         </div>
         <span className="mc-box-sub">Three.js WebGL 实时渲染 · 支持 18 种纹饰 / 3D 旗帜盾 / 透明 PNG 导出</span>
       </div>
