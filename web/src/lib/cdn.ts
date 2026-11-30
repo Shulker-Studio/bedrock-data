@@ -51,9 +51,118 @@ export function buildCdnBaseUrl(repo: string, ref: string, source: CdnSourceKey 
   return (CDN_SOURCES[source] || CDN_SOURCES.jsdmirror).build(repo, ref);
 }
 
-export function resolveUiBaseUrl(repo: string, source: CdnSourceKey = "jsdmirror", customBase = ""): string {
+export function resolveUiBaseUrl(
+  repo: string,
+  source: CdnSourceKey = "jsdmirror",
+  customBase = "",
+  pinnedDataSha = ""
+): string {
   if (customBase) return customBase.replace(/\/+$/, "");
-  return buildCdnBaseUrl(repo, "data", source, "");
+  return buildCdnBaseUrl(repo, pinnedDataSha || "data", source, "");
+}
+
+/** 构造对外复制直链与示例代码用的干净数据根 URL（保留 `@data` 或显式版本 Tag，不混入临时短 hash）。 */
+export function buildShareBaseUrl(opts: {
+  repo: string;
+  ref: string;
+  source: CdnSourceKey;
+  customBase?: string;
+}): string {
+  return buildCdnBaseUrl(opts.repo, opts.ref, opts.source, opts.customBase || "");
+}
+
+/** 构造对外复制直链与示例代码用的干净 `data` UI 根 URL。 */
+export function buildShareUiBaseUrl(opts: {
+  repo: string;
+  source: CdnSourceKey;
+  customBase?: string;
+}): string {
+  if (opts.customBase) return opts.customBase.replace(/\/+$/, "");
+  return buildCdnBaseUrl(opts.repo, "data", opts.source, "");
+}
+
+const DATA_SHA_CACHE_TTL_MS = 5 * 60 * 1000;
+const dataShaPending = new Map<string, Promise<string | null>>();
+
+function readCachedDataSha(repo: string): string | null {
+  try {
+    const raw = sessionStorage.getItem(`bedrock-data:data-sha:${repo}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { sha?: unknown; ts?: unknown };
+    if (
+      typeof parsed?.sha === "string" &&
+      typeof parsed?.ts === "number" &&
+      Date.now() - parsed.ts < DATA_SHA_CACHE_TTL_MS
+    ) {
+      return parsed.sha;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+function writeCachedDataSha(repo: string, sha: string): void {
+  try {
+    sessionStorage.setItem(
+      `bedrock-data:data-sha:${repo}`,
+      JSON.stringify({ sha, ts: Date.now() })
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearDataBranchShaCache(repo: string): void {
+  dataShaPending.delete(repo);
+  try {
+    sessionStorage.removeItem(`bedrock-data:data-sha:${repo}`);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+/**
+ * 查询 `data` 分支最新 7 位提交短 hash（带 5 分钟会话缓存与并发去重，失败静默返回 null 回退 `@data`）。
+ */
+export async function fetchDataBranchShortSha(
+  repo: string,
+  opts?: { force?: boolean }
+): Promise<string | null> {
+  if (opts?.force) {
+    clearDataBranchShaCache(repo);
+  } else {
+    const cached = readCachedDataSha(repo);
+    if (cached) return cached;
+  }
+
+  const inflight = dataShaPending.get(repo);
+  if (inflight) return inflight;
+
+  const task = (async (): Promise<string | null> => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 2500);
+    try {
+      const res = await fetch(`https://api.github.com/repos/${repo}/commits/data`, {
+        signal: ctrl.signal,
+        headers: { Accept: "application/vnd.github+json" },
+      });
+      if (!res.ok) return null;
+      const doc = (await res.json()) as { sha?: unknown };
+      if (typeof doc?.sha !== "string" || !/^[0-9a-f]{7,40}$/i.test(doc.sha)) return null;
+      const shortSha = doc.sha.slice(0, 7).toLowerCase();
+      writeCachedDataSha(repo, shortSha);
+      return shortSha;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+      dataShaPending.delete(repo);
+    }
+  })();
+
+  dataShaPending.set(repo, task);
+  return task;
 }
 
 export function buildPreservedQuery(overrides: Record<string, string | null | undefined> = {}, params = getUrlParams()): string {

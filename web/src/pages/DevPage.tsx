@@ -13,6 +13,8 @@ import {
   type ResolveMapDocument,
   buildCdnBaseUrl,
   buildPreservedQuery,
+  buildShareBaseUrl,
+  buildShareUiBaseUrl,
   copyText,
   dataPathUrl,
   fetchJsonOptional,
@@ -111,8 +113,9 @@ export function DevPage() {
     onError: (err) => console.error(err),
   });
 
-  const cdnOrigin = settings.uiBase || buildCdnBaseUrl(settings.repo, "data", settings.source, settings.customBase);
-  const dataOrigin = settings.dataBase || buildCdnBaseUrl(settings.repo, settings.ref, settings.source, settings.customBase);
+  const cdnOrigin = buildShareUiBaseUrl(settings);
+  const dataOrigin = buildShareBaseUrl(settings);
+  const renderUiOrigin = settings.uiBase || cdnOrigin;
   // 当前数据分支的路径真相源：代码示例与直链一律由它推导，避免把目录布局写死在字符串里。
   const dp = settings.dataPaths ?? resolveDataPaths(null);
   const dataUrl = (rel: string) => dataPathUrl(dataOrigin, rel);
@@ -520,10 +523,12 @@ console.log(resolveServerItem("minecraft:wool", 14));
 
               <div className="mc-ui-asset-grid">
                 {filteredAssets.map((name) => {
-                  const u = `${cdnOrigin}/overlays/ui/${encodeURIComponent(name)}.png`;
+                  const encName = encodeURIComponent(name);
+                  const renderU = `${renderUiOrigin}/overlays/ui/${encName}.png`;
+                  const copyU = `${cdnOrigin}/overlays/ui/${encName}.png`;
                   return (
-                    <div key={name} className="mc-ui-asset-card" onClick={() => copyText(u, showToast)} title="点击复制直链">
-                      <img loading="lazy" src={u} alt={name} />
+                    <div key={name} className="mc-ui-asset-card" onClick={() => copyText(copyU, showToast)} title="点击复制直链">
+                      <img loading="lazy" src={renderU} alt={name} />
                       <span style={{ wordBreak: "break-all" }}>{name}.png</span>
                     </div>
                   );
@@ -560,6 +565,7 @@ console.log(resolveServerItem("minecraft:wool", 14));
                 </div>
                 {resolverHit && settings.dataBase ? (() => {
                   const resUrl = iconUrlFor(settings.dataBase, meta, resolveIndex, resolverHit.category, resolverHit.target, "128");
+                  const resCopyUrl = iconUrlFor(dataOrigin, meta, resolveIndex, resolverHit.category, resolverHit.target, "128");
                   const texFaces = getResourceTexturePaths(resolveIndex, resolverHit.target);
                   return (
                     <div className="mc-resolve-banner" style={{ marginBottom: 0 }}>
@@ -568,7 +574,7 @@ console.log(resolveServerItem("minecraft:wool", 14));
                         alt={resolverHit.target}
                         className="mc-copy-icon"
                         title="点击复制 128px 直链"
-                        onClick={() => copyText(resUrl, showToast)}
+                        onClick={() => copyText(resCopyUrl, showToast)}
                       />
                       <div style={{ flex: 1 }}>
                         <div><strong>命中规则</strong>：{resolverHit.via}</div>
@@ -593,7 +599,7 @@ console.log(resolveServerItem("minecraft:wool", 14));
                       <button
                         type="button"
                         className="mc-btn primary sm"
-                        onClick={() => copyText(resUrl, showToast)}
+                        onClick={() => copyText(resCopyUrl, showToast)}
                       >
                         复制 128px 直链
                       </button>

@@ -4,6 +4,8 @@ import {
   type CdnSourceKey,
   type DataPaths,
   type MetaLike,
+  clearDataBranchShaCache,
+  fetchDataBranchShortSha,
   fetchJsonOptional,
   fetchJsonStrict,
   loadWithFallback,
@@ -40,6 +42,7 @@ export interface UseBedrockDataState<T> {
 
 /**
  * 统一封装全站 CDN 多源回退加载、`meta.json` 路径清单解析与 `SiteSettingsState` 同步。
+ * 当 `ref === "data"` 时自动解析最新 7 位短 commit hash 绕过 jsDelivr 分支缓存。
  */
 export function useBedrockData<T>(options: UseBedrockDataOptions<T>): UseBedrockDataState<T> {
   const [data, setData] = useState<T | null>(null);
@@ -58,57 +61,74 @@ export function useBedrockData<T>(options: UseBedrockDataOptions<T>): UseBedrock
 
     const { settings, updateSettings, allowMissingMeta } = optsRef.current;
 
-    loadWithFallback<{ result: T; meta: MetaLike | null; paths: DataPaths }>({
-      repo: settings.repo,
-      ref: settings.ref,
-      source: settings.source,
-      customBase: settings.customBase,
-      loader: async (base, source) => {
-        const meta = allowMissingMeta
-          ? await fetchJsonOptional<MetaLike>(`${base}/meta.json`)
-          : await fetchJsonStrict<MetaLike>(`${base}/meta.json`);
-        const paths = resolveDataPaths(meta);
-        const result = await optsRef.current.load({ base, source, meta, paths });
-        if (result === null || result === undefined) return null;
-        return { result, meta, paths };
-      },
-    })
-      .then(({ base, source, result: wrapped }) => {
-        if (cancelled) return;
-        const { result, meta, paths } = wrapped;
-        const uiBase = resolveUiBaseUrl(settings.repo, source, settings.customBase);
-        const versionText = optsRef.current.getVersionText
-          ? optsRef.current.getVersionText(result, { base, source, meta, paths })
-          : meta?.bedrockVersion && meta.bedrockVersion !== "local"
-            ? `Bedrock ${meta.bedrockVersion}`
-            : settings.ref;
+    (async () => {
+      const forceSha = settings.refreshNonce > 0;
+      const pinnedDataSha = !settings.customBase
+        ? ((await fetchDataBranchShortSha(settings.repo, forceSha ? { force: true } : undefined)) ?? "")
+        : "";
+      if (cancelled) return;
 
-        setData(result);
-        updateSettings({
-          dataBase: base,
-          uiBase,
-          source,
-          versionText,
-          dataPaths: paths,
-        });
-        optsRef.current.onSuccess?.(result, { base, source, meta, paths, uiBase });
-        setLoading(false);
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        const msg = err instanceof Error ? err.message : String(err);
-        setError(msg);
-        if (optsRef.current.errorVersionText !== undefined) {
-          updateSettings({ versionText: optsRef.current.errorVersionText });
-        }
-        optsRef.current.onError?.(err);
-        setLoading(false);
+      const effectiveRef = settings.ref === "data" && pinnedDataSha ? pinnedDataSha : settings.ref;
+      const loaded = await loadWithFallback<{ result: T; meta: MetaLike | null; paths: DataPaths }>({
+        repo: settings.repo,
+        ref: effectiveRef,
+        source: settings.source,
+        customBase: settings.customBase,
+        loader: async (base, source) => {
+          const meta = allowMissingMeta
+            ? await fetchJsonOptional<MetaLike>(`${base}/meta.json`)
+            : await fetchJsonStrict<MetaLike>(`${base}/meta.json`);
+          const paths = resolveDataPaths(meta);
+          const result = await optsRef.current.load({ base, source, meta, paths });
+          if (result === null || result === undefined) return null;
+          return { result, meta, paths };
+        },
       });
+      if (cancelled) return;
+
+      const { base, source, result: wrapped } = loaded;
+      const { result, meta, paths } = wrapped;
+      const uiBase = resolveUiBaseUrl(settings.repo, source, settings.customBase, pinnedDataSha);
+      const versionText = optsRef.current.getVersionText
+        ? optsRef.current.getVersionText(result, { base, source, meta, paths })
+        : meta?.bedrockVersion && meta.bedrockVersion !== "local"
+          ? `Bedrock ${meta.bedrockVersion}`
+          : settings.ref;
+
+      setData(result);
+      updateSettings({
+        dataBase: base,
+        uiBase,
+        source,
+        versionText,
+        dataPaths: paths,
+        resolvedDataSha: settings.ref === "data" && !settings.customBase ? pinnedDataSha : "",
+      });
+      optsRef.current.onSuccess?.(result, { base, source, meta, paths, uiBase });
+      setLoading(false);
+    })().catch((err: unknown) => {
+      if (cancelled) return;
+      if (settings.customBase) clearDataBranchShaCache(settings.repo);
+      const msg = err instanceof Error ? err.message : String(err);
+      setError(msg);
+      if (optsRef.current.errorVersionText !== undefined) {
+        updateSettings({ versionText: optsRef.current.errorVersionText });
+      }
+      optsRef.current.onError?.(err);
+      setLoading(false);
+    });
 
     return () => {
       cancelled = true;
     };
-  }, [options.settings.repo, options.settings.ref, options.settings.source, options.settings.customBase, ...extraDeps]);
+  }, [
+    options.settings.repo,
+    options.settings.ref,
+    options.settings.source,
+    options.settings.customBase,
+    options.settings.refreshNonce,
+    ...extraDeps,
+  ]);
 
   return { data, loading, error };
 }

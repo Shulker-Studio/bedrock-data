@@ -15,6 +15,7 @@ import {
   type OverlayManifest,
   type ResolveMapDocument,
   buildPreservedQuery,
+  buildShareUiBaseUrl,
   copyText,
   dataPathUrl,
   getUrlParams,
@@ -189,7 +190,9 @@ export function BannerPage() {
     showToast("已导出 200×400 PNG");
   };
 
-  const cssSnippet = `<link rel="stylesheet" href="${dataPathUrl(settings.uiBase, paths.sdk.overlaysCss)}" />\n<span class="mc-banner${enchanted ? " enchanted" : ""}" style="--mc-banner-width:64px;--mc-banner-base:${colorMap[baseColor]}">\n${layers.map((ly) => `  <i style="--mc-layer-color:${colorMap[ly.color]};--mc-layer-mask:url('${bannerDir}/${ly.pattern}.png')"></i>`).join("\n")}\n</span>`;
+  const shareUiBase = buildShareUiBaseUrl(settings);
+  const shareBannerDir = dataPathUrl(shareUiBase, `${paths.overlays}/banner`);
+  const cssSnippet = `<link rel="stylesheet" href="${dataPathUrl(shareUiBase, paths.sdk.overlaysCss)}" />\n<span class="mc-banner${enchanted ? " enchanted" : ""}" style="--mc-banner-width:64px;--mc-banner-base:${colorMap[baseColor]}">\n${layers.map((ly) => `  <i style="--mc-layer-color:${colorMap[ly.color]};--mc-layer-mask:url('${shareBannerDir}/${ly.pattern}.png')"></i>`).join("\n")}\n</span>`;
   const javaGive = `/give @p minecraft:${baseColor}_banner[minecraft:banner_patterns=[${layers.map((ly) => `{pattern:"minecraft:${ly.pattern}",color:"${ly.color}"}`).join(",")}]] 1`;
   const payload = buildBannerPayload({ baseColor, layers, fabric, enchanted });
   const b64 = encodeBase64Url(payload);

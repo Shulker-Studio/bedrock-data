@@ -99,6 +99,8 @@ interface ItemDetailModalProps {
   versionText: string;
   dataBase: string;
   uiBase: string;
+  /** 对外复制直链使用的干净根地址（保留 `@data` 或显式 Tag）；未传时回退 `dataBase` */
+  shareBase?: string;
   source?: CdnSourceKey;
   meta: MetaLike | null;
   resolveIndex: ResolveIndex | null;
@@ -120,6 +122,7 @@ export function ItemDetailModal({
   versionText,
   dataBase,
   uiBase,
+  shareBase,
   source = "jsdmirror",
   meta,
   resolveIndex,
@@ -337,7 +340,8 @@ export function ItemDetailModal({
     texturePaths.some((tp) => tp.path.startsWith("textures/blocks/"));
   const displayPx: Record<string, number> = { "256": 108, "128": 76, "64": 56, "48": 44 };
   const glintUrl = `${uiBase.replace(/\/+$/, "")}/overlays/glint.png`;
-  const directUrl = iconUrlFor(dataBase, meta, resolveIndex, cat, entry.namespace, selectedSize);
+  const copyBase = shareBase || dataBase;
+  const directUrl = iconUrlFor(copyBase, meta, resolveIndex, cat, entry.namespace, selectedSize);
   const i16 = formatInt16Hex(entry.ID);
   const reportUrl = buildGithubIssueUrl(repo, {
     title: `[条目纠错] ${fullId} (${allNames.zh_CN || entry.name})`,
@@ -375,13 +379,14 @@ export function ItemDetailModal({
           <div className="mc-well" style={{ display: "flex", justifyContent: "center", alignItems: "flex-end", gap: 14, flexWrap: "wrap", marginBottom: 12 }}>
             {sizes.map((sz) => {
               const u = iconUrlFor(dataBase, meta, resolveIndex, cat, entry.namespace, sz);
+              const copyU = iconUrlFor(copyBase, meta, resolveIndex, cat, entry.namespace, sz);
               const d = displayPx[sz] || 64;
               return (
                 <figure
                   key={sz}
                   style={{ margin: 0, textAlign: "center", cursor: "pointer" }}
                   title={`点击复制 ${sz}×${sz} 图片直链`}
-                  onClick={() => copyText(u, onToast)}
+                  onClick={() => copyText(copyU, onToast)}
                 >
                   <span
                     className={`mc-icon mc-copy-icon${enchanted ? " enchanted" : ""}`}
@@ -561,6 +566,7 @@ export function ItemDetailModal({
                     const info = MC_COLORS[c];
                     const variantId = `${c}${suffix}`;
                     const u = iconUrlFor(dataBase, meta, resolveIndex, "item", variantId, selectedSize);
+                    const copyU = iconUrlFor(copyBase, meta, resolveIndex, "item", variantId, selectedSize);
                     const auxCode = `${entry.namespace}:${idx}`;
                     return (
                       <div
@@ -582,7 +588,7 @@ export function ItemDetailModal({
                           height={36}
                           className="pixel mc-copy-icon"
                           title={`点击复制 ${info.zh}${unitZh} (${selectedSize}px) 图片直链`}
-                          onClick={() => copyText(u, onToast)}
+                          onClick={() => copyText(copyU, onToast)}
                         />
                         <div style={{ fontSize: 11, fontWeight: 700, color: "#1c1c1c" }}>{info.zh}{unitZh}</div>
                         <CopyCode value={auxCode} onToast={onToast} style={{ fontSize: 10 }} />

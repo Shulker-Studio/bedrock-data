@@ -7,6 +7,7 @@ import {
   type DataPaths,
   buildGithubIssueUrl,
   buildPreservedQuery,
+  clearDataBranchShaCache,
   iconDirFor,
 } from "../lib/cdn";
 
@@ -40,12 +41,18 @@ export interface SiteSettingsState {
   tags: string[];
   /** 当前数据分支的路径真相源（由 `meta.json` 归一而来，未加载完成时为空） */
   dataPaths: DataPaths | null;
+  /** `ref === "data"` 时自动解析出的 7 位短提交 hash（仅用于界面加载与状态展示） */
+  resolvedDataSha: string;
+  /** 手动刷新最新提交计数器 */
+  refreshNonce: number;
 }
 
 interface ClassicShellProps {
   activePillar: TopPillar;
   settings: SiteSettingsState;
-  onChangeSettings: (patch: Partial<Pick<SiteSettingsState, "ref" | "source" | "locale" | "size" | "customBase">>) => void;
+  onChangeSettings: (
+    patch: Partial<Pick<SiteSettingsState, "ref" | "source" | "locale" | "size" | "customBase" | "refreshNonce">>
+  ) => void;
   toastMsg: string;
   children: React.ReactNode;
 }
@@ -190,7 +197,9 @@ export function ClassicShell({
                   >
                     {settings.tags.map((t) => (
                       <option key={t} value={t}>
-                        {t === "data" ? `最新 (data · ${settings.versionText})` : `版本 Tag: ${t}`}
+                        {t === "data"
+                          ? `最新 (data · ${settings.versionText}${settings.resolvedDataSha ? ` @ ${settings.resolvedDataSha}` : ""})`
+                          : `版本 Tag: ${t}`}
                       </option>
                     ))}
                   </select>
@@ -255,7 +264,7 @@ export function ClassicShell({
                     style={{ flex: 1, minWidth: 140, height: 28, fontSize: 12 }}
                     value={customRefDraft}
                     onChange={(e) => setCustomRefDraft(e.target.value)}
-                    placeholder="如 v1.26.60.5 或 data"
+                    placeholder="如 v1.26.60、data 或提交短 hash"
                   />
                   <button
                     type="button"
@@ -302,8 +311,23 @@ export function ClassicShell({
                   )}
                 </div>
 
-                <div>
-                  当前数据根地址：<code>{settings.dataBase || "..."}/</code>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <span>
+                    当前数据根地址：<code>{settings.dataBase || "..."}/</code>
+                  </span>
+                  {!settings.customBase && settings.ref === "data" && (
+                    <button
+                      type="button"
+                      className="mc-btn sm"
+                      title="清除短 hash 缓存并重新检查 data 分支最新提交"
+                      onClick={() => {
+                        clearDataBranchShaCache(settings.repo);
+                        onChangeSettings({ refreshNonce: settings.refreshNonce + 1 });
+                      }}
+                    >
+                      刷新最新提交
+                    </button>
+                  )}
                 </div>
                 <div>
                   需要下载 JSON / <code>sdk/ui.js</code> / 查看 CDN 接入代码？请前往「

@@ -21,6 +21,8 @@ interface PotionDetailModalProps {
   versionText: string;
   dataBase: string;
   uiBase: string;
+  /** 对外复制直链使用的干净根地址（保留 `@data` 或显式 Tag）；未传时回退 `dataBase` */
+  shareBase?: string;
   meta: MetaLike | null;
   resolveIndex: ResolveIndex | null;
   selectedSize: IconSize;
@@ -38,6 +40,7 @@ export function PotionDetailModal({
   versionText,
   dataBase,
   uiBase,
+  shareBase,
   meta,
   resolveIndex,
   selectedSize,
@@ -61,6 +64,7 @@ export function PotionDetailModal({
   const chain = getBrewingChain(aux);
   const name = potion[locale] || potion.zh_CN || potion.en_US;
   const glintUrl = `${uiBase.replace(/\/+$/, "")}/overlays/glint.png`;
+  const copyBase = shareBase || dataBase;
 
   const forms = [
     {
@@ -69,6 +73,7 @@ export function PotionDetailModal({
       cmdId: `potion:${aux}`,
       itemId: potion.item,
       url: iconUrlFor(dataBase, meta, resolveIndex, "item", potion.item, selectedSize),
+      copyUrl: iconUrlFor(copyBase, meta, resolveIndex, "item", potion.item, selectedSize),
     },
     {
       key: "splash",
@@ -76,6 +81,7 @@ export function PotionDetailModal({
       cmdId: `splash_potion:${aux}`,
       itemId: potion.splash,
       url: iconUrlFor(dataBase, meta, resolveIndex, "item", potion.splash, selectedSize),
+      copyUrl: iconUrlFor(copyBase, meta, resolveIndex, "item", potion.splash, selectedSize),
       hint: "+ 火药",
     },
     {
@@ -84,6 +90,7 @@ export function PotionDetailModal({
       cmdId: `lingering_potion:${aux}`,
       itemId: potion.lingering,
       url: iconUrlFor(dataBase, meta, resolveIndex, "item", potion.lingering, selectedSize),
+      copyUrl: iconUrlFor(copyBase, meta, resolveIndex, "item", potion.lingering, selectedSize),
       hint: "+ 龙息",
     },
     ...(potion.arrow
@@ -94,6 +101,7 @@ export function PotionDetailModal({
             cmdId: `arrow:${potion.arrowAux}`,
             itemId: potion.arrow,
             url: iconUrlFor(dataBase, meta, resolveIndex, "item", potion.arrow, selectedSize),
+            copyUrl: iconUrlFor(copyBase, meta, resolveIndex, "item", potion.arrow, selectedSize),
             hint: "炼药锅蘸箭 / 滞留合成",
           },
         ]
@@ -254,7 +262,7 @@ export function PotionDetailModal({
                     "--mc-glint-url": `url('${glintUrl}')`,
                   }}
                   title={`点击复制 ${selectedSize}px 图片直链`}
-                  onClick={() => copyText(f.url, onToast)}
+                  onClick={() => copyText(f.copyUrl, onToast)}
                 >
                   <img src={f.url} alt={f.itemId} width={64} height={64} />
                 </span>
@@ -275,7 +283,7 @@ export function PotionDetailModal({
                   <button type="button" className="mc-btn sm" onClick={() => copyText(f.cmdId, onToast)}>
                     复制 ID
                   </button>
-                  <button type="button" className="mc-btn sm primary" onClick={() => copyText(f.url, onToast)}>
+                  <button type="button" className="mc-btn sm primary" onClick={() => copyText(f.copyUrl, onToast)}>
                     复制图片
                   </button>
                 </div>

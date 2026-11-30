@@ -16,6 +16,7 @@ import {
   type ResolveMapDocument,
   buildLegacyReverseIndex,
   buildPreservedQuery,
+  buildShareBaseUrl,
   copyText,
   dataPathUrl,
   effectIconUrlFor,
@@ -249,6 +250,7 @@ export function CatalogPage() {
   });
 
   const isVisualTab = tab === "item" || tab === "block" || tab === "entity";
+  const shareBase = buildShareBaseUrl(settings);
   const sideIcon = (ns: string, c: "item" | "block" | "entity" = "item") =>
     settings.dataBase ? iconUrlFor(settings.dataBase, meta, resolveIndex, c, ns, "48") : "";
 
@@ -435,6 +437,7 @@ export function CatalogPage() {
           {/* Legacy ID:Data Resolver Banner */}
           {legacyHit && settings.dataBase && (() => {
             const legacyUrl = iconUrlFor(settings.dataBase, meta, resolveIndex, legacyHit.category, legacyHit.target, settings.size);
+            const legacyCopyUrl = iconUrlFor(shareBase, meta, resolveIndex, legacyHit.category, legacyHit.target, settings.size);
             return (
               <div className="mc-resolve-banner">
                 <img
@@ -442,7 +445,7 @@ export function CatalogPage() {
                   alt={legacyHit.target}
                   className="mc-copy-icon"
                   title="点击复制图标直链"
-                  onClick={() => copyText(legacyUrl, showToast)}
+                  onClick={() => copyText(legacyCopyUrl, showToast)}
                 />
                 <div style={{ flex: 1, minWidth: 180 }}>
                   <div>
@@ -452,7 +455,7 @@ export function CatalogPage() {
                     <span>目标 ID：</span>
                     <CopyCode value={legacyHit.target} onToast={showToast} />
                     <span>直链：</span>
-                    <CopyCode value={legacyUrl} onToast={showToast} title="点击复制图标直链" style={{ wordBreak: "break-all" }}>
+                    <CopyCode value={legacyCopyUrl} onToast={showToast} title="点击复制图标直链" style={{ wordBreak: "break-all" }}>
                       {legacyHit.target}.png
                     </CopyCode>
                   </div>
@@ -460,7 +463,7 @@ export function CatalogPage() {
                 <button
                   type="button"
                   className="mc-btn primary sm"
-                  onClick={() => copyText(legacyUrl, showToast)}
+                  onClick={() => copyText(legacyCopyUrl, showToast)}
                 >
                   复制图标直链
                 </button>
@@ -496,6 +499,10 @@ export function CatalogPage() {
                     const uSplash = iconUrlFor(settings.dataBase, meta, resolveIndex, "item", p.splash, settings.size);
                     const uLinger = iconUrlFor(settings.dataBase, meta, resolveIndex, "item", p.lingering, settings.size);
                     const uArrow = p.arrow ? iconUrlFor(settings.dataBase, meta, resolveIndex, "item", p.arrow, settings.size) : "";
+                    const cDrink = iconUrlFor(shareBase, meta, resolveIndex, "item", p.item, settings.size);
+                    const cSplash = iconUrlFor(shareBase, meta, resolveIndex, "item", p.splash, settings.size);
+                    const cLinger = iconUrlFor(shareBase, meta, resolveIndex, "item", p.lingering, settings.size);
+                    const cArrow = p.arrow ? iconUrlFor(shareBase, meta, resolveIndex, "item", p.arrow, settings.size) : "";
                     const rec = POTION_RECIPES[p.aux];
                     const parentPot = rec?.fromAux !== null && rec?.fromAux !== undefined ? potionsByAux.get(rec.fromAux) : null;
                     return (
@@ -503,10 +510,10 @@ export function CatalogPage() {
                         <td><CopyCode value={String(p.aux)} onToast={showToast} title={`点击复制数据值 ${p.aux}`} /></td>
                         <td onClick={(e) => e.stopPropagation()}>
                           <span className="mc-potion-icons">
-                            <img loading="lazy" className="mc-copy-icon" src={uDrink} alt="drink" title={`饮用 potion:${p.aux} (点击复制 ${settings.size}px 图片直链)`} onClick={() => copyText(uDrink, showToast)} />
-                            <img loading="lazy" className="mc-copy-icon" src={uSplash} alt="splash" title={`喷溅 splash_potion:${p.aux} (点击复制 ${settings.size}px 图片直链)`} onClick={() => copyText(uSplash, showToast)} />
-                            <img loading="lazy" className="mc-copy-icon" src={uLinger} alt="lingering" title={`滞留 lingering_potion:${p.aux} (点击复制 ${settings.size}px 图片直链)`} onClick={() => copyText(uLinger, showToast)} />
-                            {uArrow && <img loading="lazy" className="mc-copy-icon" src={uArrow} alt="arrow" title={`药箭 arrow:${p.arrowAux} (点击复制 ${settings.size}px 图片直链)`} onClick={() => copyText(uArrow, showToast)} />}
+                            <img loading="lazy" className="mc-copy-icon" src={uDrink} alt="drink" title={`饮用 potion:${p.aux} (点击复制 ${settings.size}px 图片直链)`} onClick={() => copyText(cDrink, showToast)} />
+                            <img loading="lazy" className="mc-copy-icon" src={uSplash} alt="splash" title={`喷溅 splash_potion:${p.aux} (点击复制 ${settings.size}px 图片直链)`} onClick={() => copyText(cSplash, showToast)} />
+                            <img loading="lazy" className="mc-copy-icon" src={uLinger} alt="lingering" title={`滞留 lingering_potion:${p.aux} (点击复制 ${settings.size}px 图片直链)`} onClick={() => copyText(cLinger, showToast)} />
+                            {uArrow && <img loading="lazy" className="mc-copy-icon" src={uArrow} alt="arrow" title={`药箭 arrow:${p.arrowAux} (点击复制 ${settings.size}px 图片直链)`} onClick={() => copyText(cArrow, showToast)} />}
                           </span>
                         </td>
                         <td>
@@ -760,6 +767,7 @@ export function CatalogPage() {
           versionText={settings.versionText}
           dataBase={settings.dataBase}
           uiBase={settings.uiBase}
+          shareBase={shareBase}
           source={settings.source}
           meta={meta}
           resolveIndex={resolveIndex}
@@ -779,6 +787,7 @@ export function CatalogPage() {
           versionText={settings.versionText}
           dataBase={settings.dataBase}
           uiBase={settings.uiBase}
+          shareBase={shareBase}
           meta={meta}
           resolveIndex={resolveIndex}
           selectedSize={settings.size}

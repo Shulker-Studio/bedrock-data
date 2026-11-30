@@ -40,6 +40,8 @@ export function useSiteSettings() {
     versionText: "加载中...",
     tags: ["data"],
     dataPaths: null,
+    resolvedDataSha: "",
+    refreshNonce: 0,
   });
 
   useEffect(() => {
