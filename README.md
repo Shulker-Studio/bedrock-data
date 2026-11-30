@@ -120,6 +120,14 @@
   bedrock.iconUrl("minecraft:water", 0, 128);         // .../images_128/water.png
   bedrock.iconUrl("minecraft:oak_door", 0, 128);      // .../images_128/oak_door.png (物品栏 2D)
   bedrock.iconUrl("minecraft:oak_door", 0, 128, { type: "block" }); // .../images_128/block/oak_door.png (放置态 3D)
+
+  // 查询原版材质包贴图路径（可直接用于基岩版表单 ActionFormData / LSE 按钮图标）
+  bedrock.texturePath("minecraft:compass");           // "textures/items/compass_item"
+  bedrock.texturePath("wool:14");                     // "textures/blocks/wool_colored_red"
+  bedrock.texturePath("furnace", 0, "front");         // "textures/blocks/furnace_front_off"
+  bedrock.texturePath("furnace", 0, "top");           // "textures/blocks/furnace_top"
+  bedrock.texturePaths("furnace");                    // { up_down, front, side }
+  bedrock.textureUrl("crafting_table", 0, "top");     // .../textures/blocks/crafting_table_top.png
 </script>
 ```
 

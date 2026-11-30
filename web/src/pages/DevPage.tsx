@@ -12,6 +12,7 @@ import {
   copyText,
   fetchJsonOptional,
   fetchJsonStrict,
+  getResourceTexturePaths,
   iconUrlFor,
   loadWithFallback,
   resolveLegacyQuery,
@@ -156,7 +157,15 @@ const campItem     = bedrock.iconUrl("campfire", 0, 128);                      /
 const campBlock    = bedrock.iconUrl("campfire", 0, 128, { type: "block" });   // 放置态 3D
 const creeperMob   = bedrock.iconUrl("creeper", 0, 256, { type: "entity" });   // 实体 3D
 
-// 4. 盔甲纹饰叠加层 & 附魔流光（同材质自动采用 _darker 深色色板）
+// 4. 查询原版材质包贴图路径（适用于基岩版表单 ActionFormData / LSE 按钮图标）
+const compassTex   = bedrock.texturePath("minecraft:compass");             // "textures/items/compass_item"
+const redWoolTex   = bedrock.texturePath("wool:14");                       // "textures/blocks/wool_colored_red"
+const furnaceFront = bedrock.texturePath("furnace", 0, "front");           // "textures/blocks/furnace_front_off"
+const furnaceTop   = bedrock.texturePath("furnace", 0, "top");             // "textures/blocks/furnace_top"
+const furnaceAll   = bedrock.texturePaths("furnace");                      // { up_down, front, side }
+const craftTopUrl  = bedrock.textureUrl("crafting_table", 0, "top");       // .../textures/blocks/crafting_table_top.png
+
+// 5. 盔甲纹饰叠加层 & 附魔流光（同材质自动采用 _darker 深色色板）
 const trimOverlay  = bedrock.trimUrl("netherite_chestplate", "netherite");
 const glintTex     = bedrock.glintUrl();`,
     },
@@ -553,6 +562,7 @@ console.log(resolveServerItem("minecraft:wool", 14));
                 </div>
                 {resolverHit && settings.dataBase ? (() => {
                   const resUrl = iconUrlFor(settings.dataBase, meta, resolveIndex, resolverHit.category, resolverHit.target, "128");
+                  const texFaces = getResourceTexturePaths(resolveIndex, resolverHit.target);
                   return (
                     <div className="mc-resolve-banner" style={{ marginBottom: 0 }}>
                       <img
@@ -570,6 +580,17 @@ console.log(resolveServerItem("minecraft:wool", 14));
                           <span>· 分类：</span>
                           <CopyCode value={resolverHit.category} onToast={showToast} />
                         </div>
+                        {texFaces.length > 0 && (
+                          <div style={{ marginTop: 4, display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                            <span>材质包路径：</span>
+                            {texFaces.map((fc) => (
+                              <span key={fc.key} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                                {fc.label && <span style={{ fontSize: 11, color: "#444" }}>{fc.label}</span>}
+                                <CopyCode value={fc.path} onToast={showToast} />
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                       <button
                         type="button"
