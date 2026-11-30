@@ -8,6 +8,7 @@
   - [架构与模块化设计（`docs/architecture.md`）](./docs/architecture.md)
   - [数据协议与 SDK API 参考（`docs/api.md`）](./docs/api.md)
   - [部署、GitHub Actions 与本地运行指南（`docs/deployment.md`）](./docs/deployment.md)
+  - [后续演进路线图与新会话执行手册（`docs/roadmap.md`）](./docs/roadmap.md)
 
 ## 目录
 
