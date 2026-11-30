@@ -11,6 +11,7 @@
     "start": "node ./scripts/build-data.ts --auto-download --out ./data-dist --sizes 256,128,64,48 --export-bedatavalue",
     "generate": "node ./scripts/build-data.ts --auto-download --out ./data-dist --sizes 256,128,64,48 --export-bedatavalue",
     "build:data": "node ./scripts/build-data.ts --auto-download --out ./data-dist --sizes 256,128,64,48 --export-bedatavalue",
+    "verify:data": "node ./scripts/verify-data.ts ./data-dist",
     "build:sdk": "node ./scripts/build-sdk.ts --out ./sdk-dist",
     "dev:web": "vite",
     "build:web": "vite build",

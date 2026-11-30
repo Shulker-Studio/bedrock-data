@@ -38,7 +38,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -59,14 +59,14 @@ jobs:
 
     steps:
       - name: Checkout source branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: 'npm'
 
       - name: Ensure Google Chrome is available
@@ -75,7 +75,7 @@ jobs:
 
       - name: Install Chrome fallback
         if: steps.chrome.outputs.installed != 'true'
-        uses: browser-actions/setup-chrome@v1
+        uses: browser-actions/setup-chrome@v2
         id: setup-chrome
 
       - name: Set fallback Chrome path
@@ -98,6 +98,9 @@ jobs:
         env:
           DATA_REVISION: ${{ needs.check-version.outputs.data_revision }}
         run: node ./scripts/build-data.ts --auto-download --out ./data-dist --reuse-dir ./prev-data --sizes 256,128,64,48 --export-bedatavalue --data-revision "${DATA_REVISION}"
+
+      - name: Verify data-dist size budget and Schema v1 contract
+        run: node ./scripts/verify-data.ts ./data-dist
 
       - name: Publish resources to data branch
         env:
