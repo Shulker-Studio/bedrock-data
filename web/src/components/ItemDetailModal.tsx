@@ -271,6 +271,7 @@ export function ItemDetailModal({
       >
         <span className="mc-icon">
           <img src={src} alt={iconId} />
+          {count && count > 1 && <span className="mc-count">{count}</span>}
         </span>
         {isTag && (
           <span
@@ -289,7 +290,6 @@ export function ItemDetailModal({
             #
           </span>
         )}
-        {count && count > 1 && <span className="mc-count">{count}</span>}
       </span>
     );
   };
@@ -747,23 +747,15 @@ export function ItemDetailModal({
                         <button
                           key={`${u.outputId}::${u.recipeIndex}::${u.matchedVia}`}
                           type="button"
-                          className="mc-btn sm"
-                          style={{
-                            justifyContent: "flex-start",
-                            alignItems: "center",
-                            gap: 7,
-                            padding: "5px 7px",
-                            textAlign: "left",
-                            minHeight: 42,
-                          }}
+                          className="mc-usage-card"
                           title={`点击查看 ${outName} (${u.outputId})`}
                           onClick={() => onSelectItem?.(u.outputId)}
                         >
-                          <span className="mc-slot" style={{ width: 32, height: 32, flexShrink: 0 }}>
+                          <span className="mc-slot" style={{ "--mc-slot-size": "38px", flexShrink: 0 }}>
                             <span className="mc-icon">
                               <img src={outSrc} alt={u.outputId} />
+                              {u.recipe.out > 1 && <span className="mc-count">{u.recipe.out}</span>}
                             </span>
-                            {u.recipe.out > 1 && <span className="mc-count">{u.recipe.out}</span>}
                           </span>
                           <span style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
                             <span
@@ -778,7 +770,7 @@ export function ItemDetailModal({
                               {outName}
                             </span>
                             <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 10, color: "#4f4f4f" }}>
-                              <img src={stSrc} width={12} height={12} className="pixel" alt="" />
+                              <img src={stSrc} width={14} height={14} className="pixel" style={{ width: 14, height: 14, flexShrink: 0 }} alt="" />
                               <span>{stInfo.zh}</span>
                               {u.viaTag && <span>· {u.matchedVia}</span>}
                             </span>
