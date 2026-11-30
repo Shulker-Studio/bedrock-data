@@ -1,25 +1,9 @@
-import * as fs from "fs";
-import * as path from "path";
-import { BedrockPack, readJsonWithComments, stripMcPrefix } from "./bedrockPack.ts";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import type { DataValueDocument, DataValueEntry, SupportedLocale } from "../../schema/index.ts";
+import { BedrockPack, readJsonWithComments, stripMcPrefix } from "./pack.ts";
 
-export type SupportedLocale = "zh_CN" | "zh_TW" | "en_US";
-
-export interface DataValueEntry {
-    ID?: string;
-    Hex?: string;
-    namespace: string;
-    name: string;
-    maxLevel?: number;
-}
-
-export interface DataValueDocument {
-    entity: DataValueEntry[];
-    item: DataValueEntry[];
-    block: DataValueEntry[];
-    biome: DataValueEntry[];
-    effect: DataValueEntry[];
-    enchant: DataValueEntry[];
-}
+export type { DataValueDocument, DataValueEntry, SupportedLocale };
 
 interface LocaleTriplet {
     zh_CN: string;

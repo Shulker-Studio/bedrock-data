@@ -1,13 +1,13 @@
-import * as fs from "fs";
-import * as path from "path";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import {
-    type BedrockFaceTextures,
-    BedrockPack,
-    type ResolvedBedrockTexture,
-    stripMcPrefix,
-} from "../assets/bedrockPack.ts";
-import { compositeDyeableItemTga, compositeOverlayTga, decodeTga, type DecodedImage } from "../assets/tga.ts";
-import { type FaceDir, JavaModelLoader } from "./javaModelLoader.ts";
+  type BedrockFaceTextures,
+  BedrockPack,
+  type ResolvedBedrockTexture,
+  stripMcPrefix,
+} from "../bedrock/pack.ts";
+import { compositeDyeableItemTga, compositeOverlayTga, decodeTga, type DecodedImage } from "../image/tga.ts";
+import { type FaceDir, JavaModelLoader } from "./javaModels.ts";
 
 export type TextureOrigin = "bedrock" | "java-fallback";
 

@@ -1,7 +1,14 @@
-import * as fs from "fs";
-import * as path from "path";
-import { BedrockPack, readJsonWithComments, type ResolvedBedrockTexture, stripMcPrefix } from "../assets/bedrockPack.ts";
-import type { FaceDir } from "./javaModelLoader.ts";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import type {
+  EntityBoneSpec,
+  EntityCubeFaceUvSpec,
+  EntityCubeSpec,
+  FaceDir,
+} from "../../schema/index.ts";
+import { BedrockPack, readJsonWithComments, type ResolvedBedrockTexture, stripMcPrefix } from "./pack.ts";
+
+export type { EntityBoneSpec, EntityCubeFaceUvSpec, EntityCubeSpec };
 
 export interface BedrockCubeFaceUv {
     uv: [number, number];
@@ -40,38 +47,6 @@ export interface ParsedBedrockGeo {
     /** False when legacy 1.8 JSON omitted texturewidth/textureheight (should match actual texture file dimensions) */
     explicitTextureSize: boolean;
     bones: BedrockRawBone[];
-}
-
-export interface EntityBoneSpec {
-    name: string;
-    parent?: string;
-    pivot: [number, number, number];
-    /** Propagating bone rotation (applies to cubes AND child bones) */
-    rotation: [number, number, number];
-    /** Optional animation setup translation offset [dx, dy, dz] applied to this bone's group */
-    positionOffset?: [number, number, number];
-    /** Optional animation setup scale [sx, sy, sz] applied to this bone's group */
-    scale?: [number, number, number];
-    /** Legacy 1.8 `bind_pose_rotation` (applies ONLY to this bone's own cubes, NOT child bones!) */
-    bindPoseRotation?: [number, number, number];
-    /** Optional translucency (e.g. `slime`'s translucent outer jelly shell `geometry.slime.armor`) */
-    translucentOpacity?: number;
-    neverRender: boolean;
-    cubes: EntityCubeSpec[];
-}
-
-export interface EntityCubeFaceUvSpec {
-    /** Pixel coordinates [u1, v1, u2, v2] in texture space (0..textureWidth, 0..textureHeight) */
-    uv: [number, number, number, number];
-    rotation?: number;
-}
-
-export interface EntityCubeSpec {
-    from: [number, number, number];
-    to: [number, number, number];
-    pivot?: [number, number, number];
-    rotation?: [number, number, number];
-    faces: Partial<Record<FaceDir, EntityCubeFaceUvSpec>>;
 }
 
 export interface LoadedBedrockEntity {

@@ -1,5 +1,7 @@
-import * as fs from "fs";
-import type { OverlayManifest } from "./cssOverlays.ts";
+import * as fs from "node:fs";
+import type { OverlayManifest, PotionMetaEntry, ResolveMapDocument } from "../../schema/index.ts";
+
+export type { OverlayManifest, PotionMetaEntry, ResolveMapDocument };
 
 export interface LegacyRawData {
     simple: Record<string, string>;
@@ -218,42 +220,6 @@ export function loadLegacyItemData(): LegacyRawData {
     const rawText = fs.readFileSync(new URL("./legacy-item-data.json", import.meta.url), "utf8");
     cachedRawLegacy = JSON.parse(rawText) as LegacyRawData;
     return cachedRawLegacy;
-}
-
-export interface ResolveMapDocument {
-    version: string;
-    generatedAt: string;
-    /** `"flat"`: unified `images_<size>/<id>.png` root, with `block/<id>.png` only for blocks differing from their item, and `entity/<id>.png` */
-    layout: "flat";
-    sizes: number[];
-    imageDirs: Record<string, string>;
-    /** Unified root icon IDs (`images_<size>/<id>.png`: all inventory items + block-only icons) */
-    icons: string[];
-    /** Distinct placed 3D block icon IDs (`images_<size>/block/<id>.png`: only blocks whose 3D form differs from `images_<size>/<id>.png`) */
-    blocks: string[];
-    /** Rendered entity icon IDs (`images_<size>/entity/<id>.png`) */
-    entities: string[];
-    /** Legacy / renamed 1-to-1 ID aliases (`old_id -> canonical_id`) */
-    aliases: Record<string, string>;
-    /** Legacy & active data-value mappings (`id -> { [dataValue]: canonical_id }`) */
-    aux: Record<string, Record<string, string>>;
-    /** Complete Bedrock potion aux metadata (0..46) */
-    potions: Array<{
-        aux: number;
-        effect: string;
-        item: string;
-        splash: string;
-        lingering: string;
-        arrowAux: number | null;
-        arrow: string | null;
-        zh_CN: string;
-        zh_TW: string;
-        en_US: string;
-    }>;
-    /** Pure-CSS overlay metadata (enchantment glint, armor trims, banner pattern masks) */
-    overlays?: OverlayManifest;
-    /** Official Bedrock resource-pack texture paths (string or per-face map) for items & blocks */
-    textures?: Record<string, string | Record<string, string>>;
 }
 
 export interface BuildResolveMapParams {

@@ -1,5 +1,6 @@
-import * as fs from "fs";
-import * as path from "path";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { parseJsonWithComments } from "../jsonc.ts";
 import { getVariantSpriteTextureName } from "./legacyItemMap.ts";
 
 export interface TerrainTextureVariant {
@@ -66,46 +67,7 @@ export interface LocalizationMap {
  */
 export function readJsonWithComments<T = unknown>(filePath: string): T | null {
     if (!fs.existsSync(filePath)) return null;
-    const raw = fs.readFileSync(filePath, "utf8").replace(/^\uFEFF/, "");
-    try {
-        return JSON.parse(raw) as T;
-    } catch {
-        // Strip // comments outside strings and /* */ block comments
-        let out = "";
-        let inStr = false;
-        let escaped = false;
-        for (let i = 0; i < raw.length; i++) {
-            const ch = raw[i];
-            const next = raw[i + 1];
-            if (inStr) {
-                out += ch;
-                if (escaped) {
-                    escaped = false;
-                } else if (ch === "\\") {
-                    escaped = true;
-                } else if (ch === '"') {
-                    inStr = false;
-                }
-            } else {
-                if (ch === '"') {
-                    inStr = true;
-                    out += ch;
-                } else if (ch === "/" && next === "/") {
-                    while (i < raw.length && raw[i] !== "\n") i++;
-                    out += "\n";
-                } else if (ch === "/" && next === "*") {
-                    i += 2;
-                    while (i < raw.length && !(raw[i] === "*" && raw[i + 1] === "/")) i++;
-                    i++;
-                } else {
-                    out += ch;
-                }
-            }
-        }
-        // Remove trailing commas before } or ]
-        const cleaned = out.replace(/,\s*([}\]])/g, "$1");
-        return JSON.parse(cleaned) as T;
-    }
+    return parseJsonWithComments<T>(fs.readFileSync(filePath, "utf8"));
 }
 
 export function parseBedrockLangFile(filePath: string): Map<string, string> {

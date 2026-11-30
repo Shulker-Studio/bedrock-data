@@ -1,14 +1,14 @@
-import * as path from "path";
-import * as fs from "fs";
-import { BedrockPack, stripMcPrefix } from "../assets/bedrockPack.ts";
+import * as path from "node:path";
+import * as fs from "node:fs";
+import { BedrockPack, stripMcPrefix } from "../bedrock/pack.ts";
 import {
-    type FaceDir,
-    JavaModelLoader,
-    type ModelDisplayTransform,
-    type ModelElement,
-    type ModelElementFace,
-    type ResolvedModelPart,
-} from "./javaModelLoader.ts";
+  type FaceDir,
+  JavaModelLoader,
+  type ModelDisplayTransform,
+  type ModelElement,
+  type ModelElementFace,
+  type ResolvedModelPart,
+} from "./javaModels.ts";
 
 export interface SpecialBlockGeometry {
     /** If true, replaces the Java block model completely; if false, overlays on top of it (e.g. enchanting table book) */

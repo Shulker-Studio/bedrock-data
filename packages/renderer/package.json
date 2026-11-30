@@ -1,0 +1,8 @@
+{
+  "name": "@shulker-studio/bedrock-renderer",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  }
+}

@@ -1,58 +1,24 @@
-import * as fs from "fs";
-import * as path from "path";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import type {
+  BedrockRecipesBundle,
+  CompactFurnaceRecipe,
+  CompactRecipe,
+  CompactShapedRecipe,
+  CompactShapelessRecipe,
+  CompactSmithingRecipe,
+  RecipeTagMeta,
+} from "../../schema/index.ts";
 
-export interface RecipeTagMeta {
-    icon: string;
-    zh_CN: string;
-    zh_TW: string;
-    en_US: string;
-}
-
-export interface CompactShapedRecipe {
-    t: "shaped";
-    s: string[];
-    p: string[];
-    k: Record<string, string>;
-    out: number;
-}
-
-export interface CompactShapelessRecipe {
-    t: "shapeless";
-    s: string[];
-    in: string[];
-    out: number;
-}
-
-export interface CompactFurnaceRecipe {
-    t: "furnace";
-    s: string[];
-    in: string;
-    out: number;
-}
-
-export interface CompactSmithingRecipe {
-    t: "smithing";
-    s: string[];
-    tpl: string;
-    base: string;
-    add: string;
-    out: number;
-}
-
-export type CompactRecipe =
-    | CompactShapedRecipe
-    | CompactShapelessRecipe
-    | CompactFurnaceRecipe
-    | CompactSmithingRecipe;
-
-export interface BedrockRecipesBundle {
-    version: string;
-    generatedAt: string;
-    totalRecipes: number;
-    outputCount: number;
-    tags: Record<string, RecipeTagMeta>;
-    byOutput: Record<string, CompactRecipe[]>;
-}
+export type {
+  BedrockRecipesBundle,
+  CompactFurnaceRecipe,
+  CompactRecipe,
+  CompactShapedRecipe,
+  CompactShapelessRecipe,
+  CompactSmithingRecipe,
+  RecipeTagMeta,
+};
 
 const RECIPE_TAGS_META: Record<string, RecipeTagMeta> = {
     "#planks": { icon: "oak_planks", zh_CN: "任意木板", zh_TW: "任意木材", en_US: "Any Planks" },

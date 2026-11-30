@@ -13,6 +13,6 @@
     "allowJs": true,
     "skipLibCheck": true
   },
-  "include": ["src/**/*.ts", "packages/**/*.ts", "tests/**/*.ts"],
+  "include": ["packages/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

@@ -17,7 +17,9 @@
       "@shulker-studio/bedrock-schema": ["./packages/schema/index.ts"],
       "@shulker-studio/bedrock-codec": ["./packages/codec/index.ts"],
       "@shulker-studio/bedrock-resolver/durability": ["./packages/resolver/durability.ts"],
-      "@shulker-studio/bedrock-resolver": ["./packages/resolver/index.ts"]
+      "@shulker-studio/bedrock-resolver": ["./packages/resolver/index.ts"],
+      "@shulker-studio/bedrock-renderer": ["./packages/renderer/index.ts"],
+      "@shulker-studio/bedrock-pack-parser": ["./packages/pack-parser/index.ts"]
     }
   },
   "include": ["web/src/**/*.ts", "web/src/**/*.tsx", "packages/**/*.ts"]

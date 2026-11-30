@@ -1,14 +1,9 @@
-import * as fs from "fs";
-import * as path from "path";
-import { readJsonWithComments, stripMcPrefix } from "../assets/bedrockPack.ts";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import type { FaceDir, ModelDisplayTransform, ModelElementRotation } from "../../schema/index.ts";
+import { readJsonWithComments, stripMcPrefix } from "../bedrock/pack.ts";
 
-export type FaceDir = "up" | "down" | "north" | "south" | "east" | "west";
-
-export interface ModelDisplayTransform {
-    rotation?: [number, number, number];
-    translation?: [number, number, number];
-    scale?: [number, number, number];
-}
+export type { FaceDir, ModelDisplayTransform, ModelElementRotation };
 
 export interface ModelElementFace {
     uv?: [number, number, number, number];
@@ -16,13 +11,6 @@ export interface ModelElementFace {
     rotation?: number;
     tintindex?: number;
     cullface?: string;
-}
-
-export interface ModelElementRotation {
-    origin: [number, number, number];
-    axis: "x" | "y" | "z";
-    angle: number;
-    rescale?: boolean;
 }
 
 export interface ModelElement {

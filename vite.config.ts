@@ -64,6 +64,8 @@ export default defineConfig({
       "@shulker-studio/bedrock-codec": path.join(ROOT, "packages", "codec", "index.ts"),
       "@shulker-studio/bedrock-resolver/durability": path.join(ROOT, "packages", "resolver", "durability.ts"),
       "@shulker-studio/bedrock-resolver": path.join(ROOT, "packages", "resolver", "index.ts"),
+      "@shulker-studio/bedrock-renderer": path.join(ROOT, "packages", "renderer", "index.ts"),
+      "@shulker-studio/bedrock-pack-parser": path.join(ROOT, "packages", "pack-parser", "index.ts"),
     },
   },
   plugins: [react(), serveLocalDataPlugin()],

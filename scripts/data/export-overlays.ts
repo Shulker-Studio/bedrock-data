@@ -1,129 +1,21 @@
-import * as fs from "fs";
-import * as path from "path";
-import { decodePng, encodePng, type RgbaImage } from "./pngCodec.ts";
-import { compositeDyeableItemTga, compositeOverlayTga, decodeTga } from "./tga.ts";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import {
+  BANNER_COLORS,
+  BANNER_COLOR_HEX,
+  BANNER_SHORT_CODES,
+} from "../../packages/codec/index.ts";
+import { decodePng, encodePng, type RgbaImage } from "../../packages/pack-parser/image/png.ts";
+import { compositeDyeableItemTga, compositeOverlayTga, decodeTga } from "../../packages/pack-parser/image/tga.ts";
+import type { OverlayManifest, Trims3dManifest } from "../../packages/schema/index.ts";
 
-export interface OverlayManifest {
-    glint: string | null;
-    trims: {
-        dir: string;
-        slots: string[];
-        palettes: string[];
-    };
-    banner: {
-        dir: string;
-        base: string | null;
-        patterns: string[];
-        shortCodes: Record<string, string>;
-        colors: Record<string, string>;
-        colorOrder: string[];
-    };
-    ui: {
-        dir: string;
-        effectsDir: string;
-        assets: string[];
-        effects: string[];
-        effectAliases: Record<string, string>;
-    };
-}
-
-export interface Trims3dManifest {
-    palettesJson: string;
-    patternsDir: string;
-    armorDir: string;
-    palettes: string[];
-    patterns: string[];
-    armorMaterials: string[];
-    wearables: string[];
-    offhands?: string[];
-}
+export type { OverlayManifest, Trims3dManifest };
 
 export const TRIM_SLOTS = ["helmet", "chestplate", "leggings", "boots"] as const;
-
-export const BANNER_COLOR_HEX: Record<string, string> = {
-    black: "#1D1D21",
-    red: "#B02E26",
-    green: "#5E7C16",
-    brown: "#835432",
-    blue: "#3C44AA",
-    purple: "#8932B8",
-    cyan: "#169C9C",
-    light_gray: "#9D9D97",
-    gray: "#474F52",
-    pink: "#F38BAA",
-    lime: "#80C71F",
-    yellow: "#FED83D",
-    light_blue: "#3AB3DA",
-    magenta: "#C74EBD",
-    orange: "#F9801D",
-    white: "#F9FFFE",
-};
-
-/** Official Bedrock banner/dye base color order (0=black .. 15=white) */
-export const BANNER_COLOR_ORDER: readonly string[] = [
-    "black",
-    "red",
-    "green",
-    "brown",
-    "blue",
-    "purple",
-    "cyan",
-    "light_gray",
-    "gray",
-    "pink",
-    "lime",
-    "yellow",
-    "light_blue",
-    "magenta",
-    "orange",
-    "white",
-];
-
-/** Official Minecraft banner pattern short codes -> canonical pattern filename */
-export const BANNER_SHORT_CODES: Record<string, string> = {
-    b: "base",
-    bs: "stripe_bottom",
-    ts: "stripe_top",
-    ls: "stripe_left",
-    rs: "stripe_right",
-    cs: "stripe_center",
-    ms: "stripe_middle",
-    drs: "stripe_downright",
-    dls: "stripe_downleft",
-    ss: "small_stripes",
-    cr: "cross",
-    sc: "straight_cross",
-    ld: "diagonal_left",
-    rud: "diagonal_right",
-    lud: "diagonal_up_left",
-    rd: "diagonal_up_right",
-    vh: "half_vertical",
-    vhr: "half_vertical_right",
-    hh: "half_horizontal",
-    hhb: "half_horizontal_bottom",
-    bl: "square_bottom_left",
-    br: "square_bottom_right",
-    tl: "square_top_left",
-    tr: "square_top_right",
-    bt: "triangle_bottom",
-    tt: "triangle_top",
-    bts: "triangles_bottom",
-    tts: "triangles_top",
-    mc: "circle",
-    mr: "rhombus",
-    bo: "border",
-    cbo: "curly_border",
-    bri: "bricks",
-    gra: "gradient",
-    gru: "gradient_up",
-    cre: "creeper",
-    sku: "skull",
-    flo: "flower",
-    moj: "mojang",
-    glb: "globe",
-    pig: "piglin",
-    flw: "flow",
-    gus: "guster",
+export const BANNER_COLOR_ORDER: readonly string[] = BANNER_COLORS;
+export const OVERLAY_BANNER_SHORT_CODES: Record<string, string> = {
+  b: "base",
+  ...BANNER_SHORT_CODES,
 };
 
 function readPaletteRgb(pngPath: string): Array<[number, number, number]> {
@@ -493,7 +385,7 @@ export function exportCssOverlays(params: {
     // Filter shortCodes to only patterns that were actually exported (plus `b` -> `base`)
     const validPatternSet = new Set(["base", ...exportedPatterns]);
     const shortCodes: Record<string, string> = {};
-    for (const [code, name] of Object.entries(BANNER_SHORT_CODES)) {
+    for (const [code, name] of Object.entries(OVERLAY_BANNER_SHORT_CODES)) {
         if (validPatternSet.has(name)) {
             shortCodes[code] = name;
         }

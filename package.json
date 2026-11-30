@@ -3,14 +3,15 @@
   "version": "2.0.0",
   "description": "Minecraft Bedrock Edition official metadata & multi-resolution 3D/2D icon generator",
   "type": "module",
-  "main": "src/build3d.ts",
+  "main": "scripts/build-data.ts",
   "engines": {
     "node": ">=22.18.0"
   },
   "scripts": {
-    "start": "node ./src/build3d.ts --auto-download --out ./data-dist --sizes 256,128,64,48 --export-bedatavalue",
-    "generate": "node ./src/build3d.ts --auto-download --out ./data-dist --sizes 256,128,64,48 --export-bedatavalue",
-    "build:3d": "node ./src/build3d.ts",
+    "start": "node ./scripts/build-data.ts --auto-download --out ./data-dist --sizes 256,128,64,48 --export-bedatavalue",
+    "generate": "node ./scripts/build-data.ts --auto-download --out ./data-dist --sizes 256,128,64,48 --export-bedatavalue",
+    "build:data": "node ./scripts/build-data.ts --auto-download --out ./data-dist --sizes 256,128,64,48 --export-bedatavalue",
+    "build:3d": "node ./scripts/build-data.ts",
     "dev:web": "vite",
     "build:web": "vite build",
     "preview:web": "vite preview",
