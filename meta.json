@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "bedrockVersion": "1.26.60.5",
+  "bedrockVersion": "1.26.70.3",
   "dataRevision": 1,
   "rendererVersion": "v2",
-  "generatedAt": "2026-11-30T16:12:07.465Z",
+  "generatedAt": "2026-12-09T07:11:14.385Z",
   "paths": {
     "locales": {
       "zh_CN": "data/locales/zh_CN.json",
@@ -38,23 +38,23 @@
     }
   },
   "counts": {
-    "block": 1466,
-    "item": 1627,
+    "block": 1493,
+    "item": 1651,
     "entity": 131,
     "biome": 90,
     "effect": 38,
     "enchant": 42,
     "potionAux": 47,
     "itemVariants": 113,
-    "recipes": 1769
+    "recipes": 1821
   },
   "renderedIcons": {
-    "root": 1967,
-    "distinctBlock": 221,
-    "blockSharedInRoot": 880,
-    "entity": 126,
-    "reused": 2314,
-    "rendered": 0,
+    "root": 2000,
+    "distinctBlock": 228,
+    "blockSharedInRoot": 898,
+    "entity": 128,
+    "reused": 2311,
+    "rendered": 45,
     "deduped": 0,
     "bedrockFaceHitRate": "100.00%"
   }
